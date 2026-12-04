@@ -135,6 +135,12 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .evo{font-family:var(--mono);font-size:12.5px;line-height:1.5;min-height:420px;white-space:pre-wrap}
 .footer-act{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);padding-block:10px calc(10px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .footer-act .in{max-width:528px;margin:0 auto;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.mbg{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:30;display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+.mdl{background:var(--surface);color:var(--fg);border-radius:14px;width:100%;max-width:528px;max-height:82vh;overflow:auto;padding:16px;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.mdl h2{font-size:17px;margin:0 0 6px}.mdl ul{margin:8px 0 12px;padding-left:18px}.mdl li{margin:3px 0;font-size:14px}
+.mdl .acts{display:flex;flex-direction:column;gap:8px}.mdl .acts .btn{width:100%}
+.btn.danger{background:var(--crit-soft);color:var(--crit);border:1px solid var(--crit)}
+.footer-act.dirty{background:var(--warn-soft)}.footer-act.dirty .st{color:var(--warn);font-weight:600}
 .footer-act .st{font-size:12.5px;color:var(--muted);min-width:0}
 .log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:13.5px}
 .log li{border-left:2px solid var(--line);padding-left:10px}
@@ -656,13 +662,50 @@ const CHEFE0="Dr. Paulo M.";
 const mail0=n=>n.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/^(dra?|r\d)\.?\s+/,"").replace(/[^a-z]+/g,".").replace(/^\.|\.$/g,"")+"@hospital.exemplo";
 let S={enf:ENF0.slice(),device:"cel",loginSel:null,loginPw:false,qrSeed:1,qrAt:Date.now(),lastAct:Date.now(),ti:{nome:"Marcelo F. (TI)",tel:"(00) 0000-0000, ramal 0000"},chefeLog:[],tiEdit:false,chefe:CHEFE0,emails:{},forgot:false,confirmChefe:null,res:RES0.slice(),audit:[],af:null,exView:"ult",antOut:null,staff:STAFF0.slice(),patients:[],role:"res",view:"list",sel:null,tab:"resumo",filter:"todos",pendLv:null,pendMot:null,confirmAlta:false,exTipo:"hb"};
 function load(){try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);if(Array.isArray(d.patients)){S.patients=d.patients;S.user=d.user||null;if(d.device)S.device=d.device;if(d.lastAct)S.lastAct=d.lastAct;if(S.user&&Date.now()-S.lastAct>IDLE_MS)S.user=null;S.role=S.user?S.user.perfil:"res";if(Array.isArray(d.staff))S.staff=d.staff;if(Array.isArray(d.res))S.res=d.res;if(Array.isArray(d.enf))S.enf=d.enf;if(d.chefe)S.chefe=d.chefe;if(d.ti)S.ti=d.ti;if(Array.isArray(d.chefeLog))S.chefeLog=d.chefeLog;if(d.emails)S.emails=d.emails;S.audit=Array.isArray(d.audit)?d.audit:auditSeed();return;}}}catch(e){} S.patients=seed(); S.audit=auditSeed();}
-function save(){syncNow();try{localStorage.setItem(KEY,JSON.stringify({patients:S.patients,user:S.user,device:S.device,lastAct:S.lastAct,chefe:S.chefe,ti:S.ti,chefeLog:S.chefeLog,emails:S.emails,staff:S.staff,res:S.res,enf:S.enf,audit:S.audit}));}catch(e){}}
+function save(){syncNow();try{localStorage.setItem(KEY,JSON.stringify({patients:pSave(),user:S.user,device:S.device,lastAct:S.lastAct,chefe:S.chefe,ti:S.ti,chefeLog:S.chefeLog,emails:S.emails,staff:S.staff,res:S.res,enf:S.enf,audit:S.audit}));}catch(e){}}
 const IDLE_MS=5*60*1000;
 const isEnf=()=>S.user&&S.user.perfil==="enf";
 const isTI=()=>S.user&&S.user.perfil==="ti";
 const isChefe=()=>S.user&&S.user.perfil==="staff"&&S.user.nome===S.chefe;
 const emailDe=n=>S.emails[n]||mail0(n);
 const cur=()=>S.patients.find(p=>p.id===S.sel);
+/* ---------- rascunho: alterações só valem depois de salvas ---------- */
+const HOOK={src:null,conflict:null};
+function canon(o){ if(Array.isArray(o)) return o.length?o.map(canon):undefined;
+  if(o&&typeof o==="object"){const r={};Object.keys(o).sort().forEach(k=>{if(k==="atualizado")return;const v=canon(o[k]);if(v!==undefined)r[k]=v;});return Object.keys(r).length?r:undefined;}
+  return (o===null||o===""||o===undefined)?undefined:o; }
+const cj=o=>JSON.stringify(canon(o)===undefined?null:canon(o));
+function newBase(){const p=cur(); S.base=p?{id:p.id,full:JSON.stringify(p)}:null;}
+function isDirty(){const p=cur(); return !!(S.base&&p&&p.id===S.base.id&&cj(p)!==cj(JSON.parse(S.base.full)));}
+function dirtyId(){return isDirty()?S.base.id:null;}
+function pSave(){const d=dirtyId(); return d?S.patients.map(p=>p.id===d?JSON.parse(S.base.full):p):S.patients;}
+function commitDraft(){ newBase(); save(); }
+function discardDraft(){ if(!S.base) return; const id=S.base.id, src=(HOOK.src&&HOOK.src(id))||S.base.full, i=S.patients.findIndex(p=>p.id===id);
+  if(i>=0){ try{S.patients[i]=JSON.parse(src);}catch(e){S.patients[i]=JSON.parse(S.base.full);} } S.evoDraft=null; newBase(); save(); }
+const DLBL={nivel:"Prioridade",residente:"Residente responsável",status:"Situação",proc:"Cirurgia indicada",procOutro:"Cirurgia indicada (outro)",procVia:"Via da cirurgia",cond:"Diagnóstico",lado:"Lado",flags:"Critérios clínicos",decisao:"Hora da decisão cirúrgica",exames:"Exames",plano:"Plano",obs:"Observações",ant:"Antecedentes",calcs:"Cálculos",calc:"Cálculo",hist:"Histórico de prioridade",estouros:"Motivo de atraso",discutido:"Caso discutido com",elet:"Data da cirurgia eletiva",tipo:"Tipo de internação",suspensoes:"Suspensão de cirurgia",procFeito:"Cirurgia realizada",cirurgias:"Cirurgias",ret:"Retirada de dispositivos",ambAlta:"Ambulatório de alta",peso:"Peso",leito:"Leito",nome:"Nome",pront:"Prontuário",dih:"Data da internação",inicioDor:"Início da dor",causa:"Causa da obstrução",causaOutro:"Causa da obstrução (outra)",evoTipo:"Tipo de evolução",admFeita:"Admissão registrada",logEvo:"Registro de evoluções",revisado:"Revisão do staff",cd:"Clavien-Dindo",
+  "clinica.estado":"Estado geral","clinica.dor":"Dor","clinica.febre":"Febre","clinica.hemo":"Hemodinâmica","clinica.diurese":"Diurese","clinica.urina":"Aspecto da urina","clinica.disp":"Dispositivos","clinica.debUr":"Débito urinário","clinica.drenos":"Drenos","clinica.dieta":"Dieta","clinica.atb":"Antibióticos","clinica.atbs":"Antibióticos",
+  "ant.comorb":"Comorbidades","ant.alerg":"Alergias","ant.meds":"Medicações em uso","ant.cir":"Cirurgias prévias","ant.hda":"História da doença atual","ant.crBasal":"Creatinina basal","ant.crBasalData":"Data da creatinina basal"};
+function dval(x){ if(x==null||x==="") return "vazio"; if(typeof x==="boolean") return x?"sim":"não"; if(typeof x==="number") return String(x);
+  if(typeof x==="string") return /^\d{4}-\d\d-\d\dT/.test(x)?fmtDT(x):(x.length>40?x.slice(0,40)+"…":x); return null; }
+function diffList(){ const p=cur(); if(!p||!S.base) return []; const a=JSON.parse(S.base.full), out=[];
+  const walk=(x,y,pre)=>{ const ks=new Set([...Object.keys(x||{}),...Object.keys(y||{})]);
+    ks.forEach(k=>{ if(k==="atualizado") return; const path=pre?pre+"."+k:k, u=(x||{})[k], v=(y||{})[k];
+      if(cj(u)===cj(v)) return;
+      if(!pre&&(k==="clinica"||k==="ant")&&(u==null||typeof u==="object")&&(v==null||typeof v==="object")&&!Array.isArray(u)&&!Array.isArray(v)){ walk(u,v,k); return; }
+      const lb=DLBL[path]||path, du=dval(u), dv=dval(v);
+      out.push(du!==null&&dv!==null?`${lb}: ${du} → ${dv}`:`${lb} alterado`); }); };
+  walk(a,p,""); return out; }
+function guard(fn){ if(isDirty()){ S.askNext=fn; return true; } fn(); return false; }
+function vAsk(){ const L=diffList(), c=HOOK.conflict&&HOOK.conflict(S.base&&S.base.id);
+  return `<div class="mbg" role="dialog" aria-modal="true" aria-labelledby="askt"><div class="mdl">
+    <h2 id="askt">Salvar as alterações?</h2>
+    <div class="small muted">Você alterou ${L.length===1?"este item":"estes itens"} neste paciente:</div>
+    <ul>${L.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
+    ${c?`<div class="alert warn" style="margin-bottom:12px">${esc(c)}</div>`:""}
+    <div class="acts"><button class="btn" data-act="dsave">Salvar alterações</button>
+    <button class="btn danger" data-act="ddisc">Descartar alterações</button>
+    <button class="btn ghost" data-act="dkeep">Continuar editando</button></div></div></div>`; }
+window.addEventListener("beforeunload",e=>{ if(S.user&&isDirty()){ e.preventDefault(); e.returnValue=""; } });
 function touch(p){p.atualizado={por:roleName(S.role),em:new Date().toISOString()};}
 function toast(t){const el=document.getElementById("toast");el.textContent=t;el.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>el.hidden=true,2200);}
 
@@ -677,6 +720,7 @@ function render(){
   else if(S.view==="equipe") app.innerHTML=vEquipe();
   else if(S.view==="auditoria") app.innerHTML=vAudit();
   else app.innerHTML=vDetail();
+  if(S.askNext) { if(isDirty()) app.insertAdjacentHTML("beforeend",vAsk()); else { const f=S.askNext; S.askNext=null; f(); render(); } }
 }
 function scrollMx(){const hs=app.querySelector(".hscroll"); if(hs) hs.scrollLeft=hs.scrollWidth;}
 function roleSeg(){return `<div class="userbox"><span class="small"><b>${esc(S.user.nome)}</b><br><span class="muted">${S.user.device==="pc"?"💻 ":""}${isEnf()?"Enfermagem":isTI()?"TI":S.user.perfil==="staff"?(isChefe()?"Staff · chefe":"Staff"):"Residente"}</span></span><button class="btn sm ghost" data-act="sair">Sair</button></div>`;}
@@ -813,7 +857,9 @@ function vDetail(){
   const tabs=[["resumo","Resumo"],["adm","Admissão"],["exames","Exames"],["evolucao","Evolução"],["registro","Registro"]];
   let body=S.tab==="adm"?tAdm(p):S.tab==="exames"?tExames(p):S.tab==="evolucao"?tQuadro(p)+`<div class="secsep">Texto da evolução</div>`+tEvo(p):S.tab==="registro"?tReg(p):tResumo(p);
   const rv=revisadoOk(p);
-  const foot=S.role==="staff"
+  const nd=isDirty()?diffList().length:0;
+  const foot=nd?`<div class="footer-act dirty"><div class="in"><span class="st">${nd===1?"1 alteração não salva":nd+" alterações não salvas"}</span><span class="inline" style="flex-wrap:nowrap;gap:8px"><button class="btn sm ghost" data-act="dask">Ver alterações</button><button class="btn sm" data-act="dsave">Salvar</button></span></div></div>`
+    :S.role==="staff"
     ?`<div class="footer-act"><div class="in"><span class="st">${rv?`Revisado por ${esc(p.revisado.por)} às ${fmtDT(p.revisado.em)}`:`Atualizado ${p.atualizado?"por "+esc(p.atualizado.por)+" às "+fmtDT(p.atualizado.em):"—"}`}</span>${rv?`<span class="tag ok">Revisado</span>`:`<button class="btn" data-act="revisar">Marcar revisado</button>`}</div></div>`
     :`<div class="footer-act"><div class="in"><span class="st">${p.atualizado?`Salvo automaticamente · ${fmtDT(p.atualizado.em)}`:"Sem atualização"}</span><span class="tag ${rv?"ok":"info"}">${rv?"Revisado pelo staff":"Aguarda staff"}</span></div></div>`;
   return `${banner()}<div class="dhead">
@@ -1142,8 +1188,8 @@ let _actSave=0;
 ["click","input","keydown","touchstart","scroll"].forEach(t=>document.addEventListener(t,()=>{S.lastAct=Date.now(); if(S.lastAct-_actSave>10000){_actSave=S.lastAct;save();} S._warned=false;},{capture:true,passive:true}));
 setInterval(()=>{
   if(S.user){const ina=Date.now()-S.lastAct;
-    if(ina>IDLE_MS){S.user=null;S.view="list";S.sel=null;save();render();toast("Sessão encerrada após 5 min sem uso");}
-    else if(ina>IDLE_MS-30000&&!S._warned){S._warned=true;toast("Sem uso: a sessão fecha em 30 s");}}
+    if(ina>IDLE_MS){if(isDirty()){discardDraft();S._lost=true;} S.askNext=null; S.user=null;S.view="list";S.sel=null;save();render();toast(S._lost?"Sessão encerrada após 5 min sem uso. Alterações não salvas foram descartadas.":"Sessão encerrada após 5 min sem uso");S._lost=false;}
+    else if(ina>IDLE_MS-30000&&!S._warned){S._warned=true;toast(isDirty()?"Sem uso: a sessão fecha em 30 s e as alterações não salvas serão descartadas":"Sem uso: a sessão fecha em 30 s");}}
   else if(S.device==="pc"&&Date.now()-S.qrAt>60000){S.qrSeed=Math.floor(Math.random()*1e6);S.qrAt=Date.now();render();}
 },5000);
 document.addEventListener("click",ev=>{
@@ -1162,13 +1208,17 @@ document.addEventListener("click",ev=>{
     case "dradd": { const cl=p.clinica||(p.clinica={}); (cl.drenos=cl.drenos||[]).push({local:"",deb:null,asp:null}); touch(p); save(); break; }
     case "drdel": { const cl=p.clinica||{}; (cl.drenos||[]).splice(+v,1); touch(p); save(); break; }
     case "drasp": { const d=((p.clinica||{}).drenos||[])[+b.dataset.k]; if(d){ d.asp=d.asp===v?null:v; touch(p); save(); } break; }
-    case "sair": S.user=null; S.loginSel=null; S.loginPw=false; S.view="list"; S.sel=null; save(); break;
+    case "sair": guard(()=>{S.user=null; S.loginSel=null; S.loginPw=false; S.view="list"; S.sel=null; S.base=null; save();}); break;
+    case "dsave": { if(isDirty()){ commitDraft(); toast("Alterações salvas"); } const f=S.askNext; S.askNext=null; if(f) f(); break; }
+    case "ddisc": { discardDraft(); toast("Alterações descartadas"); const f=S.askNext; S.askNext=null; if(f) f(); break; }
+    case "dkeep": S.askNext=null; break;
+    case "dask": S.askNext=()=>{}; break;
     case "filter": S.filter=v; break;
-    case "open": S.sel=b.dataset.id; S.view="detail"; S.tab="resumo"; S.pendLv=null; S.confirmAlta=false; window.scrollTo(0,0); break;
-    case "back": S.view="list"; S.sel=null; window.scrollTo(0,0); break;
-    case "tab": S.tab=v; window.scrollTo(0,0); break;
-    case "novo": S.view="novo"; window.scrollTo(0,0); break;
-    case "reset": if(SH.mode==="live"&&!S.confirmReset){S.confirmReset=true;clearTimeout(S._crT);S._crT=setTimeout(()=>{S.confirmReset=false;render();},5000);break;} S.confirmReset=false; S.patients=seed(); S.audit=auditSeed(); S.view="list"; S.sel=null; save(); toast("Exemplo restaurado"); break;
+    case "open": S.sel=b.dataset.id; S.view="detail"; S.tab="resumo"; S.pendLv=null; S.confirmAlta=false; newBase(); window.scrollTo(0,0); break;
+    case "back": guard(()=>{S.view="list"; S.sel=null; S.base=null; window.scrollTo(0,0);}); break;
+    case "tab": if(v===S.tab) break; guard(()=>{S.tab=v; newBase(); window.scrollTo(0,0);}); break;
+    case "novo": guard(()=>{S.view="novo"; window.scrollTo(0,0);}); break;
+    case "reset": if(SH.mode==="live"&&!S.confirmReset){S.confirmReset=true;clearTimeout(S._crT);S._crT=setTimeout(()=>{S.confirmReset=false;render();},5000);break;} S.confirmReset=false; S.base=null; S.askNext=null; S.patients=seed(); S.audit=auditSeed(); S.view="list"; S.sel=null; save(); toast("Exemplo restaurado"); break;
     case "set": {
       const f=b.dataset.f;
       if(f==="status"){ const antes=p.status; p.status=v;
@@ -1186,14 +1236,14 @@ document.addEventListener("click",ev=>{
     case "estoutok": { const t=(document.getElementById("f_esto").value||"").trim(); if(!t){toast("Descreva o motivo");return;} const pz=prazo(p); (p.estouros=p.estouros||[]).push({start:pz.start,em:new Date().toISOString(),motivo:"Outro: "+t,por:roleName(S.role),nivel:p.nivel}); S.estOut=false; touch(p); save(); toast("Motivo do atraso registrado"); break; }
     case "estouro": { const pz=prazo(p); (p.estouros=p.estouros||[]).push({start:pz.start,em:new Date().toISOString(),motivo:v,por:roleName(S.role),nivel:p.nivel}); touch(p); save(); toast("Motivo do atraso registrado"); break; }
     case "decagora": p.decisao=new Date().toISOString(); touch(p); save(); break;
-    case "revisar": if(S.role!=="staff") return; p.revisado={por:S.user.nome,em:new Date().toISOString()}; save(); toast("Marcado como revisado"); break;
+    case "revisar": if(S.role!=="staff") return; p.revisado={por:S.user.nome,em:new Date().toISOString()}; commitDraft(); toast("Marcado como revisado e alterações salvas"); break;
     case "delex": p.exames=p.exames.filter(e=>e.id!==b.dataset.id); touch(p); save(); break;
     case "copiar": { const ta=document.getElementById("evo"); const t=ta.value;
       { const lg=(p.logEvo=p.logEvo||[]), u=lg[lg.length-1];
         if(u&&u.por===S.user.nome&&u.texto===t){ toast("Texto igual ao já registrado: copiado sem novo registro"); }
         else { lg.push({em:new Date().toISOString(),por:S.user.nome,perfil:S.user.perfil,tipo:(p.evoTipo||(p.admFeita?"dia":"adm")),texto:t}); } save(); }
-      S.evoDraft=null;
-      if((p.evoTipo||(p.admFeita?"dia":"adm"))==="adm"&&!p.admFeita){p.admFeita=true;p.evoTipo=null;save();}
+      S.evoDraft=null; commitDraft();
+      if((p.evoTipo||(p.admFeita?"dia":"adm"))==="adm"&&!p.admFeita){p.admFeita=true;p.evoTipo=null;commitDraft();}
       const done=()=>toast("Texto copiado. Revise antes de assinar no MV.");
       const fallback=()=>{ta.focus();ta.select();toast("Selecionado: use Copiar do celular");};
       try{ navigator.clipboard.writeText(t).then(done,fallback);}catch(e){fallback();} return; }
@@ -1212,7 +1262,7 @@ document.addEventListener("click",ev=>{
     case "atbadd": { const n=(document.getElementById("f_atbo").value||"").trim(); if(!n){toast("Digite o nome");return;} const ab=atbs(p); if(!ab.some(x=>x.nome.toLowerCase()===n.toLowerCase())) ab.push({nome:n,inicio:new Date().toISOString()}); S.atbOut=false; touch(p); save(); break; }
     case "disc": { if(v==="__nao") p.discutido=null; else p.discutido={nome:v,em:new Date().toISOString(),por:roleName(S.role)}; touch(p); save(); break; }
     case "discadd": { const n=(document.getElementById("f_disc").value||"").trim(); if(!n){toast("Digite o nome");return;} p.discutido={nome:n,em:new Date().toISOString(),por:roleName(S.role)}; touch(p); save(); break; }
-    case "equipe": S.view="equipe"; window.scrollTo(0,0); break;
+    case "equipe": guard(()=>{S.view="equipe"; S.sel=null; S.base=null; window.scrollTo(0,0);}); break;
     case "stdel": { if(!isChefe()||v===S.chefe) return; const k=b.dataset.k||"staff"; if(!["staff","res","enf"].includes(k)) return; S[k]=S[k].filter(x=>x!==v); delete S.emails[v]; save(); toast("Usuário removido"); break; }
     case "uadd": { if(!isChefe()) return; const n=document.getElementById("u_nome").value.trim(), m=document.getElementById("u_mail").value.trim(), pf=document.getElementById("u_perfil").value;
       if(!n||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)){toast("Informe nome e e-mail válido");return;} if(S.staff.includes(n)||S.res.includes(n)||S.enf.includes(n)){toast("Nome já cadastrado");return;}
@@ -1240,7 +1290,7 @@ document.addEventListener("click",ev=>{
     case "exview": S.exView=v; break;
     case "evotipo": p.evoTipo=v; save(); break;
     case "djok": { const r=S.audit.find(x=>x.id===b.dataset.id); if(r&&r.dj){ r.dj.retirado=new Date().toISOString(); save(); toast("Retirada registrada"); } break; }
-    case "auditoria": S.view="auditoria"; window.scrollTo(0,0); break;
+    case "auditoria": guard(()=>{S.view="auditoria"; S.sel=null; S.base=null; window.scrollTo(0,0);}); break;
     case "csv": { const t=auditCSV(); try{navigator.clipboard.writeText(t).then(()=>toast("Tabela copiada"),()=>toast("O navegador bloqueou a cópia"));}catch(e){toast("O navegador bloqueou a cópia");} return; }
     case "altacancel": S.confirmAlta=false; break;
     case "altaok": if(!S.af||!S.af.desfecho) return; S.audit.push(registroAuditoria(p)); S.patients=S.patients.filter(x=>x.id!==p.id); S.view="list"; S.sel=null; S.confirmAlta=false; save(); toast("Alta registrada. Dados apagados; auditoria guardada"); break;
@@ -1297,7 +1347,7 @@ document.addEventListener("submit",ev=>{
     const np={id:uid(),leito:document.getElementById("n_leito").value.trim(),nome,pront:document.getElementById("n_pront").value.trim(),
       dih:fromLocal(document.getElementById("n_dih").value||toLocal(new Date().toISOString())),cond,lado:"—",flags:[],status:"aguardando",proc:null,decisao:null,
       nivel:COND[cond].base,tipo,elet:tipo==="eletivo"?{data:"",turno:null}:undefined,clinica:{},plano:[],obs:"",exames:[],estouros:[],hist:[{em:new Date().toISOString(),por:roleName(S.role),de:null,para:COND[cond].base,motivo:"Nível padrão da condição"}],revisado:null};
-    touch(np); S.patients.push(np); S.sel=np.id; S.view="detail"; S.tab="adm"; save(); render(); toast("Paciente internado"); return;
+    touch(np); S.patients.push(np); S.sel=np.id; S.view="detail"; S.tab="adm"; newBase(); save(); render(); toast("Paciente internado"); return;
   }
   if(f.id==="fex"&&p){
     if(EX[S.exTipo].txt&&S.cf){const c=S.cf; const dt=document.getElementById("x_dt").value; if(!dt){toast("Informe a hora da coleta");return;}
@@ -1321,12 +1371,12 @@ document.addEventListener("submit",ev=>{
   }
 });
 
-const SH={pend:{},db:null,mode:"local",ready:false,gotP:false,gotC:false,gotA:false,synced:{},cfgSynced:null,audSynced:null,q:{},needRender:false,stale:false,ro:false,loadT:null};
+const SH={remote:{},pend:{},db:null,mode:"local",ready:false,gotP:false,gotC:false,gotA:false,synced:{},cfgSynced:null,audSynced:null,q:{},needRender:false,stale:false,ro:false,loadT:null};
 function cfgOf(){return {staff:S.staff,res:S.res,enf:S.enf,emails:S.emails,chefe:S.chefe,ti:S.ti,chefeLog:S.chefeLog};}
 function wq(key,fn){SH.pend[key]=(SH.pend[key]||0)+1;const prev=SH.q[key]||Promise.resolve();const n=prev.then(fn).finally(()=>{SH.pend[key]--;}).catch(e=>{const c=e&&e.code; if(c==="invalid_argument"||c==="permission-denied"){if(!SH.ro){SH.ro=true;toast("Seu acesso a esta página é só de leitura");liveRender();}} else if(c==="quota_exceeded"||c==="resource-exhausted") toast("Limite do banco de dados atingido"); else if(c==="unavailable") setTimeout(()=>{SH.q[key]=Promise.resolve();syncNow();},800+Math.random()*800); else console.warn("db",e);});SH.q[key]=n;return n;}
 function syncNow(){
   if(SH.mode!=="live"||!SH.ready||SH.ro) return; const db=SH.db, cur={};
-  S.patients.forEach(p=>{cur[p.id]=JSON.stringify(p);});
+  const dId=dirtyId(); S.patients.forEach(p=>{cur[p.id]=p.id===dId?S.base.full:JSON.stringify(p);});
   Object.keys(cur).forEach(id=>{ if(cur[id]!==SH.synced[id]){ const j=cur[id]; SH.synced[id]=j; wq("p:"+id,()=>db.doc("pacientes/"+id).set({j})); } });
   Object.keys(SH.synced).forEach(id=>{ if(!(id in cur)){ delete SH.synced[id]; wq("p:"+id,()=>db.doc("pacientes/"+id).delete()); } });
   const c=JSON.stringify(cfgOf()); if(c!==SH.cfgSynced){SH.cfgSynced=c; wq("cfg",()=>db.doc("config/geral").set({j:c}));}
@@ -1337,13 +1387,14 @@ document.addEventListener("focusout",()=>{ if(!SH.needRender) return; setTimeout
 function checkReady(){ if(!SH.ready&&SH.gotP&&SH.gotC&&SH.gotA){SH.ready=true;SH.stale=false;clearTimeout(SH.loadT);liveRender();} }
 function applyPatients(snap){
   const remote={}; snap.docs.forEach(d=>{const x=d.data(); if(x&&typeof x.j==="string") remote[d.id]=x.j;});
+  SH.remote=remote; const wd=dirtyId();
   let changed=false; const loc={}; S.patients.forEach(p=>{loc[p.id]=p;});
   const next=[];
-  const busy=id=>(SH.pend["p:"+id]||0)>0;
+  const busy=id=>(SH.pend["p:"+id]||0)>0||id===wd;
   S.patients.forEach(p=>{ if(busy(p.id)){ next.push(p); } else if(p.id in remote){ if(remote[p.id]!==JSON.stringify(p)){ try{next.push(JSON.parse(remote[p.id]));changed=true;}catch(e){next.push(p);} } else next.push(p); SH.synced[p.id]=remote[p.id]; } else if(SH.synced[p.id]!==undefined||!SH.gotP){ changed=true; delete SH.synced[p.id]; } else next.push(p); });
   Object.keys(remote).forEach(id=>{ if(!loc[id]&&!busy(id)){ try{next.push(JSON.parse(remote[id]));SH.synced[id]=remote[id];changed=true;}catch(e){} } });
   if(!SH.gotP){SH.gotP=true;changed=true;}
-  if(changed){ S.patients=next; if(S.view==="detail"&&!S.patients.find(x=>x.id===S.sel)){S.view="list";S.sel=null;toast("Este paciente saiu do quadro em outro aparelho");} if(SH.ready) liveRender(); }
+  if(changed){ S.patients=next; if(!wd) newBase(); if(S.view==="detail"&&!S.patients.find(x=>x.id===S.sel)){S.view="list";S.sel=null;toast("Este paciente saiu do quadro em outro aparelho");} if(SH.ready) liveRender(); }
   checkReady();
 }
 function applyCfg(snap){
@@ -1354,6 +1405,9 @@ function applyAud(snap){
   if(snap.exists){const x=snap.data(); if(x&&typeof x.j==="string"&&x.j!==SH.audSynced){ try{S.audit=JSON.parse(x.j); SH.audSynced=x.j; if(SH.ready) liveRender();}catch(e){} } }
   SH.gotA=true; checkReady();
 }
+HOOK.src=id=>SH.mode==="live"?SH.remote[id]:null;
+HOOK.conflict=id=>{ if(SH.mode!=="live"||!S.base||id!==S.base.id) return null; const r=SH.remote[id]; if(!r||cj(JSON.parse(r))===cj(JSON.parse(S.base.full))) return null;
+  let por=""; try{const a=JSON.parse(r).atualizado; por=a&&a.por?a.por:"";}catch(e){} return `${por||"Outra pessoa"} também alterou este paciente enquanto você editava. Se salvar, a sua versão substitui a que foi salva; se descartar, você passa a ver a versão salva.`; };
 function subErr(e){ if(e&&e.code==="revoked"){SH.mode="local";} else {SH.stale=true;} liveRender(); }
 async function startLive(){
   try{
