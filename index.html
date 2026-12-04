@@ -1,0 +1,1378 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>UroBase</title>
+<meta name="theme-color" content="#12181d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="UroBase">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone.png">
+<link rel="apple-touch-icon" href="icone.png">
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+</head>
+<body>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: coluna única de celular (máx. 560px); lista ordenada por nível, ficha do paciente em abas, ações fixas no rodapé */
+:root{
+  --bg:#eef2f4; --surface:#ffffff; --surface2:#f5f7f8; --line:#d5dde2; --fg:#16232b; --muted:#5a6b76;
+  --accent:#0f5d73; --accent-fg:#ffffff; --accent-soft:#dcebf0;
+  --p0:#6d0f2c; --p1:#c42d25; --p2:#d06a12; --p3:#a8870a; --p4:#566778; --pfg:#ffffff;
+  --crit:#b3261e; --crit-soft:#fbe4e1; --warn:#8a5a00; --warn-soft:#fdf0d4; --info:#0f5d73; --info-soft:#e1eef2; --ok:#1d7044; --ok-soft:#dff1e6;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1619; --surface:#172126; --surface2:#1d2a30; --line:#2c3c44; --fg:#e4ecef; --muted:#93a6b0;
+  --accent:#5fb4cc; --accent-fg:#06222b; --accent-soft:#163541;
+  --p0:#d04a75; --p1:#ef5a50; --p2:#f0913f; --p3:#d9b838; --p4:#8a9bab; --pfg:#0b1215;
+  --crit:#ff8a80; --crit-soft:#3a1715; --warn:#f2c46b; --warn-soft:#33270d; --info:#7cc6da; --info-soft:#13303a; --ok:#7fd4a1; --ok-soft:#14301f;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1619; --surface:#172126; --surface2:#1d2a30; --line:#2c3c44; --fg:#e4ecef; --muted:#93a6b0;
+  --accent:#5fb4cc; --accent-fg:#06222b; --accent-soft:#163541;
+  --p0:#d04a75; --p1:#ef5a50; --p2:#f0913f; --p3:#d9b838; --p4:#8a9bab; --pfg:#0b1215;
+  --crit:#ff8a80; --crit-soft:#3a1715; --warn:#f2c46b; --warn-soft:#33270d; --info:#7cc6da; --info-soft:#13303a; --ok:#7fd4a1; --ok-soft:#14301f;
+  color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line-height:1.45;-webkit-text-size-adjust:100%}
+#app{max-width:560px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 110px}
+button{font:inherit;color:inherit;cursor:pointer}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%;min-width:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+h1,h2,h3{margin:0;text-wrap:balance}
+.banner{background:var(--warn-soft);color:var(--warn);font-size:12.5px;padding:7px 10px;border-radius:0 0 8px 8px;display:flex;gap:8px;justify-content:space-between;align-items:center}
+.banner button{background:none;border:0;text-decoration:underline;color:inherit;padding:0;font-size:12.5px;white-space:nowrap}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:12px 8px;display:flex;flex-direction:column;gap:10px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.toprow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.toprow h1{font-size:19px;font-weight:700;letter-spacing:-.01em}
+.seg{display:inline-flex;background:var(--surface2);border:1px solid var(--line);border-radius:999px;padding:2px}
+.seg button{border:0;background:none;padding:5px 11px;border-radius:999px;font-size:13px;font-weight:500;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+.counts{display:flex;gap:6px;flex-wrap:wrap}
+.count{display:flex;align-items:center;gap:5px;font-size:12.5px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px 9px 3px 4px}
+.filters{display:flex;gap:6px;overflow-x:auto}
+.filters button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 12px;font-size:13px;white-space:nowrap}
+.filters button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:600}
+
+.pill{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:24px;padding:0 7px;border-radius:6px;font-family:var(--mono);font-weight:600;font-size:13px;color:var(--pfg)}
+.pill.P0{background:var(--p0)}.pill.P1{background:var(--p1)}.pill.P2{background:var(--p2)}.pill.P3{background:var(--p3)}.pill.P4{background:var(--p4)}
+.pill.fora{background:var(--surface2);color:var(--muted);border:1px solid var(--line)}
+.pill.big{height:34px;min-width:46px;font-size:17px;border-radius:8px}
+
+.list{display:flex;flex-direction:column;gap:10px;margin-top:4px}
+.sectionlabel{font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600;margin:14px 2px 2px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;text-align:left;width:100%;position:relative;overflow:hidden}
+.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--lvl,transparent)}
+.card .r1{display:flex;gap:10px;align-items:flex-start}
+.card .who{flex:1;min-width:0}
+.card .who b{font-size:16px}
+.card .cond{font-size:13.5px;color:var(--muted)}
+.bar{height:5px;border-radius:3px;background:var(--surface2);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+.bar.warn i{background:var(--p2)}.bar.crit i{background:var(--crit)}
+.prazo{display:flex;flex-direction:column;gap:4px;font-size:12.5px}
+.tags{display:flex;gap:5px;flex-wrap:wrap}
+.tag{font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid transparent;line-height:1.5}
+.tag.crit{background:var(--crit-soft);color:var(--crit)}
+.tag.warn{background:var(--warn-soft);color:var(--warn)}
+.tag.info{background:var(--info-soft);color:var(--info)}
+.tag.ok{background:var(--ok-soft);color:var(--ok)}
+
+.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--accent);color:var(--accent-fg);border:0;border-radius:999px;padding:13px 22px;font-weight:600;box-shadow:0 6px 18px rgba(0,0,0,.22)}
+
+/* ficha */
+.dhead{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:10px 0;display:flex;flex-direction:column;gap:10px}
+.dhead .r{display:flex;gap:10px;align-items:center}
+.back{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 10px;font-size:14px}
+.tabs{display:flex;border-bottom:1px solid var(--line);gap:2px;overflow-x:auto}
+.tabs button{background:none;border:0;border-bottom:2px solid transparent;padding:8px 10px;font-size:14px;color:var(--muted);white-space:nowrap}
+.tabs button[aria-selected="true"]{color:var(--accent);border-color:var(--accent);font-weight:600}
+.block{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;display:flex;flex-direction:column;gap:10px}
+.block h3{font-size:14px;font-weight:600}
+.field{display:flex;flex-direction:column;gap:6px}
+.field>label,.flabel{font-size:12.5px;color:var(--muted);font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--surface2);border-radius:8px;padding:7px 11px;font-size:13.5px;line-height:1.25;text-align:left}
+.chip[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+.chip.flag4[aria-pressed="true"]{background:var(--crit-soft);border-color:var(--crit);color:var(--crit)}
+.chip:disabled{opacity:.38;cursor:not-allowed}
+.chip.lv{font-family:var(--mono);font-weight:600;min-width:48px;text-align:center}
+.alerts{display:flex;flex-direction:column;gap:6px}
+.alert{font-size:13.5px;padding:8px 10px;border-radius:8px;border-left:3px solid}
+.alert.crit{background:var(--crit-soft);color:var(--crit);border-color:var(--crit)}
+.alert.warn{background:var(--warn-soft);color:var(--warn);border-color:var(--warn)}
+.alert.info{background:var(--info-soft);color:var(--info);border-color:var(--info)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row3{display:grid;grid-template-columns:1.3fr 1fr 1.4fr;gap:8px;align-items:end}
+@media (max-width:420px){.row3{grid-template-columns:1fr 1fr}.row3 .span{grid-column:1/-1}}
+.btn{border:0;background:var(--accent);color:var(--accent-fg);border-radius:8px;padding:10px 14px;font-weight:600}
+.btn.ghost{background:var(--surface2);color:var(--fg);border:1px solid var(--line)}
+.btn.danger{background:var(--crit);color:#fff}
+.btn.sm{padding:6px 10px;font-size:13px}
+.inline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sug{display:flex;gap:12px;align-items:center}
+.sug .lbl{font-size:12px;color:var(--muted)}
+.why{margin:0;padding-left:18px;font-size:13px;color:var(--muted)}
+.extable{width:100%;border-collapse:collapse;font-size:13.5px}
+.extable td,.extable th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.extable th{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+.exname{font-weight:600}
+.hist{font-size:12px;color:var(--muted)}
+.del{border:0;background:none;color:var(--muted);font-size:12px;text-decoration:underline;padding:0}
+.evo{font-family:var(--mono);font-size:12.5px;line-height:1.5;min-height:420px;white-space:pre-wrap}
+.footer-act{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);padding-block:10px calc(10px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.footer-act .in{max-width:528px;margin:0 auto;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.footer-act .st{font-size:12.5px;color:var(--muted);min-width:0}
+.log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:13.5px}
+.log li{border-left:2px solid var(--line);padding-left:10px}
+.note{font-size:12.5px;color:var(--muted)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:13.5px;z-index:20}
+.mx{border-collapse:collapse;font-size:12.5px;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.mx th,.mx td{padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:right}
+.mx th{font-weight:500;color:var(--muted);font-size:11.5px;line-height:1.25}
+.mx th:first-child,.mx td:first-child{position:sticky;left:0;background:var(--surface);text-align:left;font-family:var(--sans);z-index:1;border-right:1px solid var(--line)}
+.mx td.alt{color:var(--crit);font-weight:600}
+.mx th.ev{color:var(--accent)}
+.spark{display:block;margin-top:2px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.kpi{background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:10px}
+.kpi b{display:block;font-family:var(--mono);font-size:20px}
+.cdlist{display:flex;flex-direction:column;gap:6px}
+.chip.cd{display:flex;flex-direction:column;gap:2px;width:100%}
+.chip.cd span{font-size:12.5px;font-weight:400;color:var(--muted)}
+.chip.cd[aria-pressed="true"] span{color:inherit}
+.calcbox{border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--surface2)}
+.calcbox .chip{background:var(--surface)}
+.calcbox .chip[aria-pressed="true"]{background:var(--accent-soft)}
+.userbox{display:flex;gap:8px;align-items:center;text-align:right;line-height:1.25}
+details.logevo{border-left:2px solid var(--line);padding-left:10px}
+details.logevo summary{cursor:pointer;font-size:13.5px}
+details.logevo pre{white-space:pre-wrap;font-family:var(--mono);font-size:12px;background:var(--surface2);padding:8px;border-radius:8px;margin:6px 0 0}
+pre.resumo{white-space:pre-wrap;font-family:var(--mono);font-size:12.5px;line-height:1.45;background:var(--surface2);padding:10px;border-radius:8px;margin:8px 0;max-height:60vh;overflow:auto}
+.secsep{margin:18px 4px 6px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+svg.qr{width:200px;height:200px;display:block;margin:6px auto 10px;border-radius:8px}
+h1.brand{font-weight:700;letter-spacing:-.02em}
+h1.brand span{color:var(--accent)}
+.live{font-weight:600;white-space:nowrap}.live.on{color:var(--ok)}.live.wait{color:var(--muted)}.live.off,.live.ro{color:var(--crit)}
+.empty{padding:30px 10px;text-align:center;color:var(--muted)}
+@media (prefers-reduced-motion:no-preference){.chip,.btn,.card{transition:background .12s,border-color .12s}}
+</style>
+
+<div id="app"></div>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+(function(){
+"use strict";
+const H = 3600e3;
+const KEY = "urobase-site-local-v1";
+const PCR_LIM = 10; // mg/L; ajustar ao laboratório do hospital
+
+const NIVEIS = {
+  P0:{nome:"Imediata", prazo:1, desc:"minutos (≤ 1 h)"},
+  P1:{nome:"Emergência", prazo:6, desc:"≤ 6 h"},
+  P2:{nome:"Urgente", prazo:24, desc:"≤ 24 h"},
+  P3:{nome:"Expedita", prazo:72, desc:"≤ 72 h"},
+  P4:{nome:"Programada", prazo:null, desc:"fila eletiva"}
+};
+const LV = ["P0","P1","P2","P3","P4"];
+
+const FLAGS = {
+  hidronefrose:"Hidronefrose (US/TC)", qsofa:"qSOFA ≥ 2", choque:"Choque / vasopressor",
+  anuria:"Anúria", sobrecarga:"Sobrecarga volêmica", rim_unico:"Rim único funcional", bilateral:"Obstrução bilateral",
+  instavel:"Instabilidade hemodinâmica atribuível ao rim", sangr_ativo:"Sangramento ativo na TC",
+  intraperitoneal:"Extravasamento intraperitoneal", extra_complicado:"Extraperitoneal com colo vesical, espícula ou cirurgia pélvica",
+  uretrorragia:"Uretrorragia", irrig_refrat:"Tamponamento refratário à irrigação", transfusao:"Transfusão ≥ 2 CH em 24 h",
+  falha_sondagem:"Falha de sondagem (residente e staff)", falha_aspiracao:"Falha de aspiração / fenilefrina", ira:"IRA (KDIGO)"
+};
+const FLAGS4 = { febre_nova:"Febre nova", pas90:"PAS < 90 mmHg", fc120:"FC > 120 bpm", oligo:"Diurese < 0,5 mL/kg/h por 6 h", rebaix:"Rebaixamento de consciência" };
+
+const COND = {
+  rim_inf:{nome:"Rim obstruído infectado", obstr:true, base:"P1", flags:["hidronefrose","qsofa","choque"], procs:["Duplo J","Nefrostomia percutânea","Troca de duplo J"], sept:true, lado:true},
+  torcao:{nome:"Torção testicular", base:"P1", flags:[], procs:["Exploração escrotal + orquidopexia bilateral","Orquiectomia + orquidopexia contralateral"], lado:true},
+  fournier:{nome:"Gangrena de Fournier", base:"P1", flags:["qsofa","choque"], procs:["Desbridamento","Revisão de desbridamento","Orquiectomia","Cistostomia","Colostomia (com cirurgia geral)","Enxerto / retalho (com plástica)"], sept:true},
+  priapismo:{nome:"Priapismo isquêmico", base:"P1", flags:["falha_aspiracao"], procs:["Aspiração/irrigação + fenilefrina","Shunt distal","Shunt proximal","Prótese peniana"]},
+  trauma_renal:{nome:"Trauma renal", base:"P4", flags:["instavel","sangr_ativo"], procs:["Exploração renal / nefrorrafia","Nefrectomia","Angioembolização","Duplo J"], lado:true},
+  trauma_vesical:{nome:"Trauma vesical", base:"P4", flags:["intraperitoneal","extra_complicado"], procs:["Rafia vesical","Sondagem vesical","Cistostomia"]},
+  trauma_uretral:{nome:"Trauma uretral", base:"P2", flags:[], procs:["Cistostomia","Realinhamento endoscópico","Sondagem vesical"]},
+  fratura_penis:{nome:"Fratura de pênis", base:"P2", flags:["uretrorragia"], procs:["Corrafia da albugínea","Corrafia + reparo uretral"]},
+  obstr_ira:{nome:"Obstrução com IRA, rim único ou bilateral", obstr:true, base:"P2", flags:["anuria","sobrecarga","rim_unico","bilateral"], procs:["Duplo J","Duplo J bilateral","Nefrostomia percutânea","Ureteroscopia","Ureterolitotripsia"], lado:true, ira:true},
+  colica:{nome:"Cólica renal refratária", calc:true, base:"P2", flags:[], procs:["Duplo J","Ureteroscopia","Ureterolitotripsia","Nefrostomia percutânea"], lado:true},
+  hematuria:{nome:"Hematúria / tamponamento vesical", base:"P3", flags:["choque","irrig_refrat","transfusao"], procs:["Cistoscopia + evacuação de coágulos","RTU hemostática","Fulguração vesical","Embolização (radiologia)"], hemat:true},
+  retencao:{nome:"Retenção urinária aguda", base:"P4", flags:["falha_sondagem"], procs:["Cistostomia","RTU de próstata","Prostatectomia","Uretrotomia interna"]},
+  onco:{nome:"Oncologia internada", base:"P3", flags:["ira","transfusao"], procs:["RTU de bexiga","Duplo J","Nefrostomia percutânea","Nefrectomia","Cistectomia","Prostatectomia"]},
+  outro:{nome:"Outra condição", base:"P4", flags:[], procs:[]}
+};
+
+const EX = {
+  hb:{n:"Hb", u:"g/dL"}, leuc:{n:"Leucócitos", u:"/mm³", int:true}, plaq:{n:"Plaquetas", u:"/mm³", int:true},
+  cr:{n:"Creatinina", u:"mg/dL"}, ur:{n:"Ureia", u:"mg/dL", int:true}, na:{n:"Na⁺", u:"mEq/L", int:true}, k:{n:"K⁺", u:"mEq/L"},
+  lact:{n:"Lactato", u:"mmol/L"}, pcr:{n:"PCR", u:"mg/L"}, inr:{n:"INR", u:""}, ttpa:{n:"TTPa (relação)", u:""},
+  ph:{n:"pH venoso", u:""}, urocult:{n:"Urocultura", txt:true}, hemocult:{n:"Hemocultura", txt:true}
+};
+const VIA_PROCS=["Nefrectomia","Cistectomia","Prostatectomia","Exploração renal / nefrorrafia","Rafia vesical","Outro"];
+const temVia=n=>VIA_PROCS.includes(n);
+const withOutro=a=>[...a,"Outro"];
+const procNome=(nome,outro,via)=>(nome==="Outro"?(outro||"outro procedimento"):nome)+(via&&temVia(nome)?` (${via==="VLP"?"VLP":"aberta"})`:"");
+const GERMES_B=["Escherichia coli","Klebsiella pneumoniae","Proteus mirabilis","Enterobacter spp.","Citrobacter spp.","Serratia marcescens","Morganella morganii","Pseudomonas aeruginosa","Acinetobacter baumannii","Enterococcus faecalis","Enterococcus faecium","Staphylococcus aureus","Staphylococcus saprophyticus","Staphylococcus coagulase-negativo","Streptococcus agalactiae"];
+const GERMES_F=["Candida albicans","Candida glabrata","Candida tropicalis","Candida parapsilosis","Candida auris"];
+const GERMES=[...GERMES_B,...GERMES_F,"Outra bactéria","Outro fungo"];
+const RESIST=["ESBL","Carbapenemase (KPC/NDM)","MRSA","VRE","Multirresistente"];
+const TSA_B=["Ampicilina","Amoxicilina-clavulanato","Cefalotina","Cefuroxima","Ceftriaxona","Ceftazidima","Cefepime","Piperacilina-tazobactam","Ertapenem","Meropenem","Imipenem","Amicacina","Gentamicina","Ciprofloxacino","Levofloxacino","Sulfametoxazol-trimetoprima","Nitrofurantoína","Fosfomicina","Vancomicina","Teicoplanina","Linezolida","Oxacilina","Polimixina B","Ceftazidima-avibactam"];
+const TSA_F=["Fluconazol","Voriconazol","Anfotericina B","Micafungina","Caspofungina","Anidulafungina"];
+const isFungo=g=>GERMES_F.includes(g)||g==="Outro fungo";
+function germeNome(e){return e.germe==="Outra bactéria"||e.germe==="Outro fungo"?(e.germeOutro||e.germe):e.germe;}
+function cultTxt(e){
+  if(e.valor!=="Positiva") return e.valor;
+  let t=germeNome(e)||"germe a identificar";
+  if(e.resist&&e.resist.length) t+=" ("+e.resist.join(", ")+")";
+  t+=e.sens&&e.sens.length?"; sensível a: "+e.sens.map(x=>x.toLowerCase()).join(", "):"; antibiograma pendente";
+  return t;
+}
+const COMORB=["Nega comorbidades","HAS","DM2","DM1","DRC","ICC","Coronariopatia","Arritmia / FA","AVC prévio","DPOC / asma","Hepatopatia","Neoplasia","Imunossupressão","HIV","Obesidade","Tabagismo","Etilismo","Demência"];
+const ALERG=["Nega alergias","Dipirona","Penicilinas","Cefalosporinas","Sulfa","Quinolonas","AINE","Contraste iodado","Látex","Opioides"];
+const MEDS=["Nega medicações","Losartana","Enalapril","Anlodipino","Hidroclorotiazida","Furosemida","Metformina","Insulina","Glibenclamida / gliclazida","AAS","Clopidogrel","Varfarina","Rivaroxabana","Apixabana","Estatina","Levotiroxina","Omeprazol","Tansulosina","Finasterida / dutasterida","Corticoide"];
+const CIRS=["Nega cirurgias","RTU de próstata","Prostatectomia","Nefrectomia","Ureteroscopia","Ureterolitotripsia","Nefrolitotripsia percutânea","Duplo J prévio","RTU de bexiga","Cistectomia","Postectomia","Herniorrafia","Colecistectomia","Apendicectomia","Laparotomia","Cesárea / histerectomia","Cirurgia cardíaca"];
+const ANTCAT=[["comorb","Comorbidades",COMORB],["alerg","Alergias",ALERG],["meds","Medicações de uso contínuo",MEDS],["cir","Cirurgias prévias",CIRS]];
+const ANTICOAG=["AAS","Clopidogrel","Varfarina","Rivaroxabana","Apixabana"];
+const ALERG_ATB={"Penicilinas":["Ampicilina","Amoxicilina-clavulanato","Piperacilina-tazobactam","Oxacilina"],"Cefalosporinas":["Ceftriaxona","Cefepime","Cefalotina","Cefuroxima","Ceftazidima","Ceftazidima-avibactam"],"Quinolonas":["Ciprofloxacino","Levofloxacino"],"Sulfa":["Sulfametoxazol-trimetoprima"]};
+const COMPL=["Nenhuma","Sepse / choque séptico","Sangramento com transfusão","Infecção de sítio cirúrgico","Reabordagem não planejada","Internação em UTI","IRA","TEV / TEP","Pneumonia","Delirium","Lesão de órgão adjacente"];
+const CLAVIEN=["Sem complicação","I","II","IIIa","IIIb","IVa","IVb","V"];
+const CLAVIEN_D={"Sem complicação":"Pós-operatório sem desvio do curso normal, ou paciente não operado.",
+  "I":"Desvio do curso normal sem tratamento farmacológico, cirúrgico, endoscópico ou radiológico. Permitidos: antieméticos, antipiréticos, analgésicos, diuréticos, eletrólitos e fisioterapia. Inclui infecção de ferida aberta à beira-leito.",
+  "II":"Exige medicação além das do grau I. Inclui transfusão de sangue e nutrição parenteral total.",
+  "IIIa":"Exige intervenção cirúrgica, endoscópica ou radiológica sem anestesia geral.",
+  "IIIb":"Exige intervenção cirúrgica, endoscópica ou radiológica sob anestesia geral.",
+  "IVa":"Complicação com risco de vida que exige UTI: disfunção de um órgão (inclui diálise).",
+  "IVb":"Complicação com risco de vida que exige UTI: disfunção de múltiplos órgãos.",
+  "V":"Óbito."};
+const DESFECHO=["Alta hospitalar","Transferência","Óbito","Evasão"];
+const ant=p=>{const a=p.ant||(p.ant={});ANTCAT.forEach(([k])=>{if(!Array.isArray(a[k]))a[k]=[];});if(a.hda==null)a.hda="";return a;};
+function antTxt(p,k,label){const a=ant(p)[k];if(!a.length) return `${label}: não informado.`;const neg=a.find(x=>/^Nega /.test(x));if(neg) return neg+".";
+  const b=crBasal(p);return `${label}: ${a.map(x=>x==="DRC"?(b?`DRC (creatinina basal ${fmtNum(b,"cr")} mg/dL${p.ant.crBasalData?", "+p.ant.crBasalData:""})`:"DRC (creatinina basal não informada)"):x).join(", ")}.`;}
+const EXORDER = ["hb","leuc","plaq","cr","ur","na","k","ph","lact","pcr","inr","ttpa","urocult","hemocult"];
+
+const ALT = {
+  k:{t:(v)=>v>=5.5, ctrl:12, d:"≥ 5,5"},
+  hb:{t:(v,p,e)=>v<8 || hbDropAt(p,e)>=2, ctrl:12, d:"< 8 ou queda ≥ 2 em 24 h"},
+  lact:{t:(v)=>v>2, ctrl:6, d:"> 2"},
+  leuc:{t:(v)=>v>12000||v<4000, ctrl:24, d:"> 12.000 ou < 4.000"},
+  pcr:{t:(v)=>v>PCR_LIM, ctrl:48, d:"> "+PCR_LIM+" (ajustar ao laboratório)"},
+  inr:{t:(v)=>v>1.5, ctrl:24, d:"> 1,5"},
+  cr:{t:(v,p,e)=>crRiseAt(p,e), ctrl:24, d:"alta ≥ 0,3 em 48 h ou ≥ 1,5× basal"},
+  ph:{t:(v)=>v<7.30, ctrl:12, d:"< 7,30"}
+};
+
+const ESTADO=["BEG","REG","MEG"], DOR=["Sem dor","Dor controlada","Dor não controlada"], FEBRE=["Afebril 24 h","Febre nas últimas 24 h"],
+  HEMO=["Estável hemodinamicamente","Instável"], DIUR=["Diurese adequada","Oligúria","Anúria"],
+  URINA=["Urina clara","Urina turva","Hematúria leve","Hematúria com coágulos","Purulenta"],
+  DISP=["SVD","SVD 3 vias","Irrigação contínua","Duplo J","Nefrostomia","Cistostomia","Dreno","AVP","CVC"],
+  DIETA=["Dieta liberada","Dieta zero","Dieta branda"],
+  ATB=["Ceftriaxona","Cefepime","Piperacilina-tazobactam","Ertapenem","Meropenem","Amicacina","Gentamicina","Ciprofloxacino","Ampicilina","Vancomicina","Oxacilina","Clindamicina","Sulfametoxazol-trimetoprima","Polimixina B","Fluconazol","Micafungina","Anfotericina B"],
+  PLANO=["Aguardar sala","Manter ATB","Ajustar ATB pela cultura","Controle de exames","Solicitar US","Solicitar TC","Irrigação contínua","Transfusão","Retirar SVD","Avaliar alta","Agendar pela fila eletiva","Discutir com staff","Explicado ao paciente sobre o planejamento terapêutico bem como riscos e benefícios e esclarecido dúvidas. Paciente compreende as informações."],
+  MOTIVO_NIVEL=["Gatilho clínico","Exame alterado","Reavaliação do staff","Melhora clínica","Decisão cirúrgica"],
+  MOTIVO_ESTOURO=["Sem sala","Sem anestesista","Sem vaga de UTI","Paciente instável","Outra prioridade","Aguardando exame/imagem"];
+
+/* ---------- utilidades ---------- */
+const pad=n=>String(n).padStart(2,"0");
+const ago=h=>new Date(Date.now()-h*H).toISOString();
+const hrs=iso=>(Date.now()-new Date(iso).getTime())/H;
+const fmtDT=iso=>{const d=new Date(iso);return `${pad(d.getDate())}/${pad(d.getMonth()+1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`};
+const fmtD=iso=>{const d=new Date(iso);return `${pad(d.getDate())}/${pad(d.getMonth()+1)}`};
+function fmtDur(h){const mins=Math.round(Math.abs(h)*60); if(mins<60) return Math.max(1,mins)+" min"; if(mins<48*60){const H_=Math.floor(mins/60),m=mins%60;return H_+" h"+(m&&H_<10?" "+pad(m):"");} return Math.floor(mins/1440)+" d";}
+const sod=d=>{const x=new Date(d);x.setHours(0,0,0,0);return x.getTime()};
+const dCal=iso=>Math.round((sod(Date.now())-sod(iso))/864e5);
+const toLocal=iso=>{const d=new Date(iso);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`};
+const fromLocal=v=>new Date(v).toISOString();
+const num=v=>parseFloat(String(v).replace(",","."));
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function fmtNum(v,key){const x=num(v); if(isNaN(x)) return String(v); if(EX[key]&&EX[key].int) return Math.round(x).toLocaleString("pt-BR"); return x.toLocaleString("pt-BR",{minimumFractionDigits:key==="ph"?2:key==="pcr"?0:1,maximumFractionDigits:2});}
+const atbs=p=>{const c=p.clinica||(p.clinica={}); if(c.atb&&c.atb.nome){c.atbs=[{nome:c.atb.nome,inicio:c.atb.inicio}];} delete c.atb; return c.atbs||(c.atbs=[]);};
+const hoje=iso=>iso&&sod(iso)===sod(Date.now());
+const uid=()=>Math.random().toString(36).slice(2,10);
+const has=(p,f)=>p.flags.includes(f);
+const roleName=r=>S.user?S.user.nome:(r==="staff"?"Staff":"Residente");
+
+/* ---------- exames ---------- */
+const exs=(p,k)=>p.exames.filter(e=>e.tipo===k).sort((a,b)=>new Date(b.coleta)-new Date(a.coleta));
+const last=(p,k)=>exs(p,k)[0];
+const lastNum=(p,k)=>{const e=last(p,k);return e?num(e.valor):NaN};
+function hbDropAt(p,e){const t=new Date(e.coleta).getTime();const prev=p.exames.filter(x=>x.tipo==="hb"&&new Date(x.coleta).getTime()<t&&t-new Date(x.coleta).getTime()<=24*H).map(x=>num(x.valor));return prev.length?Math.max(...prev)-num(e.valor):0;}
+const crBasal=p=>{const b=p.ant&&num(p.ant.crBasal);return b>0?b:null;};
+function crRiseAt(p,e){const t=new Date(e.coleta).getTime(),v=num(e.valor), bas=crBasal(p);
+  if(bas&&v>=1.5*bas) return true;
+  const w48=p.exames.filter(x=>x.tipo==="cr"&&new Date(x.coleta).getTime()<t&&t-new Date(x.coleta).getTime()<=48*H).map(x=>num(x.valor));
+  const w7=p.exames.filter(x=>x.tipo==="cr"&&new Date(x.coleta).getTime()<t&&t-new Date(x.coleta).getTime()<=168*H).map(x=>num(x.valor));
+  return (w48.length&&v-Math.min(...w48)>=0.3)||(!bas&&w7.length&&v>=1.5*Math.min(...w7));}
+function isAlt(p,e){const r=ALT[e.tipo];if(!r||EX[e.tipo].txt) return false;const v=num(e.valor);return !isNaN(v)&&r.t(v,p,e);}
+
+function perfil(p){
+  const c=COND[p.cond]||COND.outro;
+  if(c.sept){
+    if(p.status==="aguardando") return {nome:"P1 séptico aguardando cirurgia",ex:["hb","leuc","cr","k","lact","pcr"],val:12};
+    if(p.status==="operado"&&p.procFeito&&hrs(p.procFeito.data)<=72) return {nome:"P1 séptico, primeiras 72 h após cirurgia",ex:["hb","leuc","cr","k","lact","pcr"],val:24};
+  }
+  if(c.ira||(p.cond==="onco"&&has(p,"ira"))){const short=lastNum(p,"k")>=5.5||has(p,"anuria");
+    return {nome:"IRA / obstrução"+(short?" com K⁺ ≥ 5,5 ou anúria":""),ex:["cr","ur","na","k"],val:short?12:24};}
+  if(c.hemat){const h=last(p,"hb");const short=has(p,"transfusao")||(h&&hbDropAt(p,h)>=1);
+    return {nome:"Hematúria / tamponamento"+(short?" com transfusão ou queda de Hb":""),ex:["hb","plaq","inr","ttpa"],val:short?12:24};}
+  if(p.nivel==="P3") return {nome:"P3 expedita",ex:["hb","cr","k"],val:72};
+  if(p.nivel==="P4"||eletivo(p)) return {nome:eletivo(p)?"pré-operatório eletivo":"P4 / pré-operatório",ex:["hb","cr","inr"],val:168};
+  return {nome:p.nivel+" (perfil genérico, não definido no protocolo)",ex:["hb","cr","k"],val:24,proposta:true};
+}
+
+/* ---------- prioridade ---------- */
+const eletivo=p=>p.tipo==="eletivo";
+const eletAg=p=>eletivo(p)&&p.status==="aguardando";
+const MOTIVO_SUSP=["Sem sala","Sem vaga de UTI","Sem anestesista","Sem condição clínica","Exame pendente","Preparo / jejum inadequado","Material indisponível","Urgência ocupou a sala","Paciente desistiu"];
+const dataBR_=d=>d?d.split("-").reverse().join("/"):"—";
+const eletTxt=p=>{const e=p.elet||{};return e.data?`${dataBR_(e.data)}${e.turno?", "+e.turno.toLowerCase():""}`:"data a definir";};
+function fora(p){return eletivo(p)||p.status==="conservador"||(p.status==="operado"&&!(p.cond==="fournier"));}
+const CAUSAS=["Cálculo","Tumoral","Estenose","Outra"];
+const CALC_LOC=["Renal","Ureter proximal","Ureter médio","Ureter distal","Coraliforme"];
+const temCalc=p=>{const c=COND[p.cond]||{};return c.calc||(c.obstr&&p.causa==="Cálculo");};
+function calcs(p){
+  if(p.calc){const k=p.calc;p.calcs=[{lado:(p.lado==="D"||p.lado==="E")?p.lado:null,loc:k.loc||null,mm:k.mm||null,alvo:true}];delete p.calc;}
+  return p.calcs||(p.calcs=[]);
+}
+const mmTxt=v=>fmtNum(v,"cr").replace(/,0$/,"");
+function calcDesc(k){
+  const loc=!k.loc?"":k.loc==="Coraliforme"?"coraliforme":k.loc==="Renal"?"renal":"em "+k.loc.toLowerCase();
+  const lado=k.lado?(k.lado==="D"?" à direita":" à esquerda"):"";
+  return `${loc}${lado}${k.mm?` de ${mmTxt(k.mm)} mm`:""}`.trim();
+}
+function causaTxt(p,curto){
+  const c=COND[p.cond]||{};
+  if(!c.obstr&&!c.calc) return "";
+  if(temCalc(p)){
+    const L_=calcs(p), alvo=L_.filter(k=>k.alvo), assoc=L_.filter(k=>!k.alvo);
+    if(curto){ const t=alvo.map(k=>[k.lado||"",k.loc?k.loc.toLowerCase():"",k.mm?mmTxt(k.mm)+" mm":""].filter(Boolean).join(" ")).filter(Boolean);
+      return "cálculo"+(t.length?" "+t.join(" + "):"")+(assoc.length?` (+${assoc.length} associado${assoc.length>1?"s":""})`:""); }
+    const ds=alvo.map(calcDesc).filter(Boolean);
+    let t=(alvo.length>1?"cálculos ":"cálculo ")+(ds.length>1?ds.slice(0,-1).join(", ")+" e "+ds[ds.length-1]:ds.join(""));
+    t=t.trim(); if(!c.calc) t="por "+t;
+    if(assoc.length) t+=`; associado${assoc.length>1?"s":""}: ${assoc.map(k=>"cálculo "+calcDesc(k)).join(", ")}`;
+    return t; }
+  if(!p.causa) return "";
+  const t=p.causa==="Tumoral"?"obstrução tumoral":p.causa==="Estenose"?"estenose":(p.causaOutro||"outra causa");
+  return curto?t:(c.calc?t:"por "+t);
+}
+function torcaoT(p){
+  if(p.cond!=="torcao"||!p.inicioDor) return null;
+  const op=p.status==="operado"&&p.procFeito?p.procFeito.data:null;
+  const ate=op?new Date(op).getTime():Date.now();
+  const h=(ate-new Date(p.inicioDor).getTime())/H;
+  const faixa=h<6?"< 6 h":h<=24?"6–24 h":"> 24 h";
+  return {h,faixa,cls:h<6?"ok":h<=24?"warn":"crit",op:!!op};
+}
+function sugerir(p){
+  const m=[]; let n=(COND[p.cond]||COND.outro).base, meta=null;
+  if(eletAg(p)) return {fora:true,nivel:null,motivos:[`Cirurgia eletiva programada (${eletTxt(p)}): não entra na fila de prioridade.`]};
+  if(fora(p)) return {fora:true,nivel:null,motivos:[p.status==="operado"?"Operado: fora da fila cirúrgica.":"Conduta conservadora: fora da fila cirúrgica."]};
+  const K=lastNum(p,"k"),L=lastNum(p,"lact"),PH=lastNum(p,"ph"),hb=last(p,"hb");
+  switch(p.cond){
+    case "rim_inf": n="P1"; m.push("Rim obstruído infectado: descompressão em P1.");
+      if(has(p,"choque")||L>=4){meta=3;m.push("Choque ou lactato ≥ 4: meta ≤ 2–3 h; considerar nefrostomia se a sala atrasar.");}
+      else if(L>2) m.push("Lactato > 2 confirma gravidade.");
+      break;
+    case "torcao": n="P1"; meta=2; m.push("Torção: meta ≤ 2 h. Tempo de sintomas > 6 h não rebaixa: ainda explorar.");
+      {const tt=torcaoT(p); if(tt&&tt.h<6&&!tt.op) m.push("Dor < 6 h: passa à frente dos outros pacientes estáveis do mesmo nível.");}
+      {const tt=torcaoT(p); if(tt) m.push(`Dor há ${fmtDur(tt.h)} (faixa ${tt.faixa}).`); else m.push("Registre a hora do início da dor.");} break;
+    case "fournier":
+      if(p.status==="operado"){n="P2";m.push("Fournier desbridado: revisão programada em 24–48 h (P2 automático).");}
+      else {n="P1";m.push("Fournier: desbridamento em P1.");} break;
+    case "priapismo": n="P1"; m.push(has(p,"falha_aspiracao")?"Falha da aspiração/fenilefrina: shunt em P1.":"Priapismo isquêmico: intervenção imediata à beira-leito."); break;
+    case "trauma_renal": if(has(p,"instavel")){n="P0";m.push("Trauma renal instável: P0.");} else {n="P4";m.push("Trauma renal estável: conduta não operatória; reclassificar se instabilizar.");} break;
+    case "trauma_vesical": if(has(p,"intraperitoneal")){n="P1";m.push("Lesão intraperitoneal: rafia em P1.");} else if(has(p,"extra_complicado")){n="P2";m.push("Extraperitoneal complicada passa a cirúrgica (nível P2 é proposta do protótipo).");} else {n="P4";m.push("Extraperitoneal simples: sonda vesical, não cirúrgico.");} break;
+    case "obstr_ira": n="P2"; m.push("Obstrução com IRA, rim único ou bilateral: P2.");
+      if(K>=6){n="P1";m.push(`K⁺ ${fmtNum(K,"k")} (≥ 6,0): sobe para P1.`);}
+      if(PH<7.2){n="P1";m.push(`pH ${fmtNum(PH,"ph")} (< 7,20): sobe para P1.`);}
+      if(has(p,"anuria")){n="P1";m.push("Anúria: sobe para P1.");}
+      if(has(p,"sobrecarga")){n="P1";m.push("Sobrecarga volêmica: sobe para P1.");}
+      break;
+    case "colica": n="P2"; m.push("Cólica refratária à analgesia otimizada: P2."); break;
+    case "hematuria":
+      if(has(p,"choque")){n="P0";m.push("Hematúria com choque hemorrágico: P0.");}
+      else if(has(p,"irrig_refrat")||has(p,"transfusao")||(hb&&hbDropAt(p,hb)>=2)){n="P2";
+        if(has(p,"irrig_refrat"))m.push("Tamponamento refratário à irrigação: P2.");
+        if(has(p,"transfusao"))m.push("Necessidade de ≥ 2 CH em 24 h.");
+        if(hb&&hbDropAt(p,hb)>=2)m.push(`Queda de Hb de ${fmtNum(hbDropAt(p,hb),"hb")} g/dL em 24 h.`);}
+      else {n="P3";m.push("Hematúria controlada: P3.");} break;
+    case "retencao": if(has(p,"falha_sondagem")){n="P1";m.push("Falha de sondagem por residente e staff: cistostomia em P1.");} else {n="P4";m.push("Retenção drenada: cirurgia desobstrutiva pela fila eletiva.");} break;
+    case "onco": n="P3"; m.push("Oncologia internada: P3 para não ocupar leito à espera.");
+      if(has(p,"ira")){n="P2";m.push("IRA associada: segue a linha de IRA (P2).");}
+      if(has(p,"transfusao")){n="P2";m.push("Hematúria com transfusão: segue a linha de hematúria.");}
+      break;
+    default: n=p.nivel||"P4"; m.push("Condição fora da tabela: o nível é definido pelo staff.");
+  }
+  if(p.cond!=="obstr_ira"&&K>=6){const i=Math.max(1,LV.indexOf(n)-1);if(LV.indexOf(n)>i){n=LV[i];m.push(`K⁺ ${fmtNum(K,"k")} (≥ 6,0): sugere subir um nível.`);}}
+  return {fora:false,nivel:n,motivos:m,meta};
+}
+function metaEspecial(p){
+  if(p.nivel!=="P1") return null;
+  if(p.cond==="torcao") return 2;
+  if(p.cond==="rim_inf"&&(has(p,"choque")||lastNum(p,"lact")>=4)) return 3;
+  return null;
+}
+function prazo(p){
+  if(fora(p)) return null;
+  let start,total,label;
+  if(p.cond==="fournier"&&p.status==="operado"&&p.procFeito){start=p.procFeito.data;total=48;label="revisão programada (até 48 h)";}
+  else { total=NIVEIS[p.nivel].prazo; if(!total) return null; if(!p.decisao) return {semDecisao:true};
+    start=p.decisao; const lc=(p.hist||[]).filter(h=>h.para===p.nivel&&h.de).map(h=>h.em).sort().pop();
+    let rec=false; if(lc&&new Date(lc)>new Date(start)){start=lc;rec=true;}
+    const me=metaEspecial(p); if(me){total=me;} label=`prazo do ${p.nivel}${me?" (meta "+me+" h)":""}${rec?" após reclassificação":""}`;}
+  const el=hrs(start); return {start,total,el,frac:el/total,rest:total-el,label};
+}
+const mlKgH=(deb,peso)=>deb/peso/24;
+const fmtMlKgH=(deb,peso)=>mlKgH(deb,peso).toFixed(2).replace(".",",");
+const ASP_DRENO=["Seroso","Serossanguinolento","Hemático","Purulento","Aspecto urinoso"];
+const drenosTxt=cl=>(cl.drenos||[]).filter(d=>d.local||d.deb!=null||d.asp).map(d=>`dreno ${d.local||"(local não informado)"}: ${d.deb!=null?d.deb+" mL/24 h":"débito não informado"}${d.asp?", "+d.asp.toLowerCase():""}`);
+const instavel=p=>has(p,"choque")||has(p,"qsofa")||lastNum(p,"lact")>2||Object.keys(FLAGS4).some(f=>has(p,f));
+
+function alertas(p){
+  const a=[], s=sugerir(p);
+  const f4=Object.keys(FLAGS4).filter(f=>has(p,f));
+  if(f4.length) a.push({n:"crit",t:`Gatilho clínico: ${f4.map(f=>FLAGS4[f]).join(", ")}. Reclassificação imediata pelo staff, sem esperar exame.`});
+  if(!s.fora&&s.nivel&&LV.indexOf(s.nivel)<LV.indexOf(p.nivel)) a.push({n:"crit",t:`O app sugere ${s.nivel}; está registrado ${p.nivel}. ${s.motivos.slice(-1)[0]}`});
+  if(!s.fora&&s.nivel&&LV.indexOf(s.nivel)>LV.indexOf(p.nivel)) a.push({n:"info",t:`O app sugere ${s.nivel}; está registrado ${p.nivel}. Descer de nível só com o staff.`});
+  const pz=prazo(p);
+  if(pz&&pz.semDecisao) a.push({n:"warn",t:"Hora da decisão cirúrgica não registrada: o prazo não pode ser medido."});
+  else if(pz){
+    const reg=(p.estouros||[]).find(x=>x.start===pz.start);
+    if(pz.frac>=1) a.push({n:"crit",t:`${cap(pz.label)} estourado há ${fmtDur(-pz.rest)}.`+(reg?` Motivo registrado: ${reg.motivo}.`:" Registre o motivo.")});
+    else if(pz.frac>=.75) a.push({n:"warn",t:`${cap(pz.label)}: restam ${fmtDur(pz.rest)} (${Math.round(pz.frac*100)}% do tempo).`});
+  }
+  const pf=perfil(p);
+  pf.ex.forEach(k=>{const e=last(p,k);
+    if(!e) a.push({n:"warn",t:`${EX[k].n} sem registro (exigido no perfil ${pf.nome}).`});
+    else if(hrs(e.coleta)>pf.val) a.push({n:"warn",t:`${EX[k].n} vencido: coletado há ${fmtDur(hrs(e.coleta))} (validade ${pf.val} h).`});
+  });
+  Object.keys(ALT).forEach(k=>{const e=last(p,k); if(!e||!isAlt(p,e)) return;
+    const due=new Date(e.coleta).getTime()+ALT[k].ctrl*H;
+    if(Date.now()>due) a.push({n:"warn",t:`${EX[k].n} ${fmtNum(e.valor,k)} alterado (${fmtDT(e.coleta)}): controle atrasado, era até ${fmtDT(new Date(due).toISOString())}.`});
+    else a.push({n:"info",t:`${EX[k].n} ${fmtNum(e.valor,k)} alterado: novo controle até ${fmtDT(new Date(due).toISOString())}.`});
+  });
+  ["urocult","hemocult"].forEach(k=>{const e=last(p,k); if(e&&/pendente/i.test(e.valor)&&hrs(e.coleta)>72) a.push({n:"warn",t:`${EX[k].n} de ${fmtD(e.coleta)} ainda pendente após ${fmtDur(hrs(e.coleta))}: cobrar resultado.`});});
+  const emUso=atbs(p).map(x=>x.nome), A_=ant(p);
+  Object.entries(ALERG_ATB).forEach(([al,lst])=>{ if(A_.alerg.includes(al)){const c=emUso.filter(n=>lst.includes(n)); if(c.length) a.push({n:"crit",t:`Alergia a ${al.toLowerCase()} registrada e ${c.join(", ")} em uso.`});}});
+  ["urocult","hemocult"].forEach(k=>{const e=last(p,k); if(!e||e.valor!=="Positiva") return; const onde=`${EX[k].n.toLowerCase()} de ${fmtD(e.coleta)}`, sens=e.sens||[];
+    if(isFungo(e.germe)){ const af=emUso.filter(n=>TSA_F.includes(n));
+      if(!af.length) a.push({n:"warn",t:`${germeNome(e)} na ${onde}: nenhum antifúngico registrado.`});
+      else if(sens.length){const ns=af.filter(n=>!sens.includes(n)); if(ns.length) a.push({n:"warn",t:`${ns.join(", ")} não consta${ns.length>1?"m como sensíveis":" como sensível"} na ${onde} (${germeNome(e)}).`});} }
+    else if(sens.length){ const ns=emUso.filter(n=>!TSA_F.includes(n)&&!sens.includes(n)); if(ns.length) a.push({n:"warn",t:`${ns.join(", ")} não consta${ns.length>1?"m como sensíveis":" como sensível"} na ${onde} (${germeNome(e)}).`}); }});
+  if(A_.comorb.includes("DRC")&&!crBasal(p)) a.push({n:"warn",t:"DRC sem creatinina basal registrada (aba Admissão)."});
+  if(p.cond==="torcao"&&!p.inicioDor) a.push({n:"warn",t:"Torção: hora do início da dor não registrada."});
+  {const cl=p.clinica||{}; if(cl.debUr!=null){ if(p.peso){ if(mlKgH(cl.debUr,p.peso)<0.5) a.push({n:"warn",t:`Débito urinário ${cl.debUr} mL/24 h = ${fmtMlKgH(cl.debUr,p.peso)} mL/kg/h (abaixo de 0,5 mL/kg/h: oligúria).`}); } else if(cl.debUr<400) a.push({n:"warn",t:`Débito urinário ${cl.debUr} mL/24 h (abaixo de 400 mL: oligúria).`}); }
+   (cl.drenos||[]).forEach(d=>{ if(d.asp==="Hemático"||d.asp==="Purulento"||d.asp==="Aspecto urinoso") a.push({n:"warn",t:`Dreno ${d.local||""} com débito ${d.asp.toLowerCase()}${d.deb!=null?" ("+d.deb+" mL/24 h)":""}.`.replace("  "," ")}); });}
+  {const temDJ=((p.clinica&&p.clinica.disp)||[]).includes("Duplo J")||(p.cirurgias||[]).some(c=>/duplo j/i.test(procNome(c.nome,c.outro)));
+    if(temDJ&&!(p.ret&&p.ret.dj&&p.ret.dj.data)) a.push({n:"warn",t:"Paciente com duplo J sem data de retirada programada."});}
+  if(eletAg(p)){const e=p.elet||{}; if(!e.data||!e.turno) a.push({n:"warn",t:"Eletivo sem data ou turno da cirurgia."}); else if(new Date(e.data+"T23:59")<new Date()) a.push({n:"crit",t:`Cirurgia eletiva de ${eletTxt(p)} não registrada como feita. Registre a suspensão ou marque Operado.`});}
+  if(!p.residente) a.push({n:"warn",t:"Sem residente responsável."});
+  const faltAnt=ANTCAT.filter(([k])=>!A_[k].length).map(([,l])=>l.toLowerCase());
+  if(faltAnt.length) a.push({n:"warn",t:`Antecedentes não preenchidos: ${faltAnt.join(", ")}.`});
+  const ac=A_.meds.filter(m=>ANTICOAG.includes(m)); if(ac.length&&p.status==="aguardando") a.push({n:"info",t:`Uso contínuo de ${ac.join(", ")}: planejar suspensão ou reversão antes da cirurgia.`});
+  if(!p.atualizado||new Date(p.atualizado.em).getTime()<sod(Date.now())) a.push({n:"warn",t:"Quadro não atualizado hoje."});
+  if(!revisadoOk(p)) a.push({n:"info",t:"Aguardando revisão do staff."});
+  const ord={crit:0,warn:1,info:2}; return a.sort((x,y)=>ord[x.n]-ord[y.n]);
+}
+const foLbl=p=>eletAg(p)?"ELET":p.status==="operado"?"PÓS":"CONS";
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const revisadoOk=p=>p.revisado&&(!p.atualizado||new Date(p.revisado.em)>=new Date(p.atualizado.em));
+
+function ordenar(list){
+  const q=list.filter(p=>!fora(p)), f=list.filter(p=>fora(p)&&!eletAg(p));
+  const el=list.filter(eletAg).sort((a,b)=>{const ea=a.elet||{},eb=b.elet||{};return (ea.data||"9").localeCompare(eb.data||"9")||((ea.turno==="Tarde")-(eb.turno==="Tarde"))||String(a.leito).localeCompare(String(b.leito),"pt-BR",{numeric:true});});
+  q.sort((a,b)=>{
+    const d=LV.indexOf(a.nivel)-LV.indexOf(b.nivel); if(d) return d;
+    const ia=instavel(a)?0:1, ib=instavel(b)?0:1; if(ia!==ib) return ia-ib;
+    const t6=p=>{const tt=torcaoT(p);return tt&&tt.h<6&&!tt.op?0:1;}; const ta=t6(a), tb=t6(b); if(ta!==tb) return ta-tb;
+    const pa=prazo(a),pb=prazo(b); const ra=pa&&!pa.semDecisao?pa.rest:1e9, rb=pb&&!pb.semDecisao?pb.rest:1e9; if(ra!==rb) return ra-rb;
+    const oa=(has(a,"rim_unico")||has(a,"bilateral")||has(a,"anuria"))?0:1, ob=(has(b,"rim_unico")||has(b,"bilateral")||has(b,"anuria"))?0:1; if(oa!==ob) return oa-ob;
+    return new Date(a.dih)-new Date(b.dih);
+  });
+  f.sort((a,b)=>String(a.leito).localeCompare(String(b.leito),"pt-BR",{numeric:true}));
+  return {q,f,el};
+}
+
+/* ---------- evolução ---------- */
+function evolucao(p,tipo){
+  const adm=tipo==="adm";
+  const c=COND[p.cond]||COND.outro, pf=perfil(p), s=sugerir(p), pz=prazo(p), L=[];
+  const cl=p.clinica||{};
+  L.push(`${adm?"EVOLUÇÃO DE ADMISSÃO":"EVOLUÇÃO"} UROLOGIA – ${fmtDT(new Date().toISOString())}`);
+  L.push(`${p.nome}, leito ${p.leito}, pront. ${p.pront}. Internado em ${fmtD(p.dih)} (D${dCal(p.dih)+1} de internação).`);
+  {const ct=causaTxt(p); L.push(`Diagnóstico: ${c.nome}${p.lado&&p.lado!=="—"?" ("+({D:"direito",E:"esquerdo",Bil:"bilateral"}[p.lado]||p.lado)+")":""}${ct?(c.calc?": ":" ")+ct:""}.`);}
+  {const tt=torcaoT(p); if(tt) L.push(`Início da dor: ${fmtDT(p.inicioDor)}. Tempo ${tt.op?"até a cirurgia":"de evolução"}: ${fmtDur(tt.h)} (${tt.faixa}).`);}
+  const A_=ant(p);
+  if(adm){ if(A_.hda) L.push(`HDA: ${A_.hda}`); L.push(""); L.push("Antecedentes:"); ANTCAT.forEach(([k,l])=>L.push("- "+antTxt(p,k,l))); L.push(""); }
+  else L.push(antTxt(p,"alerg","Alergias"));
+  if(p.status==="operado"&&p.procFeito){const eq=[p.procFeito.res,p.procFeito.staff].filter(Boolean); L.push(`Procedimento: ${procNome(p.procFeito.nome,p.procFeito.outro,p.procFeito.via)} em ${fmtD(p.procFeito.data)} (PO${dCal(p.procFeito.data)})${eq.length?", realizado por "+eq.join(" e "):""}`.replace(/\.*$/,"."));}
+  if(p.status==="aguardando"&&p.proc) L.push(`Indicado: ${procNome(p.proc,p.procOutro,p.procVia)}${p.decisao?"; decisão cirúrgica em "+fmtDT(p.decisao):""}.`);
+  if(p.status==="conservador") L.push("Conduta conservadora.");
+  const ab=atbs(p); if(ab.length) L.push(`Antimicrobiano${ab.length>1?"s":""}: ${ab.map(x=>`${x.nome}${x.inicio?` (D${dCal(x.inicio)+1}, início ${fmtD(x.inicio)})`:""}`).join(" + ")}.`);
+  L.push("");
+  const S=[cl.dor,cl.febre].filter(Boolean); L.push("S: "+(S.length?S.join(". ")+".":"Sem queixas registradas."));
+  const O=[cl.estado,cl.hemo,cl.diurese,cl.urina].filter(Boolean);
+  const f4=Object.keys(FLAGS4).filter(f=>has(p,f)).map(f=>FLAGS4[f]);
+  L.push("O: "+(O.length?O.join(". ")+".":"")+(f4.length?" Sinais de alerta: "+f4.join(", ")+".":""));
+  if(cl.debUr!=null) L.push(`Débito urinário: ${cl.debUr} mL/24 h${p.peso?` (${fmtMlKgH(cl.debUr,p.peso)} mL/kg/h; peso ${String(p.peso).replace(".",",")} kg)`:""}.`);
+  {const dt=drenosTxt(cl); if(dt.length) L.push(cap(dt.join("; "))+".");}
+  if(cl.disp&&cl.disp.length) L.push("Dispositivos: "+cl.disp.join(", ")+".");
+  if(cl.dieta) L.push(cl.dieta+".");
+  L.push("");
+  L.push("Exames (valor, data e hora da coleta):");
+  let antigos=0, linhas=0;
+  EXORDER.forEach(k=>{const list=exs(p,k); if(!list.length) return; linhas++;
+    const e=list[0];
+    if(EX[k].txt){let t=`- ${EX[k].n} (coleta ${fmtDT(e.coleta)}): ${cultTxt(e)}`; if(e.valor==="Pendente"&&hrs(e.coleta)>72) t+=` [pendente há ${fmtDur(hrs(e.coleta))}]`; L.push(t); return;}
+    const thr=pf.ex.includes(k)?pf.val:72, old=hrs(e.coleta)>thr; if(old) antigos++;
+    const prev=list.slice(1).filter(x=>new Date(e.coleta)-new Date(x.coleta)<=72*H).slice(0,2);
+    const val=v=>EX[k].txt?v:`${fmtNum(v,k)}${EX[k].u?" "+EX[k].u:""}`;
+    let t=`- ${EX[k].n}: ${val(e.valor)} (${fmtDT(e.coleta)})`;
+    if(k==="cr"&&crBasal(p)) t+=` [basal ${fmtNum(crBasal(p),"cr")}]`;
+    if(!EX[k].txt&&isAlt(p,e)) t+=" alterado";
+    if(prev.length) t+=" | anteriores: "+prev.map(x=>`${fmtNum(x.valor,k)} (${fmtDT(x.coleta)})`).join("; ");
+    if(old) t+=` [ANTIGO: coletado há ${fmtDur(hrs(e.coleta))}]`;
+    L.push(t);
+  });
+  if(!linhas) L.push("- Nenhum exame registrado.");
+  const falt=pf.ex.filter(k=>!last(p,k)).map(k=>EX[k].n);
+  if(falt.length) L.push(`- Sem resultado registrado: ${falt.join(", ")}.`);
+  L.push("");
+  const fl=p.flags.filter(f=>FLAGS[f]).map(f=>FLAGS[f]);
+  let A=`A: ${c.nome}.`+(fl.length?" "+fl.join("; ")+".":"");
+  if(eletAg(p)) A+=` Internado para cirurgia eletiva: ${p.proc?procNome(p.proc,p.procOutro,p.procVia):"procedimento a definir"}, programada para ${eletTxt(p)}.`;
+  else if(fora(p)) A+=p.status==="operado"?" Pós-operatório, fora da fila cirúrgica.":" Fora da fila cirúrgica.";
+  else A+=` Prioridade cirúrgica ${p.nivel}.`;
+  L.push(A);
+  const P=(p.plano||[]).slice(); if(p.obs) P.push(p.obs);
+  const r_=p.ret||{}, dataBR=d=>d?d.split("-").reverse().join("/"):"data a definir", lugar=l=>l==="PS"?"no PS":l==="Ambulatório"?"no ambulatório":"local a definir";
+  if(r_.dj) P.push(`Retirada de duplo J${r_.dj.fio?" ("+r_.dj.fio.toLowerCase()+")":""} programada para ${dataBR(r_.dj.data)}, ${lugar(r_.dj.local)}`);
+  if(r_.svd) P.push(`Retirada de sonda vesical de demora programada para ${dataBR(r_.svd.data)}, ${lugar(r_.svd.local)}`);
+  if(p.ambAlta) P.push(`Encaminhar na alta ao ambulatório de ${p.ambAlta}`);
+  L.push("P: "+(P.length?P.map(x=>x.replace(/\.+$/,"")).join(". ")+".":"—"));
+  if(p.discutido&&hoje(p.discutido.em)) L.push(`Caso discutido com ${p.discutido.nome}${/\.$/.test(p.discutido.nome)?"":"."}`);
+  return {texto:L.join("\n"),antigos,falt:falt.length};
+}
+
+/* ---------- dados fictícios ---------- */
+function auditSeed(){
+  const r=(same,cond,dihH,altaH,ni,nm,cir,est,compl,clav,cult,desf)=>({id:uid(),same,cond,dih:ago(dihH),alta:ago(altaH),internacaoH:dihH-altaH,nivelInicial:ni,nivelMax:nm,
+    cirurgias:cir.map(([proc,nivel,espera])=>{const prazoH=NIVEIS[nivel].prazo;return {proc,nivel,data:ago(dihH-espera),esperaH:espera,prazoH,atrasoH:prazoH&&espera>prazoH?espera-prazoH:0};}),
+    semCirurgiaH:null,estouros:est,culturas:cult,desfecho:desf||"Alta hospitalar",complicacoes:compl,clavien:clav,dj:null});
+  const dia=n=>{const d=new Date(Date.now()+n*864e5);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;};
+  return [
+    {...r("390114","Rim obstruído infectado",200,120,"P1","P1",[["Duplo J","P1",9]],[{nivel:"P1",motivo:"Sem sala"}],["Internação em UTI"],"IVa",["Urocultura: Escherichia coli (ESBL)"]),dj:{data:dia(-3),local:"Ambulatório",fio:"Sem fio extrator",retirado:null}},
+    {...r("402871","Cólica renal refratária",90,40,"P2","P2",[["Ureteroscopia","P2",20]],[],["Nenhuma"],"Sem complicação",[]),dj:{data:dia(5),local:"PS",fio:"Com fio extrator",retirado:null}},
+    r("377005","Gangrena de Fournier",400,110,"P1","P1",[["Desbridamento","P1",4],["Revisão de desbridamento","P2",30]],[{nivel:"P2",motivo:"Sem anestesista"}],["Sepse / choque séptico","Reabordagem não planejada"],"IIIb",["Hemocultura: Klebsiella pneumoniae (Carbapenemase (KPC/NDM))"])
+  ];
+}
+function seed(){
+  const E=(tipo,valor,h)=>({id:uid(),tipo,valor:String(valor),coleta:ago(h)});
+  const base={flags:[],plano:[],obs:"",exames:[],estouros:[],hist:[],revisado:null,admFeita:true,cirurgias:[],ant:{comorb:["HAS"],alerg:["Nega alergias"],meds:["Losartana"],cir:["Nega cirurgias"],hda:""}};
+  return [
+    {...base,id:uid(),leito:"401",nome:"Marcos A. L.",pront:"482193",dih:ago(30),cond:"rim_inf",lado:"D",causa:"Cálculo",calcs:[{lado:"D",loc:"Ureter proximal",mm:8,alvo:true},{lado:"E",loc:"Renal",mm:null,alvo:false}],residente:"R2 Ana",flags:["hidronefrose","qsofa"],status:"aguardando",proc:"Duplo J",decisao:ago(3.5),nivel:"P1",
+      clinica:{estado:"REG",dor:"Dor controlada",febre:"Febre nas últimas 24 h",hemo:"Estável hemodinamicamente",diurese:"Diurese adequada",urina:"Urina turva",disp:["AVP"],dieta:"Dieta zero",atbs:[{nome:"Ceftriaxona",inicio:ago(30)}]},
+      plano:["Aguardar sala","Manter ATB","Controle de exames"],
+      exames:[E("hb",12.1,20),E("leuc",17800,20),E("cr",1.9,20),E("k",4.6,20),E("lact",2.8,20),E("pcr",186,20),E("urocult","Pendente",28)],
+      atualizado:{por:"Residente",em:ago(1)},hist:[{em:ago(3.5),por:"Staff",de:null,para:"P1",motivo:"Decisão cirúrgica"}]},
+    {...base,id:uid(),leito:"402",nome:"Antônio R. S.",pront:"377120",dih:ago(72),cond:"hematuria",lado:"—",residente:"R3 Lucas",flags:["irrig_refrat"],status:"aguardando",proc:"Cistoscopia + evacuação de coágulos",decisao:ago(19),nivel:"P2",
+      clinica:{estado:"REG",dor:"Dor controlada",febre:"Afebril 24 h",hemo:"Estável hemodinamicamente",diurese:"Diurese adequada",urina:"Hematúria com coágulos",disp:["SVD 3 vias","Irrigação contínua"],dieta:"Dieta liberada"},
+      plano:["Aguardar sala","Irrigação contínua","Controle de exames"],
+      ant:{comorb:["HAS","Arritmia / FA"],alerg:["Dipirona"],meds:["Rivaroxabana","Anlodipino"],cir:["RTU de bexiga"],hda:""},
+      exames:[E("hb",11.8,60),E("hb",10.9,44),E("hb",10.1,26),E("hb",7.9,5),E("plaq",210000,5),E("inr",1.2,5),E("ttpa",1.1,5)],
+      atualizado:{por:"Residente",em:ago(2)},revisado:{por:"Staff",em:ago(1.5)},hist:[{em:ago(19),por:"Staff",de:"P3",para:"P2",motivo:"Gatilho clínico"}]},
+    {...base,id:uid(),leito:"403",nome:"Pedro H. C.",pront:"615208",dih:ago(1.2),cond:"torcao",lado:"E",residente:"R1 Bruno",flags:[],status:"aguardando",proc:"Exploração escrotal + orquidopexia bilateral",decisao:ago(0.8),nivel:"P1",inicioDor:ago(4),
+      ant:{comorb:["Nega comorbidades"],alerg:["Nega alergias"],meds:["Nega medicações"],cir:["Nega cirurgias"],hda:"Dor escrotal esquerda súbita ao acordar, náuseas; testículo horizontalizado, reflexo cremastérico ausente."},
+      clinica:{estado:"BEG",dor:"Dor não controlada",febre:"Afebril 24 h",hemo:"Estável hemodinamicamente",diurese:"Diurese adequada",urina:"Urina clara",disp:["AVP"],dieta:"Dieta zero"},
+      plano:["Aguardar sala","Explicado ao paciente sobre o planejamento terapêutico bem como riscos e benefícios e esclarecido dúvidas. Paciente compreende as informações."],admFeita:false,
+      exames:[E("hb",14.6,1),E("leuc",11200,1),E("cr",0.9,1),E("k",4.0,1)],
+      atualizado:{por:"Residente",em:ago(0.7)},hist:[{em:ago(0.8),por:"Staff",de:null,para:"P1",motivo:"Decisão cirúrgica"}]},
+    {...base,id:uid(),leito:"405",nome:"José C. F.",pront:"510334",dih:ago(96),cond:"fournier",lado:"—",flags:[],status:"operado",proc:"Revisão de desbridamento",procFeito:{nome:"Desbridamento",data:ago(40),res:"R3 Lucas",staff:"Dr. Paulo M."},residente:"R3 Lucas",decisao:ago(44),nivel:"P2",
+      clinica:{estado:"REG",dor:"Dor controlada",febre:"Afebril 24 h",hemo:"Estável hemodinamicamente",diurese:"Diurese adequada",urina:"Urina clara",disp:["SVD","CVC"],debUr:1450,drenos:[{local:"perineal (Penrose)",deb:80,asp:"Serossanguinolento"}],dieta:"Dieta liberada",atbs:[{nome:"Piperacilina-tazobactam",inicio:ago(96)},{nome:"Clindamicina",inicio:ago(96)}]},
+      plano:["Manter ATB","Ajustar ATB pela cultura"],obs:"Revisão de desbridamento programada",
+      ant:{comorb:["DM2","Obesidade","Tabagismo"],alerg:["Nega alergias"],meds:["Metformina","Insulina"],cir:["Herniorrafia"],hda:"Dor e edema escrotal há 4 dias, febre; necrose perineal à admissão."},
+      cirurgias:[{nome:"Desbridamento",outro:"",data:ago(40),decisao:ago(44),nivel:"P1",res:"R3 Lucas",staff:"Dr. Paulo M."}],
+      exames:[E("hb",11.2,90),E("leuc",24100,90),E("cr",2.1,90),E("k",4.8,90),E("lact",3.6,90),E("pcr",380,90),
+        E("hb",10.4,66),E("leuc",19800,66),E("cr",1.6,66),E("k",4.4,66),E("lact",2.2,66),E("pcr",310,66),
+        E("hb",9.9,34),E("leuc",17100,34),E("cr",1.3,34),E("k",4.2,34),E("lact",1.8,34),E("pcr",280,34),
+        E("hb",9.8,10),E("leuc",15200,10),E("cr",1.1,10),E("k",4.1,10),E("lact",1.6,10),E("pcr",240,10),E("hemocult","Negativa",90),{id:uid(),tipo:"urocult",valor:"Positiva",coleta:ago(90),germe:"Escherichia coli",germeOutro:"",resist:["ESBL"],sens:["Ertapenem","Meropenem","Amicacina"]}],
+      atualizado:{por:"R3 Lucas",em:ago(9.5)},revisado:{por:"Dr. Paulo M.",em:ago(9)},
+      logEvo:[{em:ago(34),por:"R3 Lucas",perfil:"res",tipo:"dia",texto:"EVOLUÇÃO UROLOGIA (exemplo fictício)\nPO0 de desbridamento. Estável, afebril.\nP: Manter ATB. Revisão de desbridamento programada."},{em:ago(9.5),por:"R3 Lucas",perfil:"res",tipo:"dia",texto:"EVOLUÇÃO UROLOGIA (exemplo fictício)\nPO1 de desbridamento. Leucócitos em queda.\nP: Manter ATB. Ajustar ATB pela cultura."}],hist:[{em:ago(40),por:"Staff",de:"P1",para:"P2",motivo:"Decisão cirúrgica"}]},
+    {...base,id:uid(),leito:"407",nome:"Raimundo B. O.",pront:"298841",dih:ago(20),cond:"obstr_ira",lado:"Bil",causa:"Tumoral",residente:"R1 Bruno",flags:["bilateral"],status:"aguardando",proc:"Nefrostomia",decisao:ago(6),nivel:"P2",
+      clinica:{estado:"REG",dor:"Sem dor",febre:"Afebril 24 h",hemo:"Estável hemodinamicamente",diurese:"Oligúria",urina:"Urina clara",disp:["SVD","AVP"],debUr:320,dieta:"Dieta zero"},
+      plano:["Aguardar sala","Controle de exames","Discutir com staff"],
+      exames:[E("cr",3.1,18),E("k",5.4,18),E("cr",4.0,4),E("ur",180,4),E("na",134,4),E("k",6.2,4),E("ph",7.28,4)],
+      atualizado:{por:"Residente",em:ago(0.6)},hist:[{em:ago(6),por:"Staff",de:null,para:"P2",motivo:"Decisão cirúrgica"}],admFeita:false,ant:{comorb:["DM2","DRC"],alerg:[],meds:[],cir:[],hda:"",crBasal:1.8,crBasalData:"ambulatório 09/2026"}},
+    {...base,id:uid(),leito:"409",nome:"Sebastião L. R.",pront:"388120",dih:ago(40),cond:"colica",lado:"D",calcs:[{lado:"D",loc:"Ureter proximal",mm:9,alvo:true}],residente:"R2 Ana",flags:[],status:"aguardando",proc:"Ureterolitotripsia",decisao:ago(31),nivel:"P2",
+      clinica:{estado:"BEG",dor:"Dor controlada",febre:"Afebril 24 h",hemo:"Estável hemodinamicamente",diurese:"Diurese adequada",urina:"Hematúria leve",disp:["AVP"],debUr:1600,dieta:"Dieta zero"},
+      plano:["Aguardar sala","Analgesia"],
+      exames:[E("hb",13.4,10),E("cr",1.3,10),E("k",4.1,10),E("leuco",9800,10)],
+      atualizado:{por:"R2 Ana",em:ago(3)},hist:[{em:ago(31),por:"Staff",de:null,para:"P2",motivo:"Decisão cirúrgica"}],ant:{comorb:["HAS"],alerg:["Nega alergias"],meds:["Losartana"],cir:["Nega cirurgias"],hda:"Cólica renal à direita refratária a analgesia, cálculo de 9 mm em ureter proximal (exemplo fictício para testar prazo estourado)."}},
+    {...base,id:uid(),leito:"410",nome:"Francisco D. N.",pront:"145902",dih:ago(150),cond:"onco",lado:"—",flags:[],status:"aguardando",proc:"RTU de bexiga",decisao:ago(50),nivel:"P3",
+      clinica:{estado:"BEG",dor:"Sem dor",febre:"Afebril 24 h",hemo:"Estável hemodinamicamente",diurese:"Diurese adequada",urina:"Hematúria leve",disp:["SVD"],dieta:"Dieta liberada"},
+      plano:["Aguardar sala"],
+      exames:[E("hb",9.4,100),E("cr",1.2,100),E("k",4.3,100)],
+      atualizado:{por:"Residente",em:ago(30)},revisado:{por:"Staff",em:ago(29)},hist:[{em:ago(50),por:"Staff",de:null,para:"P3",motivo:"Decisão cirúrgica"}]},
+    {...base,id:uid(),leito:"415",nome:"Geraldo M. T.",pront:"702114",dih:ago(14),cond:"onco",lado:"—",flags:[],status:"aguardando",proc:"Prostatectomia",procVia:"VLP",decisao:null,nivel:"P4",tipo:"eletivo",elet:{data:(()=>{const d=new Date(Date.now()+864e5);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;})(),turno:"Manhã"},residente:"R3 Lucas",
+      ant:{comorb:["HAS"],alerg:["Nega alergias"],meds:["Losartana","AAS"],cir:["Nega cirurgias"],hda:"Adenocarcinoma de próstata, internado para prostatectomia radical programada."},
+      clinica:{estado:"BEG",dor:"Sem dor",febre:"Afebril 24 h",hemo:"Estável hemodinamicamente",diurese:"Diurese adequada",urina:"Urina clara",disp:[],dieta:"Dieta liberada"},
+      plano:["Explicado ao paciente sobre o planejamento terapêutico bem como riscos e benefícios e esclarecido dúvidas. Paciente compreende as informações."],
+      exames:[E("hb",14.1,12),E("cr",1.0,12),E("inr",1.0,12)],
+      atualizado:{por:"Residente",em:ago(1)},hist:[]},
+    {...base,id:uid(),leito:"411",nome:"Luís G. P.",pront:"601557",dih:ago(48),cond:"retencao",lado:"—",flags:[],status:"aguardando",proc:"RTU de próstata",decisao:ago(40),nivel:"P4",
+      clinica:{estado:"BEG",dor:"Sem dor",febre:"Afebril 24 h",hemo:"Estável hemodinamicamente",diurese:"Diurese adequada",urina:"Urina clara",disp:["SVD"],dieta:"Dieta liberada"},
+      plano:["Avaliar alta","Agendar pela fila eletiva"],
+      exames:[E("hb",13.5,40),E("cr",1.0,40),E("inr",1.0,40)],
+      atualizado:{por:"Residente",em:ago(2)},revisado:{por:"Staff",em:ago(1)},hist:[]},
+    {...base,id:uid(),leito:"412",nome:"Carlos E. M.",pront:"233876",dih:ago(26),cond:"colica",lado:"E",calcs:[{lado:"E",loc:"Ureter distal",mm:6,alvo:true}],residente:"R2 Ana",ambAlta:"Dra. Helena R.",ret:{dj:{data:"",local:"Ambulatório",fio:"Com fio extrator"}},flags:[],status:"operado",proc:"Ureteroscopia",procFeito:{nome:"Ureteroscopia + duplo J",data:ago(8),res:"R2 Ana",staff:"Dra. Helena R."},decisao:ago(22),nivel:"P2",
+      clinica:{estado:"BEG",dor:"Dor controlada",febre:"Afebril 24 h",hemo:"Estável hemodinamicamente",diurese:"Diurese adequada",urina:"Hematúria leve",disp:["SVD","Duplo J"],dieta:"Dieta liberada"},
+      plano:["Retirar SVD","Avaliar alta"],
+      cirurgias:[{nome:"Ureteroscopia + duplo J",outro:"",data:ago(8),decisao:ago(22),nivel:"P2",res:"R2 Ana",staff:"Dra. Helena R."}],
+      exames:[E("hb",13.0,6),E("cr",1.0,6),E("k",4.0,6)],
+      atualizado:{por:"Residente",em:ago(1.5)},revisado:{por:"Staff",em:ago(1)},hist:[]}
+  ];
+}
+
+/* ---------- estado ---------- */
+const RES0=["R1 Bruno","R2 Ana","R3 Lucas"];
+const ENF0=["Enf. Juliana S.","Enf. Roberto A."];
+const STAFF0=["Dr. Paulo M.","Dra. Helena R.","Dr. Sérgio T.","Dra. Camila V."];
+const CHEFE0="Dr. Paulo M.";
+const mail0=n=>n.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/^(dra?|r\d)\.?\s+/,"").replace(/[^a-z]+/g,".").replace(/^\.|\.$/g,"")+"@hospital.exemplo";
+let S={enf:ENF0.slice(),device:"cel",loginSel:null,loginPw:false,qrSeed:1,qrAt:Date.now(),lastAct:Date.now(),ti:{nome:"Marcelo F. (TI)",tel:"(00) 0000-0000, ramal 0000"},chefeLog:[],tiEdit:false,chefe:CHEFE0,emails:{},forgot:false,confirmChefe:null,res:RES0.slice(),audit:[],af:null,exView:"ult",antOut:null,staff:STAFF0.slice(),patients:[],role:"res",view:"list",sel:null,tab:"resumo",filter:"todos",pendLv:null,pendMot:null,confirmAlta:false,exTipo:"hb"};
+function load(){try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);if(Array.isArray(d.patients)){S.patients=d.patients;S.user=d.user||null;if(d.device)S.device=d.device;if(d.lastAct)S.lastAct=d.lastAct;if(S.user&&Date.now()-S.lastAct>IDLE_MS)S.user=null;S.role=S.user?S.user.perfil:"res";if(Array.isArray(d.staff))S.staff=d.staff;if(Array.isArray(d.res))S.res=d.res;if(Array.isArray(d.enf))S.enf=d.enf;if(d.chefe)S.chefe=d.chefe;if(d.ti)S.ti=d.ti;if(Array.isArray(d.chefeLog))S.chefeLog=d.chefeLog;if(d.emails)S.emails=d.emails;S.audit=Array.isArray(d.audit)?d.audit:auditSeed();return;}}}catch(e){} S.patients=seed(); S.audit=auditSeed();}
+function save(){syncNow();try{localStorage.setItem(KEY,JSON.stringify({patients:S.patients,user:S.user,device:S.device,lastAct:S.lastAct,chefe:S.chefe,ti:S.ti,chefeLog:S.chefeLog,emails:S.emails,staff:S.staff,res:S.res,enf:S.enf,audit:S.audit}));}catch(e){}}
+const IDLE_MS=5*60*1000;
+const isEnf=()=>S.user&&S.user.perfil==="enf";
+const isTI=()=>S.user&&S.user.perfil==="ti";
+const isChefe=()=>S.user&&S.user.perfil==="staff"&&S.user.nome===S.chefe;
+const emailDe=n=>S.emails[n]||mail0(n);
+const cur=()=>S.patients.find(p=>p.id===S.sel);
+function touch(p){p.atualizado={por:roleName(S.role),em:new Date().toISOString()};}
+function toast(t){const el=document.getElementById("toast");el.textContent=t;el.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>el.hidden=true,2200);}
+
+/* ---------- telas ---------- */
+const app=document.getElementById("app");
+function render(){
+  if(!S.user) { app.innerHTML=vLogin(); return; }
+  if(isTI()) { app.innerHTML=vTI(); return; }
+  if(isEnf()) { app.innerHTML=vEnf(); return; }
+  if(S.view==="list") app.innerHTML=vList();
+  else if(S.view==="novo") app.innerHTML=vNovo();
+  else if(S.view==="equipe") app.innerHTML=vEquipe();
+  else if(S.view==="auditoria") app.innerHTML=vAudit();
+  else app.innerHTML=vDetail();
+}
+function scrollMx(){const hs=app.querySelector(".hscroll"); if(hs) hs.scrollLeft=hs.scrollWidth;}
+function roleSeg(){return `<div class="userbox"><span class="small"><b>${esc(S.user.nome)}</b><br><span class="muted">${S.user.device==="pc"?"💻 ":""}${isEnf()?"Enfermagem":isTI()?"TI":S.user.perfil==="staff"?(isChefe()?"Staff · chefe":"Staff"):"Residente"}</span></span><button class="btn sm ghost" data-act="sair">Sair</button></div>`;}
+function qrSvg(seed){
+  let x=seed*9301+49297; const rnd=()=>{x=(x*9301+49297)%233280;return x/233280;};
+  const N=25, fin=(r,c)=>{for(const [R0,C0] of [[0,0],[0,N-7],[N-7,0]]){const i=r-R0,j=c-C0;if(i>=0&&i<7&&j>=0&&j<7)return (i===0||i===6||j===0||j===6||(i>=2&&i<=4&&j>=2&&j<=4))?1:0;}return -1;};
+  let rects="";for(let r=0;r<N;r++)for(let c=0;c<N;c++){let f=fin(r,c);const on=f===-1?(rnd()<.48):f===1;if(on)rects+=`<rect x="${c}" y="${r}" width="1" height="1"/>`;}
+  return `<svg class="qr" viewBox="-2 -2 ${N+4} ${N+4}" role="img" aria-label="QR code de acesso (simulado)"><rect x="-2" y="-2" width="${N+4}" height="${N+4}" fill="#fff"/><g fill="#111">${rects}</g></svg>`;
+}
+function vLogin(){
+  const devSeg=`<div class="block"><div class="seg" role="group" aria-label="Aparelho"><button data-act="device" data-v="cel" aria-pressed="${S.device==="cel"}">Celular</button><button data-act="device" data-v="pc" aria-pressed="${S.device==="pc"}">Computador</button></div>
+    <div class="note">No app real o aparelho é detectado sozinho. Aqui você escolhe para testar os dois jeitos de entrar.</div></div>`;
+  const head=`${banner()}<header class="top"><div class="toprow"><div><h1 class="brand">Uro<span>Base</span></h1><div class="small muted">Quadro de internados da Urologia · Entrar${S.device==="pc"?" no computador":""}</div></div></div></header>`;
+  const todos=[...S.staff.map(n=>[n,"staff"]),...S.res.map(n=>[n,"res"]),...S.enf.map(n=>[n,"enf"]),[S.ti.nome,"ti"]];
+  if(S.device==="pc"){
+    const rest=Math.max(0,60-Math.floor((Date.now()-S.qrAt)/1000));
+    return `${head}${devSeg}
+    <div class="block" style="text-align:center"><h3 style="text-align:left">Entrar com o celular</h3>${qrSvg(S.qrSeed)}
+      <div class="small">No celular, abra o app, toque em <b>Entrar no PC</b> e aponte a câmera para o código.</div>
+      <div class="note">No computador nunca se digita senha. O código muda a cada 60 s e vale para um único acesso. A sessão fecha após 5 min sem uso.</div></div>
+    <div class="block"><h3>Simular leitura pelo celular de:</h3><div class="chips">${todos.map(([n,k])=>`<button type="button" class="chip" data-act="qrscan" data-k="${k}" data-v="${esc(n)}">${esc(n)}</button>`).join("")}</div>
+      <div class="note">No app real, o celular de quem leu mostra "Entrar no computador?" e só libera depois do Face ID.</div></div>
+    <div class="block">${tiContato()}</div>`;
+  }
+  let corpo;
+  if(!S.loginSel){
+    const grp=(perfil,tit,lst)=>`<div class="block"><h3>${tit}</h3><div class="chips">${lst.map(n=>`<button type="button" class="chip" data-act="pick" data-k="${perfil}" data-v="${esc(n)}">${esc(n)}</button>`).join("")}</div></div>`;
+    corpo=`<div class="block"><div class="note">Na versão real, o celular lembra quem você é depois do primeiro acesso. Aqui, toque no nome para testar.</div></div>
+    ${grp("staff","Staffs",S.staff)}${grp("res","Residentes",S.res)}${grp("enf","Enfermagem",S.enf)}${grp("ti","TI",[S.ti.nome])}`;
+  } else {
+    corpo=`<div class="block"><h3>Entrar como ${esc(S.loginSel.nome)}</h3>
+      <button class="btn" style="width:100%" data-act="faceid">Entrar com Face ID</button>
+      ${S.loginPw?`<div class="field" style="margin-top:10px"><label for="f_pw">Senha</label><input id="f_pw" type="password" autocomplete="current-password"></div><button class="btn sm" data-act="pwok">Entrar</button>`
+        :`<div style="margin-top:8px"><button class="del" data-act="usepw">Usar senha</button></div>`}
+      <div class="note">O rosto é conferido pelo próprio celular (Face ID ou digital). O app só recebe a confirmação, nunca a imagem. Neste protótipo, a confirmação é simulada e qualquer senha é aceita.</div>
+      <button class="del" data-act="trocauser">Não é você? Trocar usuário</button></div>`;
+  }
+  return `${head}${devSeg}${corpo}
+  <div class="block">${tiContato()}</div>
+  <div class="block">${S.forgot?`<h3>Recuperar senha</h3><div class="field"><label for="f_rec">E-mail cadastrado</label><input id="f_rec" type="email" autocomplete="off" placeholder="nome@hospital.exemplo"></div>
+    <div class="inline"><button class="btn sm" data-act="recsend">Enviar link</button><button class="btn sm ghost" data-act="forgot">Cancelar</button></div>
+    <div class="note">Na versão real chega um link de uso único, válido por tempo curto, para criar uma nova senha. Neste protótipo nenhum e-mail é enviado.</div>`
+    :`<button class="del" data-act="forgot">Esqueci minha senha</button>`}</div>`;
+}
+function tiContato(){return `<div class="small"><b>Problema de acesso?</b> Fale com a TI: ${esc(S.ti.nome)} · <a href="tel:${esc(S.ti.tel.replace(/[^0-9+]/g,""))}">${esc(S.ti.tel)}</a></div>`;}
+function vEnf(){
+  const ps=S.patients.slice().sort((a,b)=>String(a.leito).localeCompare(String(b.leito),"pt",{numeric:true}));
+  return `${banner()}<header class="top"><div class="toprow"><div><h1 class="brand">Uro<span>Base</span></h1><div class="small muted">Residente responsável por leito</div></div>${roleSeg()}</div></header>
+  <div class="block"><ul class="log">${ps.map(p=>`<li class="inline" style="justify-content:space-between;flex-wrap:nowrap"><span><b>Leito ${esc(p.leito)}</b> · <span class="small">${esc(p.nome)}</span></span><span class="small" style="text-align:right">${p.residente?`<b>${esc(p.residente)}</b>`:`<span class="muted">sem responsável</span>`}</span></li>`).join("")}</ul></div>
+  <div class="block"><div class="note">O perfil de enfermagem vê só o leito, o nome abreviado e o residente responsável. Diagnóstico, prioridade, exames e evoluções não aparecem.</div></div>`;
+}
+function vTI(){
+  const log=S.chefeLog.slice().reverse();
+  return `${banner()}<header class="top"><div class="toprow"><div><h1 class="brand">Uro<span>Base</span></h1><div class="small muted">Perfil TI</div></div>${roleSeg()}</div></header>
+  <div class="block"><div class="note">O perfil de TI só troca o chefe do serviço. Não vê pacientes, auditoria nem evoluções, e não adiciona nem remove usuários.</div></div>
+  <div class="block"><h3>TI responsável</h3>${S.tiEdit?`<div class="field"><label for="ti_nome">Nome</label><input id="ti_nome" maxlength="40" value="${esc(S.ti.nome)}"></div>
+    <div class="field"><label for="ti_tel">Telefone</label><input id="ti_tel" type="tel" maxlength="40" value="${esc(S.ti.tel)}"></div>
+    <div class="inline"><button class="btn sm" data-act="tisave">Salvar</button><button class="btn sm ghost" data-act="tiedit">Cancelar</button></div>
+    <div class="note">Ao passar a função para outra pessoa da TI, atualize nome e telefone. Na versão real, a nova pessoa recebe login próprio.</div>`
+    :`<div><b>${esc(S.ti.nome)}</b><br><span class="small">${esc(S.ti.tel)}</span></div><button class="del" data-act="tiedit">Alterar responsável ou telefone</button>`}</div>
+  <div class="block"><h3>Chefe atual</h3><div><b>${esc(S.chefe)}</b></div></div>
+  <div class="block"><h3>Trocar chefia</h3>${S.confirmChefe?`<div class="alert crit">Passar a chefia de ${esc(S.chefe)} para ${esc(S.confirmChefe)}? Um aviso automático vai por e-mail para ${esc(emailDe(S.chefe))}, com cópia para ${esc(emailDe(S.confirmChefe))}.</div>
+      <div class="inline"><button class="btn sm danger" data-act="chefeok">Confirmar</button><button class="btn sm ghost" data-act="chefecancel">Cancelar</button></div>`
+    :`<div class="chips">${S.staff.filter(n=>n!==S.chefe).map(n=>`<button type="button" class="chip" data-act="chefe" data-v="${esc(n)}">${esc(n)}</button>`).join("")}</div><div class="note">Só aparecem staffs já cadastrados. Use quando o chefe não puder transferir (saída, afastamento).</div>`}</div>
+  <div class="block"><h3>Histórico da chefia</h3>${log.length?`<ul class="log">${log.map(x=>`<li class="small"><span class="mono">${fmtDT(x.em)}</span> · ${esc(x.de)} → ${esc(x.para)} · por ${esc(x.por)}${x.aviso?` · aviso enviado a ${esc(x.aviso)}`:""}</li>`).join("")}</ul>`:`<div class="note">Nenhuma troca registrada.</div>`}</div>`;
+}
+function banner(){
+  const st=SH.mode==="live"?(SH.ready?(SH.ro?`<span class="live ro">● só leitura</span>`:`<span class="live on">● ao vivo</span>`):(SH.stale?`<span class="live off">● sem conexão ainda</span>`:`<span class="live wait">● conectando…</span>`)):`<span class="live off">● só neste aparelho</span>`;
+  const msg=SH.mode==="live"?"Demonstração com pacientes fictícios, compartilhada entre todos os aparelhos. Não digite dados reais.":"Protótipo com pacientes fictícios. Não digite dados reais.";
+  return `<div class="banner"><span>${st} ${msg}</span><button data-act="reset">${S.confirmReset?"Confirmar: apagar tudo e restaurar":"Restaurar exemplo"}</button></div>`;}
+
+function vList(){
+  if(SH.mode==="live"&&(!SH.ready||!S.patients.length)) return `${banner()}<header class="top"><div class="toprow"><div><h1 class="brand">Uro<span>Base</span></h1><div class="small muted">${!SH.ready?(SH.stale?"Não foi possível carregar os dados ainda. Verifique a conexão; a página continua tentando.":"Carregando o quadro compartilhado…"):"Quadro vazio. Toque em “Restaurar exemplo”, no topo, para carregar os pacientes fictícios."}</div></div>${roleSeg()}</div></header>`;
+  const {q,f,el}=ordenar(S.patients);
+  const counts=LV.map(l=>[l,q.filter(p=>p.nivel===l).length]).filter(x=>x[1]);
+  const flt=p=>S.filter==="alerta"?alertas(p).some(a=>a.n!=="info"):S.filter==="naorev"?!revisadoOk(p):true;
+  const qf=q.filter(flt), ff=f.filter(flt), ef=el.filter(flt);
+  const now=new Date();
+  return `${banner()}<header class="top">
+    <div class="toprow"><div><h1 class="brand">Uro<span>Base</span></h1><div class="small muted">${pad(now.getDate())}/${pad(now.getMonth()+1)} · ${S.patients.length} internados${S.device==="cel"?` · <button class="del" data-act="lerqr">Entrar no PC</button>`:""}${S.role==="staff"?` · <button class="del" data-act="equipe">Usuários</button> · <button class="del" data-act="auditoria">Auditoria</button>`:""}</div></div>${roleSeg()}</div>
+    <div class="counts">${counts.map(([l,n])=>`<span class="count"><span class="pill ${l}">${l}</span><span class="mono">${n}</span></span>`).join("")}${el.length?`<span class="count"><span class="pill fora">ELET</span><span class="mono">${el.length}</span></span>`:""}${f.length?`<span class="count"><span class="pill fora">PÓS</span><span class="mono">${f.length}</span></span>`:""}</div>
+    <div class="filters" role="group" aria-label="Filtro">${[["todos","Todos"],["alerta","Com pendência"],["naorev","Não revisados"]].map(([v,t])=>`<button data-act="filter" data-v="${v}" aria-pressed="${S.filter===v}">${t}</button>`).join("")}</div>
+  </header>
+  <div class="list">
+    ${qf.length?`<div class="sectionlabel">Fila cirúrgica, em ordem de prioridade</div>`+qf.map(card).join(""):""}
+    ${ef.length?`<div class="sectionlabel">Cirurgias eletivas programadas</div>`+ef.map(card).join(""):""}
+    ${ff.length?`<div class="sectionlabel">Pós-operatório e conservador</div>`+ff.map(card).join(""):""}
+    ${!qf.length&&!ff.length&&!ef.length?`<div class="empty">Nenhum paciente neste filtro.</div>`:""}
+  </div>
+  <button class="fab" data-act="novo">+ Internar paciente</button>`;
+}
+function card(p){
+  const c=COND[p.cond]||COND.outro, al=alertas(p), pz=prazo(p), fo=fora(p), s=sugerir(p);
+  const lvl=fo?"var(--line)":`var(--${p.nivel.toLowerCase()})`;
+  const st=p.status==="operado"&&p.procFeito?`PO${dCal(p.procFeito.data)} ${procNome(p.procFeito.nome,p.procFeito.outro,p.procFeito.via)}`:p.status==="conservador"?"Conservador":eletAg(p)?`Eletiva: ${p.proc?procNome(p.proc,p.procOutro,p.procVia):"procedimento a definir"} · ${eletTxt(p)}`:`Aguarda: ${p.proc?procNome(p.proc,p.procOutro,p.procVia):"procedimento a definir"}`;
+  let bar="";
+  if(pz&&!pz.semDecisao){const cls=pz.frac>=1?"crit":pz.frac>=.75?"warn":"";
+    bar=`<div class="prazo"><div class="inline" style="justify-content:space-between"><span class="muted">${cap(pz.label)}</span><span class="mono">${pz.rest>=0?"restam "+fmtDur(pz.rest):"estourado "+fmtDur(-pz.rest)}</span></div><div class="bar ${cls}"><i style="width:${Math.min(100,Math.round(pz.frac*100))}%"></i></div></div>`;}
+  const crit=al.filter(a=>a.n==="crit").length, warn=al.filter(a=>a.n==="warn").length;
+  const tags=[];
+  if(!s.fora&&s.nivel&&LV.indexOf(s.nivel)<LV.indexOf(p.nivel)) tags.push(`<span class="tag crit">App sugere ${s.nivel}</span>`);
+  {const tt=torcaoT(p); if(tt) tags.push(`<span class="tag ${tt.cls}">Dor ${tt.faixa}</span>`);}
+  if(Object.keys(FLAGS4).some(f=>has(p,f))) tags.push(`<span class="tag crit">Gatilho clínico</span>`);
+  const exw=al.filter(a=>a.n==="warn"&&/vencido|sem registro|controle atrasado|pendente/.test(a.t)).length;
+  if(exw) tags.push(`<span class="tag warn">${exw} exame${exw>1?"s":""} a cobrar</span>`);
+  if(al.some(a=>a.t==="Quadro não atualizado hoje.")) tags.push(`<span class="tag warn">Não atualizado hoje</span>`);
+  tags.push(revisadoOk(p)?`<span class="tag ok">Revisado ${fmtDT(p.revisado.em).slice(6)}</span>`:`<span class="tag info">Não revisado</span>`);
+  return `<button class="card" style="--lvl:${lvl}" data-act="open" data-id="${p.id}" aria-label="Abrir leito ${esc(p.leito)}">
+    <div class="r1"><span class="pill big ${fo?"fora":p.nivel}">${fo?foLbl(p):p.nivel}</span>
+      <div class="who"><div><b>Leito ${esc(p.leito)}</b> · ${esc(p.nome)} <span class="mono small muted">${esc(p.pront)}</span></div>
+      <div class="cond">${esc(c.nome)}${p.lado&&p.lado!=="—"?" ("+esc(p.lado)+")":""}${causaTxt(p,true)?" · "+esc(causaTxt(p,true)):""} · ${esc(st)}${p.residente?` · <span style="color:var(--fg)">${esc(p.residente)}</span>`:""}</div></div></div>
+    ${bar}<div class="tags">${tags.join("")}</div></button>`;
+}
+
+function vNovo(){
+  return `${banner()}<div class="dhead"><div class="r"><button class="back" data-act="back">‹ Quadro</button><h2 style="font-size:17px">Internar paciente</h2></div></div>
+  <form class="block" id="fnovo">
+    <div class="row2"><div class="field"><label for="n_leito">Leito</label><input id="n_leito" required inputmode="numeric"></div>
+    <div class="field"><label for="n_pront">Prontuário / SAME</label><input id="n_pront" required inputmode="numeric"></div></div>
+    <div class="field"><label for="n_nome">Primeiro nome + iniciais</label><input id="n_nome" required placeholder="Ex.: Maria J. S." autocomplete="off"><span class="note" id="n_hint">Só o primeiro nome e as iniciais dos sobrenomes.</span></div>
+    <div class="field"><label for="n_tipo">Tipo de internação</label><select id="n_tipo"><option value="urgencia">Urgência</option><option value="eletivo">Eletiva (cirurgia programada)</option></select></div>
+    <div class="field"><label for="n_cond">Condição</label><select id="n_cond">${Object.entries(COND).map(([k,c])=>`<option value="${k}">${esc(c.nome)}</option>`).join("")}</select></div>
+    <div class="field"><label for="n_dih">Data e hora da internação</label><input id="n_dih" type="datetime-local" value="${toLocal(new Date().toISOString())}"></div>
+    <button class="btn" type="submit">Internar e abrir ficha</button>
+  </form>`;
+}
+
+function chips(field,opts,val,multi,extra){
+  return `<div class="chips">${opts.map(o=>{const on=multi?(val||[]).includes(o):val===o;return `<button type="button" class="chip" data-act="${multi?"tog":"set"}" data-f="${field}" data-v="${esc(o)}" aria-pressed="${on}" ${extra||""}>${esc(o)}</button>`;}).join("")}</div>`;
+}
+function vDetail(){
+  const p=cur(); if(!p){S.view="list";return vList();}
+  const fo=fora(p);
+  const tabs=[["resumo","Resumo"],["adm","Admissão"],["exames","Exames"],["evolucao","Evolução"],["registro","Registro"]];
+  let body=S.tab==="adm"?tAdm(p):S.tab==="exames"?tExames(p):S.tab==="evolucao"?tQuadro(p)+`<div class="secsep">Texto da evolução</div>`+tEvo(p):S.tab==="registro"?tReg(p):tResumo(p);
+  const rv=revisadoOk(p);
+  const foot=S.role==="staff"
+    ?`<div class="footer-act"><div class="in"><span class="st">${rv?`Revisado por ${esc(p.revisado.por)} às ${fmtDT(p.revisado.em)}`:`Atualizado ${p.atualizado?"por "+esc(p.atualizado.por)+" às "+fmtDT(p.atualizado.em):"—"}`}</span>${rv?`<span class="tag ok">Revisado</span>`:`<button class="btn" data-act="revisar">Marcar revisado</button>`}</div></div>`
+    :`<div class="footer-act"><div class="in"><span class="st">${p.atualizado?`Salvo automaticamente · ${fmtDT(p.atualizado.em)}`:"Sem atualização"}</span><span class="tag ${rv?"ok":"info"}">${rv?"Revisado pelo staff":"Aguarda staff"}</span></div></div>`;
+  return `${banner()}<div class="dhead">
+    <div class="r"><button class="back" data-act="back">‹ Quadro</button><span class="pill big ${fo?"fora":p.nivel}">${fo?foLbl(p):p.nivel}</span>
+      <div style="min-width:0;flex:1"><b>Leito ${esc(p.leito)}</b> · ${esc(p.nome)}</div></div>
+    <div class="inline" style="justify-content:space-between"><span class="small muted mono">Pront. ${esc(p.pront)} · D${dCal(p.dih)+1} de internação</span>${roleSeg()}</div>
+    <div class="tabs" role="tablist">${tabs.map(([v,t])=>`<button role="tab" data-act="tab" data-v="${v}" aria-selected="${S.tab===v}">${t}</button>`).join("")}</div>
+  </div>${body}${foot}`;
+}
+
+function tResumo(p){
+  const al=alertas(p), lg=(p.logEvo||[]), u=lg[lg.length-1];
+  let ev;
+  if(u){const h=hrs(u.em);
+    ev=`<div class="small muted"><span class="mono">${fmtDT(u.em)}</span> · ${esc(u.por)} · evolução ${u.tipo==="adm"?"de admissão":"diária"}</div>
+    ${h>24?`<div class="alert warn">Última evolução registrada há ${fmtDur(h)}. Pode estar desatualizada.</div>`:""}
+    <pre class="resumo">${esc(u.texto)}</pre>`;}
+  else {const pv=evolucao(p,p.admFeita?"dia":"adm");
+    ev=`<div class="alert warn">Nenhuma evolução registrada ainda. Abaixo, uma prévia montada com os dados atuais.</div><pre class="resumo">${esc(pv.texto)}</pre>`;}
+  return `${al.length?`<div class="block"><h3>Pendências</h3><div class="alerts">${al.map(a=>`<div class="alert ${a.n}">${esc(a.t)}</div>`).join("")}</div></div>`:""}
+<div class="block"><h3>Última evolução</h3>${ev}<button class="btn sm ghost" data-act="tab" data-v="evolucao">Atualizar na aba Evolução</button></div>
+  <div class="block"><h3>Residente responsável</h3><div class="chips">${S.res.map(n=>`<button type="button" class="chip" data-act="set" data-f="residente" data-v="${esc(n)}" aria-pressed="${p.residente===n}">${esc(n)}</button>`).join("")}</div>
+    ${p.residente?"":`<div class="note">Sem responsável definido.</div>`}</div>
+`;
+}
+function tQuadro(p){
+  const c=COND[p.cond]||COND.outro, s=sugerir(p), al=alertas(p), pz=prazo(p), cl=p.clinica||(p.clinica={});
+  const curI=LV.indexOf(p.nivel);
+  const lvBtns=LV.map((l,i)=>{const dis=S.role==="res"&&i>curI;return `<button type="button" class="chip lv" data-act="lv" data-v="${l}" aria-pressed="${p.nivel===l}" ${dis?"disabled title='Descer de nível só com o staff'":""}>${l}</button>`;}).join("");
+  let pend="";
+  if(S.pendLv&&S.pendLv!==p.nivel){pend=`<div class="field"><span class="flabel">Motivo para mudar ${p.nivel} → ${S.pendLv}</span>${chips("_mot",MOTIVO_NIVEL,S.pendMot,false,'data-act2="mot"').replace(/data-act="set"/g,'data-act="mot"')}
+    <div class="inline"><button class="btn sm" data-act="lvok" ${S.pendMot?"":"disabled"}>Registrar mudança</button><button class="btn sm ghost" data-act="lvcancel">Cancelar</button></div></div>`;}
+  let estouro="";
+  if(pz&&!pz.semDecisao&&pz.frac>=1&&!(p.estouros||[]).find(x=>x.start===pz.start)){
+    estouro=`<div class="field"><span class="flabel">Prazo estourado: por quê?</span><div class="chips">${MOTIVO_ESTOURO.map(o=>`<button type="button" class="chip" data-act="estouro" data-v="${o}">${o}</button>`).join("")}<button type="button" class="chip" data-act="estout" aria-pressed="${!!S.estOut}">Outro</button></div>
+      ${S.estOut?`<div class="inline" style="flex-wrap:nowrap"><input id="f_esto" placeholder="Descreva o motivo" maxlength="100" autocomplete="off"><button type="button" class="btn sm" data-act="estoutok">Registrar</button></div>`:""}</div>`;}
+  const procOpts=withOutro(c.procs);
+  const ab=atbs(p), abN=ab.map(x=>x.nome), extras=abN.filter(n=>!ATB.includes(n));
+  return `
+  <div class="block"><h3>Tipo de internação</h3><div class="chips">${[["urgencia","Urgência"],["eletivo","Eletiva (cirurgia programada)"]].map(([v,t])=>`<button type="button" class="chip" data-act="tipo" data-v="${v}" aria-pressed="${(p.tipo||"urgencia")===v}">${t}</button>`).join("")}</div>
+    ${eletivo(p)?(()=>{const e=p.elet||{};const sus=p.suspensoes||[];const passou=e.data&&p.status==="aguardando"&&new Date(e.data+"T23:59")<new Date();
+      return `<div class="row2"><div class="field"><label for="f_eld">Data da cirurgia</label><input id="f_eld" type="date" data-f="elet.data" value="${e.data||""}"></div>
+        <div class="field"><span class="flabel">Turno</span><div class="chips">${["Manhã","Tarde"].map(o=>`<button type="button" class="chip" data-act="set" data-f="elet.turno" data-v="${o}" aria-pressed="${e.turno===o}">${o}</button>`).join("")}</div></div></div>
+      <div class="note">Paciente eletivo não recebe nível P0–P4 nem prazo. Quando operar, marque "Operado" em Decisão cirúrgica.</div>
+      ${p.status==="aguardando"&&e.data?`<div class="field"><span class="flabel">${passou?"A data passou sem cirurgia registrada. Foi suspensa? Motivo:":"Se a cirurgia for suspensa, registre o motivo:"}</span><div class="chips">${MOTIVO_SUSP.map(o=>`<button type="button" class="chip" data-act="susp" data-v="${o}">${o}</button>`).join("")}</div></div>`:""}
+      ${sus.length?`<div class="field"><span class="flabel">Suspensões</span><ul class="log">${sus.map(x=>`<li><span class="mono">${dataBR_(x.data)}${x.turno?" "+x.turno.toLowerCase():""}</span> · ${esc(x.motivo)}</li>`).join("")}</ul></div>`:""}`;})():""}</div>
+  <div class="block" ${eletivo(p)?"hidden":""}><h3>Prioridade cirúrgica</h3>
+    ${s.fora?`<div class="note">${esc(s.motivos[0])}</div>`:`<div class="sug"><div><div class="lbl">Sugerido pelo app</div><span class="pill big ${s.nivel}">${s.nivel}</span></div><ul class="why">${s.motivos.map(m=>`<li>${esc(m)}</li>`).join("")}</ul></div>`}
+    <div class="field"><span class="flabel">Nível registrado ${S.role==="res"?"(residente pode subir; descer só o staff)":""}</span><div class="chips">${lvBtns}</div></div>
+    ${pend}
+    ${pz&&!pz.semDecisao?`<div class="prazo"><div class="inline" style="justify-content:space-between"><span class="muted">${cap(pz.label)} desde ${fmtDT(pz.start)}</span><span class="mono">${pz.rest>=0?"restam "+fmtDur(pz.rest):"estourado "+fmtDur(-pz.rest)}</span></div><div class="bar ${pz.frac>=1?"crit":pz.frac>=.75?"warn":""}"><i style="width:${Math.min(100,Math.round(pz.frac*100))}%"></i></div></div>`:""}
+    ${estouro}
+    <div class="note">O app sugere e lembra. Quem classifica e assina é o urologista responsável.</div>
+  </div>
+  <div class="block"><h3>Condição e gatilhos</h3>
+    <div class="field"><label for="f_cond">Condição</label><select id="f_cond" data-f="cond">${Object.entries(COND).map(([k,x])=>`<option value="${k}" ${p.cond===k?"selected":""}>${esc(x.nome)}</option>`).join("")}</select></div>
+    ${c.lado?`<div class="field"><span class="flabel">Lado</span>${chips("lado",["D","E","Bil"],p.lado)}</div>`:""}
+    ${c.obstr?`<div class="field"><span class="flabel">Causa da obstrução</span><div class="chips">${CAUSAS.map(o=>`<button type="button" class="chip" data-act="set" data-f="causa" data-v="${o}" aria-pressed="${p.causa===o}">${o}</button>`).join("")}</div>
+      ${p.causa==="Outra"?`<input id="f_causa" data-f="causaOutro" placeholder="Descreva a causa" maxlength="60" value="${esc(p.causaOutro||"")}">`:""}</div>`:""}
+    ${temCalc(p)?(()=>{const L_=calcs(p);if(!L_.length) L_.push({lado:(p.lado==="D"||p.lado==="E")?p.lado:null,loc:null,mm:null,alvo:true});
+      return `<div class="field"><span class="flabel">Cálculos</span>${L_.map((k,i)=>`<div class="calcbox">
+        <div class="inline" style="justify-content:space-between"><b class="small">Cálculo ${i+1}</b>${L_.length>1?`<button type="button" class="del" data-act="cdel" data-i="${i}">remover</button>`:""}</div>
+        <div class="chips">${[["alvo",true,"Causa do quadro"],["alvo",false,"Associado (só registrar)"]].map(([kk,v,t])=>`<button type="button" class="chip" data-act="cset" data-i="${i}" data-k="alvo" data-v="${v}" aria-pressed="${!!k.alvo===v}">${t}</button>`).join("")}</div>
+        <div class="chips">${["D","E"].map(o=>`<button type="button" class="chip" data-act="cset" data-i="${i}" data-k="lado" data-v="${o}" aria-pressed="${k.lado===o}">${o==="D"?"Direito":"Esquerdo"}</button>`).join("")}</div>
+        <div class="chips">${CALC_LOC.map(o=>`<button type="button" class="chip" data-act="cset" data-i="${i}" data-k="loc" data-v="${o}" aria-pressed="${k.loc===o}">${o}</button>`).join("")}</div>
+        <div class="row2"><div class="field"><label for="f_mm${i}">Tamanho, mm (opcional)</label><input id="f_mm${i}" data-cmm="${i}" inputmode="decimal" autocomplete="off" placeholder="Ex.: 8" value="${k.mm?mmTxt(k.mm):""}"></div></div></div>`).join("")}
+        <button type="button" class="btn sm ghost" data-act="cadd">+ Adicionar cálculo</button>
+        <div class="note">Marque como "causa do quadro" o que motiva a urgência. Os associados (ex.: renal não obstrutivo) entram na evolução só como registro.</div></div>`;})():""}
+    ${p.cond==="torcao"?(()=>{const tt=torcaoT(p);return `<div class="field"><label for="f_dor">Início da dor (data e hora)</label><div class="inline" style="flex-wrap:nowrap"><input id="f_dor" type="datetime-local" data-f="inicioDor" value="${p.inicioDor?toLocal(p.inicioDor):""}"></div>
+      ${tt?`<div class="inline"><span class="tag ${tt.cls}" style="font-size:14px;padding:4px 12px"><b>${tt.faixa}</b></span><span class="small">${fmtDur(tt.h)} ${tt.op?"do início da dor até a cirurgia":"desde o início da dor"}</span></div>`:`<span class="note">Informe a hora para o app calcular a faixa: < 6 h, 6–24 h ou > 24 h.</span>`}</div>`;})():""}
+    ${c.flags.length?`<div class="field"><span class="flabel">Gatilhos da condição</span><div class="chips">${c.flags.map(f=>`<button type="button" class="chip" data-act="flag" data-v="${f}" aria-pressed="${has(p,f)}">${esc(FLAGS[f])}</button>`).join("")}</div></div>`:""}
+    <div class="field"><span class="flabel">Sinais de alerta (pedem reavaliação imediata do staff)</span><div class="chips">${Object.entries(FLAGS4).map(([f,t])=>`<button type="button" class="chip flag4" data-act="flag" data-v="${f}" aria-pressed="${has(p,f)}">${esc(t)}</button>`).join("")}</div></div>
+  </div>
+  <div class="block"><h3>Decisão cirúrgica</h3>
+    ${chips("status",["aguardando","operado","conservador"],p.status).replace(/>aguardando</,">Aguardando sala<").replace(/>operado</,">Operado<").replace(/>conservador</,">Conservador<")}
+    <div class="field"><span class="flabel">${p.status==="operado"?"Próximo procedimento / planejado":"Procedimento indicado"}</span>${chips("proc",procOpts,p.proc)}
+    ${p.proc&&temVia(p.proc)?`<span class="note">Via</span><div class="chips">${["Aberta","VLP"].map(o=>`<button type="button" class="chip" data-act="set" data-f="procVia" data-v="${o}" aria-pressed="${p.procVia===o}">${o}</button>`).join("")}</div>`:""}
+    ${p.proc==="Outro"?`<input id="f_procOutro" data-f="procOutro" placeholder="Descreva o procedimento" maxlength="80" value="${esc(p.procOutro||"")}">`:""}</div>
+    ${p.status==="aguardando"?`<div class="field"><label for="f_dec">Hora da decisão cirúrgica (conta o prazo)</label><div class="inline" style="flex-wrap:nowrap"><input id="f_dec" type="datetime-local" data-f="decisao" value="${p.decisao?toLocal(p.decisao):""}"><button class="btn sm ghost" data-act="decagora">Agora</button></div></div>`:""}
+    ${p.status==="operado"?`<div class="row2"><div class="field"><label for="f_pfn">Procedimento feito</label><select id="f_pfn" data-f="procFeito.nome">${[...new Set([...(p.procFeito&&!procOpts.includes(p.procFeito.nome)?[p.procFeito.nome]:[]),...procOpts])].map(o=>`<option ${p.procFeito&&p.procFeito.nome===o?"selected":""}>${esc(o)}</option>`).join("")}</select>
+      ${p.procFeito&&temVia(p.procFeito.nome)?`<div class="chips">${["Aberta","VLP"].map(o=>`<button type="button" class="chip" data-act="pfset" data-k="via" data-v="${o}" aria-pressed="${p.procFeito.via===o}">${o}</button>`).join("")}</div>`:""}
+      ${p.procFeito&&p.procFeito.nome==="Outro"?`<input id="f_pfo" data-f="procFeito.outro" placeholder="Descreva o procedimento" maxlength="80" value="${esc(p.procFeito.outro||"")}">`:""}</div>
+      <div class="field"><label for="f_pfd">Data</label><input id="f_pfd" type="datetime-local" data-f="procFeito.data" value="${p.procFeito?toLocal(p.procFeito.data):toLocal(new Date().toISOString())}"></div></div>
+      <div class="field"><span class="flabel">Residente que operou</span><div class="chips">${S.res.map(n=>`<button type="button" class="chip" data-act="pfset" data-k="res" data-v="${esc(n)}" aria-pressed="${p.procFeito&&p.procFeito.res===n}">${esc(n)}</button>`).join("")}</div></div>
+      <div class="field"><span class="flabel">Staff que operou</span><div class="chips">${S.staff.map(n=>`<button type="button" class="chip" data-act="pfset" data-k="staff" data-v="${esc(n)}" aria-pressed="${p.procFeito&&p.procFeito.staff===n}">${esc(n)}</button>`).join("")}</div></div>`:""}
+  </div>
+  <div class="block"><h3>Clínica de hoje</h3>
+    <div class="field"><span class="flabel">Estado geral</span>${chips("clinica.estado",ESTADO,cl.estado)}</div>
+    <div class="field"><span class="flabel">Dor</span>${chips("clinica.dor",DOR,cl.dor)}</div>
+    <div class="field"><span class="flabel">Febre</span>${chips("clinica.febre",FEBRE,cl.febre)}</div>
+    <div class="field"><span class="flabel">Hemodinâmica</span>${chips("clinica.hemo",HEMO,cl.hemo)}</div>
+    <div class="field"><span class="flabel">Diurese</span>${chips("clinica.diurese",DIUR,cl.diurese)}
+      <div class="inline" style="flex-wrap:nowrap;margin-top:6px"><label for="f_debur" class="small" style="flex:1">Débito urinário (mL/24 h)</label><input id="f_debur" type="number" inputmode="numeric" min="0" max="20000" style="width:110px" data-f="clinica.debUr" value="${cl.debUr??""}"></div>
+      <div class="inline" style="flex-wrap:nowrap;margin-top:6px"><label for="f_peso" class="small" style="flex:1">Peso (kg, opcional)</label><input id="f_peso" type="number" inputmode="decimal" min="1" max="400" step="0.1" style="width:110px" data-f="peso" value="${p.peso??""}"></div>
+      ${cl.debUr!=null?`<div class="note">${p.peso?`${fmtMlKgH(cl.debUr,p.peso)} mL/kg/h. Alerta abaixo de 0,5 mL/kg/h.`:"Sem peso: alerta abaixo de 400 mL/24 h. Com peso, o app usa 0,5 mL/kg/h."}</div>`:""}</div>
+    <div class="field"><span class="flabel">Aspecto da urina</span>${chips("clinica.urina",URINA,cl.urina)}</div>
+    <div class="field"><span class="flabel">Dispositivos</span>${chips("clinica.disp",DISP,cl.disp,true)}</div>
+    <div class="field"><span class="flabel">Drenos (débito em mL/24 h)</span>
+      ${(cl.drenos||[]).map((d,i)=>`<div class="calcbox" style="display:flex;flex-direction:column;gap:6px">
+        <div class="inline" style="flex-wrap:nowrap"><input aria-label="Local do dreno" placeholder="Local (ex.: pélvico, loja renal)" maxlength="40" data-drn="${i}" data-k="local" value="${esc(d.local||"")}" style="flex:1;min-width:0"><input aria-label="Débito do dreno" type="number" inputmode="numeric" min="0" max="20000" placeholder="mL" data-drn="${i}" data-k="deb" value="${d.deb??""}" style="width:80px"><button class="del" data-act="drdel" data-v="${i}">remover</button></div>
+        <div class="chips">${ASP_DRENO.map(o=>`<button type="button" class="chip" data-act="drasp" data-k="${i}" data-v="${o}" aria-pressed="${d.asp===o}">${o}</button>`).join("")}</div></div>`).join("")}
+      <button class="btn sm ghost" data-act="dradd">+ Dreno</button></div>
+    <div class="field"><span class="flabel">Dieta</span>${chips("clinica.dieta",DIETA,cl.dieta)}</div>
+    <div class="field"><span class="flabel">Antimicrobianos (pode marcar mais de um)</span><div class="chips">${[...ATB,...extras].map(n=>`<button type="button" class="chip" data-act="atbtog" data-v="${esc(n)}" aria-pressed="${abN.includes(n)}">${esc(n)}</button>`).join("")}<button type="button" class="chip" data-act="atbout" aria-pressed="${!!S.atbOut}">Outro</button></div>
+      ${S.atbOut?`<div class="inline" style="flex-wrap:nowrap"><input id="f_atbo" placeholder="Nome do antimicrobiano" maxlength="50" autocomplete="off"><button type="button" class="btn sm" data-act="atbadd">Adicionar</button></div>`:""}
+      ${ab.map((x,i)=>`<div class="inline" style="flex-wrap:nowrap"><span class="small" style="flex:1;min-width:0"><b>${esc(x.nome)}</b> · D${x.inicio?dCal(x.inicio)+1:"?"} · início</span><input type="date" aria-label="Início de ${esc(x.nome)}" data-atbi="${i}" style="width:auto" value="${x.inicio?toLocal(x.inicio).slice(0,10):""}"></div>`).join("")}</div>
+  </div>
+  <div class="block"><h3>Plano</h3>${chips("plano",PLANO,p.plano,true)}
+    <div class="field"><label for="f_obs">Complemento curto (opcional)</label><input id="f_obs" data-f="obs" value="${esc(p.obs)}" maxlength="140"></div></div>
+  ${(()=>{const r=p.ret||{}, dj=r.dj, sv=r.svd, sug=p.procFeito&&p.procFeito.staff, extraAmb=p.ambAlta&&!S.staff.includes(p.ambAlta)?[p.ambAlta]:[];
+    const loc=(k,cur)=>["PS","Ambulatório"].map(o=>`<button type="button" class="chip" data-act="rset" data-k="${k}" data-f="local" data-v="${o}" aria-pressed="${cur===o}">${o}</button>`).join("");
+    return `<div class="block"><h3>Conduta na alta</h3>
+    <div class="field"><span class="flabel">Encaminhar ao ambulatório de</span><div class="chips">${[...S.staff,...extraAmb].map(n=>`<button type="button" class="chip" data-act="set" data-f="ambAlta" data-v="${esc(n)}" aria-pressed="${p.ambAlta===n}">${esc(n)}${sug===n?" (operou)":""}</button>`).join("")}</div>
+      <div class="inline" style="flex-wrap:nowrap"><input id="f_amb" placeholder="Outro staff / ambulatório" maxlength="50" autocomplete="off"><button type="button" class="btn sm ghost" data-act="ambadd">Usar</button></div></div>
+    <div class="field"><button type="button" class="chip" data-act="rtog" data-k="dj" aria-pressed="${!!dj}">Programar retirada de duplo J</button>
+      ${dj?`<div class="calcbox"><div class="row2"><div class="field"><label for="f_djd">Data da retirada</label><input id="f_djd" type="date" data-rdate="dj" value="${dj.data||""}"></div></div>
+        <div class="chips">${loc("dj",dj.local)}</div>
+        <div class="chips">${["Com fio extrator","Sem fio extrator"].map(o=>`<button type="button" class="chip" data-act="rset" data-k="dj" data-f="fio" data-v="${o}" aria-pressed="${dj.fio===o}">${o}</button>`).join("")}</div></div>`:""}</div>
+    <div class="field"><button type="button" class="chip" data-act="rtog" data-k="svd" aria-pressed="${!!sv}">Programar retirada de sonda vesical de demora</button>
+      ${sv?`<div class="calcbox"><div class="row2"><div class="field"><label for="f_svd">Data da retirada</label><input id="f_svd" type="date" data-rdate="svd" value="${sv.data||""}"></div></div>
+        <div class="chips">${loc("svd",sv.local)}</div></div>`:""}</div></div>`;})()}
+  <div class="block"><div class="inline" style="justify-content:space-between"><span class="note">Quadro pronto? Gere o texto para colar no MV.</span><button class="btn sm" data-act="tab" data-v="evolucao">Ver evolução</button></div></div>`;
+}
+
+function tExames(p){
+  const pf=perfil(p);
+  const req=pf.ex.map(k=>{const e=last(p,k);const st=!e?["warn","sem registro"]:hrs(e.coleta)>pf.val?["warn","vencido"]:["ok","em dia"];return `<span class="tag ${st[0]}">${EX[k].n}: ${st[1]}</span>`;}).join("");
+  const isTxt=EX[S.exTipo].txt;
+  if(isTxt&&(!S.cf||S.cf.tipo!==S.exTipo)) S.cf={tipo:S.exTipo,status:"Pendente",germe:null,germeOutro:"",resist:[],sens:[],coleta:toLocal(new Date().toISOString()),editId:null};
+  const rows=EXORDER.filter(k=>exs(p,k).length).map(k=>{const l=exs(p,k),e=l[0],thr=pf.ex.includes(k)?pf.val:72,old=hrs(e.coleta)>thr,alt=!EX[k].txt&&isAlt(p,e);
+    return `<tr><td><div class="exname">${EX[k].n}</div>${l.length>1?`<div class="hist mono">${l.slice(1,4).map(x=>`${EX[k].txt?esc(cultTxt(x)):fmtNum(x.valor,k)} · ${fmtDT(x.coleta)}`).join("<br>")}</div>`:""}</td>
+      <td class="${EX[k].txt?"":"mono"}">${EX[k].txt?esc(cultTxt(e))+(e.valor==="Pendente"||(e.valor==="Positiva"&&!(e.sens&&e.sens.length))?`<div><button class="del" data-act="cfedit" data-id="${e.id}">registrar resultado</button></div>`:""):fmtNum(e.valor,k)} <span class="muted small">${EX[k].u||""}</span><div class="tags" style="margin-top:3px">${alt?`<span class="tag crit">alterado</span>`:""}${old?`<span class="tag warn">antigo</span>`:""}</div></td>
+      <td class="mono small">${fmtDT(e.coleta)}<div class="muted">há ${fmtDur(hrs(e.coleta))}</div><button class="del" data-act="delex" data-id="${e.id}">apagar</button></td></tr>`;}).join("");
+  const sw=`<div class="seg" role="group" aria-label="Visão" style="margin-top:12px"><button data-act="exview" data-v="ult" aria-pressed="${S.exView!=="hist"}">Lançar e últimos</button><button data-act="exview" data-v="hist" aria-pressed="${S.exView==="hist"}">Histórico da internação</button></div>`;
+  if(S.exView==="hist") return sw+historico(p);
+  return sw+`<div class="block"><h3>Exames exigidos agora</h3><div class="note">Perfil: ${esc(pf.nome)}. Validade máxima ${pf.val} h.${pf.proposta?" Este perfil não está no protocolo; o intervalo é provisório.":""}</div><div class="tags">${req}</div></div>
+  <form class="block" id="fex"><h3>Lançar resultado</h3>
+    ${isTxt?cultForm():`<div class="row3">
+      <div class="field"><label for="x_tipo">Exame</label><select id="x_tipo">${EXORDER.map(k=>`<option value="${k}" ${S.exTipo===k?"selected":""}>${EX[k].n}</option>`).join("")}</select></div>
+      <div class="field"><label for="x_val">Valor ${EX[S.exTipo].u?"("+EX[S.exTipo].u+")":""}</label>${isTxt?`<select id="x_val"><option>Pendente</option><option>Negativa</option><option>Positiva</option></select>`:`<input id="x_val" inputmode="decimal" required autocomplete="off" placeholder="${S.exTipo==="leuc"?"17800":S.exTipo==="plaq"?"210000":""}">`}</div>
+      <div class="field span"><label for="x_dt">Coleta (data e hora)</label><input id="x_dt" type="datetime-local" required value="${toLocal(new Date().toISOString())}"></div>
+    </div>
+    <div class="inline"><button class="btn" type="submit">Lançar</button><span class="note">Use a hora da coleta, não a da digitação.</span></div>`}
+  </form>
+  <div class="block"><h3>Resultados</h3>${rows?`<div style="overflow-x:auto"><table class="extable"><thead><tr><th>Exame</th><th>Último</th><th>Coleta</th></tr></thead><tbody>${rows}</tbody></table></div>`:`<div class="note">Nenhum exame lançado.</div>`}</div>`;
+}
+
+function tAdm(p){
+  const A_=ant(p);
+  return ANTCAT.map(([k,l,opts])=>{const extras=A_[k].filter(x=>!opts.includes(x));
+    return `<div class="block"><h3>${l}</h3><div class="chips">${[...opts,...extras].map(o=>`<button type="button" class="chip" data-act="anttog" data-k="${k}" data-v="${esc(o)}" aria-pressed="${A_[k].includes(o)}">${esc(o)}</button>`).join("")}<button type="button" class="chip" data-act="antout" data-k="${k}" aria-pressed="${S.antOut===k}">Outro</button></div>
+    ${S.antOut===k?`<div class="inline" style="flex-wrap:nowrap"><input id="f_antout" placeholder="Digite e adicione" maxlength="60" autocomplete="off"><button type="button" class="btn sm" data-act="antadd" data-k="${k}">Adicionar</button></div>`:""}
+    ${k==="comorb"&&A_.comorb.includes("DRC")?`<div class="row2"><div class="field"><label for="f_crb">Creatinina basal (mg/dL)</label><input id="f_crb" data-f="ant.crBasal" inputmode="decimal" autocomplete="off" placeholder="Ex.: 1,8" value="${esc(A_.crBasal?fmtNum(A_.crBasal,"cr"):"")}"></div>
+      <div class="field"><label for="f_crbd">De quando (opcional)</label><input id="f_crbd" data-f="ant.crBasalData" maxlength="20" placeholder="Ex.: ambulatório 08/2026" value="${esc(A_.crBasalData||"")}"></div></div>
+      <div class="note">Com a basal preenchida, o app compara a creatinina com ela (alta ≥ 1,5× basal pelo KDIGO) em vez de usar o menor valor da internação.</div>`:""}
+    ${A_[k].length?"":`<div class="note">Nada marcado: aparece como "não informado" na evolução de admissão.</div>`}</div>`;}).join("")+
+  `<div class="block"><h3>Resumo da admissão (opcional)</h3><textarea id="f_hda" data-f="ant.hda" rows="3" maxlength="400" placeholder="Ex.: dor lombar à direita há 3 dias, febre há 1 dia; TC com cálculo de 8 mm em ureter proximal direito">${esc(A_.hda)}</textarea>
+  <div class="note">Entra só na evolução de admissão.</div></div>`;
+}
+function spark(vals){
+  if(vals.length<2) return "";
+  const w=74,h=20,mn=Math.min(...vals),mx=Math.max(...vals),r=mx-mn||1;
+  const pts=vals.map((v,i)=>[2+i*(w-4)/(vals.length-1),h-2-(v-mn)/r*(h-4)]);
+  const l=pts[pts.length-1];
+  return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline points="${pts.map(p=>p.map(n=>n.toFixed(1)).join(",")).join(" ")}" fill="none" stroke="var(--accent)" stroke-width="1.5"/><circle cx="${l[0].toFixed(1)}" cy="${l[1].toFixed(1)}" r="2.2" fill="var(--accent)"/></svg>`;
+}
+function historico(p){
+  const num_=EXORDER.filter(k=>!EX[k].txt&&exs(p,k).length);
+  const ts=[...new Set(p.exames.filter(e=>!EX[e.tipo].txt).map(e=>e.coleta))].sort();
+  const ev=[{em:p.dih,t:"Internação"}];
+  atbs(p).forEach(x=>x.inicio&&ev.push({em:x.inicio,t:`Início ${x.nome}`}));
+  (p.cirurgias||[]).forEach(c=>ev.push({em:c.data,t:procNome(c.nome,c.outro,c.via)}));
+  (p.hist||[]).forEach(h=>h.de&&ev.push({em:h.em,t:`${h.de} → ${h.para}`}));
+  ev.sort((a,b)=>new Date(a.em)-new Date(b.em));
+  const cir=(p.cirurgias||[]).map(c=>sod(c.data));
+  const head=ts.map(t=>{const d=new Date(t);return `<th class="${cir.includes(sod(t))?"ev":""}">${pad(d.getDate())}/${pad(d.getMonth()+1)}<br>${pad(d.getHours())}:${pad(d.getMinutes())}</th>`;}).join("");
+  const rows=num_.map(k=>{const byT={};exs(p,k).forEach(e=>byT[e.coleta]=e);const serie=exs(p,k).slice().reverse().map(e=>num(e.valor));
+    return `<tr><td><b>${EX[k].n}</b>${k==="cr"&&crBasal(p)?`<div class="small muted">basal ${fmtNum(crBasal(p),"cr")}</div>`:""}${spark(serie)}</td>${ts.map(t=>{const e=byT[t];return e?`<td class="${isAlt(p,e)?"alt":""}">${fmtNum(e.valor,k)}</td>`:`<td class="muted">·</td>`;}).join("")}</tr>`;}).join("");
+  const cult=p.exames.filter(e=>EX[e.tipo].txt).sort((a,b)=>new Date(a.coleta)-new Date(b.coleta));
+  return `<div class="block"><h3>Linha do tempo</h3><ul class="log">${ev.map(x=>`<li><span class="mono">${fmtDT(x.em)}</span> · ${esc(x.t)}</li>`).join("")}</ul></div>
+  <div class="block"><h3>Exames da internação</h3>${rows?`<div class="hscroll" style="overflow-x:auto"><table class="mx"><thead><tr><th>Exame</th>${head}</tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="note">Mais recentes à direita. Em vermelho, valor alterado. Coluna em destaque: dia de cirurgia.</div>`:`<div class="note">Nenhum exame numérico lançado.</div>`}</div>
+  ${cult.length?`<div class="block"><h3>Culturas</h3><ul class="log">${cult.map(e=>`<li><span class="mono">${fmtDT(e.coleta)}</span> · ${EX[e.tipo].n}: ${esc(cultTxt(e))}</li>`).join("")}</ul></div>`:""}`;
+}
+function vAudit(){
+  const A=S.audit;
+  const cir=A.flatMap(r=>r.cirurgias.filter(c=>c.esperaH!=null));
+  const med=a=>{if(!a.length) return null;const s=a.slice().sort((x,y)=>x-y),m=Math.floor(s.length/2);return s.length%2?s[m]:(s[m-1]+s[m])/2;};
+  const porNivel=LV.filter(l=>l!=="P4").map(l=>{const c=cir.filter(x=>x.nivel===l);if(!c.length) return "";const ok=c.filter(x=>!x.atrasoH).length;
+    return `<div class="kpi"><span class="pill ${l}">${l}</span> <span class="small muted">${c.length} cirurgia${c.length>1?"s":""}</span><b>${fmtDur(med(c.map(x=>x.esperaH)))}</b><span class="small muted">mediana decisão → sala · ${Math.round(ok/c.length*100)}% no prazo</span></div>`;}).join("");
+  const mot={};A.forEach(r=>r.estouros.forEach(e=>{const k=/^Outro:/.test(e.motivo)?"Outro":e.motivo; mot[k]=(mot[k]||0)+1;}));
+  const elA=A.filter(r=>r.tipo==="Eletiva"), elS=elA.filter(r=>r.suspensoes&&r.suspensoes.length).length;
+  return `${banner()}<div class="dhead"><div class="r"><button class="back" data-act="back">‹ Quadro</button><h2 style="font-size:17px">Auditoria</h2></div></div>
+  <div class="block"><div class="note">Na alta, o app apaga nome, leito, exames e evoluções. Fica só o SAME e os dados de processo abaixo. O SAME identifica o paciente para quem tem acesso ao hospital: pela LGPD isso é dado pseudonimizado, não anônimo, e entra na consulta ao DPO.</div></div>
+  ${(()=>{const hj=new Date();hj.setHours(0,0,0,0);const lst=A.filter(r=>r.dj&&!r.dj.retirado).sort((a,b)=>(a.dj.data||"0").localeCompare(b.dj.data||"0"));
+    const feitos=A.filter(r=>r.dj&&r.dj.retirado).length;
+    const st=r=>{if(!r.dj.data) return ["crit","sem data programada"];const d=new Date(r.dj.data+"T00:00");const dias=Math.round((d-hj)/864e5);return dias<0?["crit",`vencido há ${-dias} d`]:dias<=7?["warn",dias===0?"hoje":`em ${dias} d`]:["ok",`em ${dias} d`];};
+    return `<div class="block"><h3>Duplo J a retirar</h3>${lst.length?`<ul class="log">${lst.map(r=>{const [c,t]=st(r);return `<li><div class="inline" style="justify-content:space-between"><b class="mono">SAME ${esc(r.same)}</b><span class="tag ${c}">${t}</span></div>
+      <div class="small">${r.dj.data?r.dj.data.split("-").reverse().join("/"):"—"} · ${esc(r.dj.local||"local a definir")}${r.dj.fio?" · "+esc(r.dj.fio.toLowerCase()):""} · alta em ${fmtD(r.alta)}</div>
+      <button class="del" data-act="djok" data-id="${r.id}">marcar como retirado</button></li>`;}).join("")}</ul>`:`<div class="note">Nenhum duplo J pendente.</div>`}
+      <div class="note">${feitos} retirado${feitos===1?"":"s"} registrado${feitos===1?"":"s"}. Confirme a retirada no MV antes de marcar.</div></div>`;})()}
+  <div class="block"><h3>${A.length} alta${A.length===1?"":"s"} registrada${A.length===1?"":"s"}</h3><div class="kpis">${porNivel||`<div class="note">Sem cirurgias registradas.</div>`}${elA.length?`<div class="kpi"><span class="pill fora">ELET</span> <span class="small muted">${elA.length} internação${elA.length>1?"ões":""} eletiva${elA.length>1?"s":""}</span><b>${Math.round(elS/elA.length*100)}%</b><span class="small muted">com pelo menos uma suspensão</span></div>`:""}</div>
+    ${Object.keys(mot).length?`<div class="field"><span class="flabel">Motivos de atraso</span><div class="tags">${Object.entries(mot).sort((a,b)=>b[1]-a[1]).map(([m,n])=>`<span class="tag warn">${esc(m)}: ${n}</span>`).join("")}</div></div>`:""}
+    <div class="inline"><button class="btn sm" data-act="csv">Copiar tabela (CSV)</button><span class="note">Cola no Excel ou no Google Planilhas.</span></div></div>
+  ${A.slice().reverse().map(r=>`<div class="block"><div class="inline" style="justify-content:space-between"><b class="mono">SAME ${esc(r.same)}</b><span class="small muted">${fmtD(r.dih)} → ${fmtD(r.alta)} · ${fmtDur(r.internacaoH)}</span></div>
+    <div class="small">${esc(r.cond)} · nível inicial ${r.nivelInicial}, mais urgente ${r.nivelMax} · ${esc(r.desfecho)}</div>
+    ${r.cirurgias.map(c=>`<div class="small">${esc(c.proc)}${c.nivel==="ELET"?"":" ("+c.nivel+")"}: ${c.nivel==="ELET"?"cirurgia eletiva":c.esperaH!=null?"espera "+fmtDur(c.esperaH):"sem hora de decisão"}${c.atrasoH?` · <span style="color:var(--crit)">atraso ${fmtDur(c.atrasoH)}</span>`:""}</div>`).join("")}
+    ${r.tipo==="Eletiva"?`<div class="small">Internação eletiva${r.suspensoes&&r.suspensoes.length?` · <span style="color:var(--crit)">${r.suspensoes.length} suspensão(ões): ${r.suspensoes.map(x=>esc(x.motivo)).join(", ")}</span>`:" · sem suspensão"}</div>`:""}
+    ${r.torcao?`<div class="small">Torção: ${fmtDur(r.torcao.h)} do início da dor ${r.torcao.operado?"até a cirurgia":"até a alta"} (${r.torcao.faixa})</div>`:""}
+    ${r.semCirurgiaH?`<div class="small">Aguardou ${fmtDur(r.semCirurgiaH)} e saiu sem cirurgia.</div>`:""}
+    <div class="tags">${r.complicacoes.map(x=>`<span class="tag ${x==="Nenhuma"?"ok":"crit"}">${esc(x)}</span>`).join("")}${r.clavien?`<span class="tag info">Clavien-Dindo ${esc(r.clavien)}</span>`:""}${r.estouros.map(e=>`<span class="tag warn">Estouro ${e.nivel}: ${esc(e.motivo)}</span>`).join("")}${r.culturas.map(c=>`<span class="tag info">${esc(c)}</span>`).join("")}</div></div>`).join("")}`;
+}
+function auditCSV(){
+  const h=["same","condicao","internacao","alta","internacao_h","nivel_inicial","nivel_mais_urgente","desfecho","procedimento","nivel_cirurgia","espera_h","prazo_h","atraso_h","saiu_sem_cirurgia_h","estouros","complicacoes","clavien","culturas_positivas","torcao_dor_ate_cirurgia_h","torcao_faixa","duplo_j_retirada_prevista","duplo_j_local","duplo_j_fio","duplo_j_retirado_em","tipo_internacao","suspensoes"];
+  const q=v=>`"${String(v??"").replace(/"/g,'""')}"`, n=v=>v==null?"":(Math.round(v*10)/10).toString().replace(".",",");
+  const L=[h.join(";")];
+  S.audit.forEach(r=>{const cs=r.cirurgias.length?r.cirurgias:[null];cs.forEach(c=>L.push([r.same,r.cond,fmtDT(r.dih),fmtDT(r.alta),n(r.internacaoH),r.nivelInicial,r.nivelMax,r.desfecho,c?c.proc:"",c?c.nivel:"",n(c&&c.esperaH),n(c&&c.prazoH),n(c&&c.atrasoH),n(r.semCirurgiaH),r.estouros.map(e=>e.nivel+": "+e.motivo).join(" | "),r.complicacoes.join(" | "),r.clavien||"",r.culturas.join(" | "),n(r.torcao&&r.torcao.h),r.torcao?r.torcao.faixa:"",r.dj?(r.dj.data?r.dj.data.split("-").reverse().join("/"):"sem data"):"",r.dj&&r.dj.local||"",r.dj&&r.dj.fio||"",r.dj&&r.dj.retirado?fmtD(r.dj.retirado):"",r.tipo||"Urgência",(r.suspensoes||[]).map(x=>dataBR_(x.data)+" "+(x.turno||"")+": "+x.motivo).join(" | ")].map(q).join(";")));});
+  return L.join("\n");
+}
+function registroAuditoria(p){
+  const now=new Date().toISOString(), hl=(p.hist||[]).filter(h=>h.para);
+  const nivs=[...hl.map(h=>h.para),p.nivel].filter(Boolean);
+  const nivelMax=nivs.sort((a,b)=>LV.indexOf(a)-LV.indexOf(b))[0]||p.nivel;
+  const cir=(p.cirurgias||[]).map(c=>{const espera=c.decisao?(new Date(c.data)-new Date(c.decisao))/H:null;const prazoH=NIVEIS[c.nivel]?NIVEIS[c.nivel].prazo:null;
+    return {proc:procNome(c.nome,c.outro,c.via),data:c.data,nivel:c.nivel,esperaH:espera,prazoH,atrasoH:espera!=null&&prazoH&&espera>prazoH?espera-prazoH:0};});
+  return {id:uid(),same:p.pront,cond:(COND[p.cond]||COND.outro).nome+(causaTxt(p,true)?" – "+causaTxt(p,true):""),dih:p.dih,alta:now,internacaoH:hrs(p.dih),
+    nivelInicial:hl.length?hl[0].para:p.nivel,nivelMax,cirurgias:cir,
+    semCirurgiaH:!eletivo(p)&&p.status==="aguardando"&&p.decisao?hrs(p.decisao):null,
+    tipo:eletivo(p)?"Eletiva":"Urgência", suspensoes:(p.suspensoes||[]).map(x=>({data:x.data,turno:x.turno,motivo:x.motivo})),
+    dj:(()=>{const r=(p.ret||{}).dj, tem=((p.clinica&&p.clinica.disp)||[]).includes("Duplo J")||(p.cirurgias||[]).some(c=>/duplo j/i.test(procNome(c.nome,c.outro)));
+      return (r||tem)?{data:r&&r.data||null,local:r&&r.local||null,fio:r&&r.fio||null,retirado:null}:null;})(),
+    torcao:(()=>{const tt=torcaoT(p);return tt?{h:tt.h,faixa:tt.faixa,operado:tt.op}:null;})(),
+    estouros:(p.estouros||[]).map(e=>({nivel:e.nivel,motivo:e.motivo})),
+    culturas:p.exames.filter(e=>EX[e.tipo].txt&&e.valor==="Positiva").map(e=>`${EX[e.tipo].n}: ${germeNome(e)}${e.resist&&e.resist.length?" ("+e.resist.join(", ")+")":""}`),
+    desfecho:S.af.desfecho,complicacoes:S.af.compl.length?S.af.compl:["Não informado"],clavien:S.af.clavien};
+}
+function cultForm(){
+  const c=S.cf, fungo=c.germe&&isFungo(c.germe), tsa=fungo?TSA_F:TSA_B;
+  const ch=(k,opts,multi)=>`<div class="chips">${opts.map(o=>{const on=multi?c[k].includes(o):c[k]===o;return `<button type="button" class="chip" data-act="${multi?"cftog":"cf"}" data-k="${k}" data-v="${esc(o)}" aria-pressed="${on}">${esc(o)}</button>`;}).join("")}</div>`;
+  return `<div class="field"><label for="x_tipo">Exame</label><select id="x_tipo" ${c.editId?"disabled":""}>${EXORDER.map(k=>`<option value="${k}" ${S.exTipo===k?"selected":""}>${EX[k].n}</option>`).join("")}</select></div>
+    <div class="field"><label for="x_dt">Coleta (data e hora)</label><input id="x_dt" type="datetime-local" required value="${c.coleta}"></div>
+    ${c.editId?`<div class="note">Registrando o resultado da ${EX[c.tipo].n.toLowerCase()} coletada em ${fmtDT(fromLocal(c.coleta))}.</div>`:""}
+    <div class="field"><span class="flabel">Resultado</span>${ch("status",["Pendente","Negativa","Positiva"])}</div>
+    ${c.status==="Positiva"?`
+    <div class="field"><span class="flabel">Bactérias</span>${ch("germe",[...GERMES_B,"Outra bactéria"])}</div>
+    <div class="field"><span class="flabel">Fungos</span>${ch("germe",[...GERMES_F,"Outro fungo"])}</div>
+    ${c.germe==="Outra bactéria"||c.germe==="Outro fungo"?`<input id="cf_outro" placeholder="Nome do germe" maxlength="60" value="${esc(c.germeOutro)}">`:""}
+    ${c.germe&&!fungo?`<div class="field"><span class="flabel">Perfil de resistência (opcional)</span>${ch("resist",RESIST,true)}</div>`:""}
+    ${c.germe?`<div class="field"><span class="flabel">${fungo?"Antifungigrama":"Antibiograma"}: marque os sensíveis (deixe vazio se ainda pendente)</span>${ch("sens",tsa,true)}</div>`:""}`:""}
+    <div class="inline"><button class="btn" type="submit">${c.editId?"Salvar resultado":"Lançar"}</button>${c.editId?`<button type="button" class="btn ghost" data-act="cfcancel">Cancelar</button>`:`<span class="note">Use a hora da coleta.</span>`}</div>`;
+}
+function vEquipeOld(){
+  const sec=(k,tit,nota,ph)=>`<div class="block"><h3>${tit}</h3><div class="note">${nota}</div>
+    <ul class="log">${S[k].map(n=>`<li class="inline" style="justify-content:space-between"><span>${esc(n)}</span><button class="del" data-act="stdel" data-k="${k}" data-v="${esc(n)}">remover</button></li>`).join("")}</ul>
+    <div class="inline" style="flex-wrap:nowrap"><input id="f_st_${k}" placeholder="${ph}" maxlength="40" autocomplete="off"><button class="btn sm" data-act="stadd" data-k="${k}">Adicionar</button></div></div>`;
+  return `${banner()}<div class="dhead"><div class="r"><button class="back" data-act="back">‹ Quadro</button><h2 style="font-size:17px">Equipe</h2></div></div>
+  ${sec("staff","Staffs","Aparecem em \"Caso discutido com\", na equipe cirúrgica e no ambulatório de destino. Nomes de exemplo fictícios.","Ex.: Dra. Fulana S.")}
+  ${sec("res","Residentes","Aparecem em residente responsável e na equipe cirúrgica. Nomes de exemplo fictícios.","Ex.: R2 Fulano")}`;
+}
+function vEquipe(){
+  const ch=isChefe();
+  const row=(n,perfil)=>`<li class="inline" style="justify-content:space-between;flex-wrap:nowrap"><span style="min-width:0"><b>${esc(n)}</b>${n===S.chefe?` <span class="tag info">chefe</span>`:""}<br><span class="small muted">${esc(emailDe(n))}</span></span>${ch&&n!==S.chefe?`<button class="del" data-act="stdel" data-k="${perfil}" data-v="${esc(n)}">remover</button>`:""}</li>`;
+  const outros=S.staff.filter(n=>n!==S.chefe);
+  return `${banner()}<div class="dhead"><div class="r"><button class="back" data-act="back">‹ Quadro</button><h2 style="font-size:17px">Usuários</h2></div></div>
+  <div class="block"><div class="note">${ch?"Você é o chefe do serviço: só você adiciona, remove usuários e transfere a chefia.":`Somente o chefe do serviço (${esc(S.chefe)}) adiciona ou remove usuários.`} Nomes e e-mails de exemplo são fictícios.</div></div>
+  <div class="block">${tiContato()}<div class="note">A TI pode trocar a chefia se o chefe não puder, mas não vê pacientes.</div></div>
+  <div class="block"><h3>Staffs</h3><ul class="log">${S.staff.map(n=>row(n,"staff")).join("")}</ul></div>
+  <div class="block"><h3>Residentes</h3><ul class="log">${S.res.map(n=>row(n,"res")).join("")}</ul></div>
+  <div class="block"><h3>Enfermagem</h3><ul class="log">${S.enf.map(n=>row(n,"enf")).join("")}</ul></div>
+  ${ch?`<div class="block"><h3>Adicionar usuário</h3>
+    <div class="field"><label for="u_nome">Nome</label><input id="u_nome" maxlength="40" autocomplete="off" placeholder="Ex.: Dra. Fulana S. ou R2 Fulano"></div>
+    <div class="field"><label for="u_mail">E-mail (para recuperar a senha)</label><input id="u_mail" type="email" maxlength="80" autocomplete="off"></div>
+    <div class="field"><label for="u_perfil">Perfil</label><select id="u_perfil"><option value="res">Residente</option><option value="staff">Staff</option><option value="enf">Enfermagem (só residente responsável)</option></select></div>
+    <button class="btn sm" data-act="uadd">Adicionar</button></div>
+  <div class="block"><h3>Transferir chefia</h3>${outros.length?(S.confirmChefe?`<div class="alert crit">Transferir a chefia para ${esc(S.confirmChefe)}? Você continua como staff, mas perde a gestão de usuários.</div>
+      <div class="inline"><button class="btn sm danger" data-act="chefeok">Transferir</button><button class="btn sm ghost" data-act="chefecancel">Cancelar</button></div>`
+    :`<div class="chips">${outros.map(n=>`<button type="button" class="chip" data-act="chefe" data-v="${esc(n)}">${esc(n)}</button>`).join("")}</div><div class="note">Use quando o cargo de chefe mudar.</div>`):`<div class="note">Cadastre outro staff antes de transferir.</div>`}</div>`:""}`;
+}
+function tEvo(p){
+  const tipo=p.evoTipo||(p.admFeita?"dia":"adm");
+  const ev=evolucao(p,tipo), d=p.discutido&&hoje(p.discutido.em)?p.discutido.nome:null, extra=d&&!S.staff.includes(d)?[d]:[];
+  return `<div class="block"><h3>Caso discutido com</h3>
+    <div class="chips">${[...S.staff,...extra].map(n=>`<button type="button" class="chip" data-act="disc" data-v="${esc(n)}" aria-pressed="${d===n}">${esc(n)}</button>`).join("")}<button type="button" class="chip" data-act="disc" data-v="__nao" aria-pressed="${!d}">Não discutido</button></div>
+    <div class="inline" style="flex-wrap:nowrap"><input id="f_disc" placeholder="Outro nome" maxlength="40" autocomplete="off"><button type="button" class="btn sm ghost" data-act="discadd">Usar</button></div>
+    <div class="note">Vale só para hoje. Amanhã o campo volta a "Não discutido".</div></div>
+  <div class="block"><div class="seg" role="group" aria-label="Tipo de evolução"><button data-act="evotipo" data-v="adm" aria-pressed="${tipo==="adm"}">Admissão</button><button data-act="evotipo" data-v="dia" aria-pressed="${tipo==="dia"}">Diária</button></div>
+    <div class="note">${tipo==="adm"?"Admissão: inclui resumo, comorbidades, alergias, medicações e cirurgias prévias.":"Diária: não repete os antecedentes; mantém só a linha de alergias."}</div>
+    ${ev.antigos?`<div class="alert warn">${ev.antigos} exame${ev.antigos>1?"s":""} antigo${ev.antigos>1?"s":""} no texto, marcado${ev.antigos>1?"s":""} [ANTIGO]. Atualize ou mantenha a marcação ao colar.</div>`:""}
+    ${ev.falt?`<div class="alert warn">${ev.falt} exame${ev.falt>1?"s":""} exigido${ev.falt>1?"s":""} sem resultado.</div>`:""}
+    <div class="note">Sugestão gerada a partir das opções marcadas. Revise e ajuste antes de colar no MV; você pode editar aqui.</div>
+    ${S.evoDraft&&S.evoDraft.id===p.id&&S.evoDraft.tipo===tipo?`<div class="alert info">Você editou o texto à mão. Mudanças nas opções acima não entram no texto até tocar em "Gerar de novo" (que descarta a edição).</div>`:""}
+    <textarea id="evo" class="evo" aria-label="Texto da evolução">${esc(S.evoDraft&&S.evoDraft.id===p.id&&S.evoDraft.tipo===tipo?S.evoDraft.texto:ev.texto)}</textarea>
+    <div class="inline"><button class="btn" data-act="copiar">Copiar e registrar evolução</button><button class="btn ghost" data-act="regen">Gerar de novo</button></div>
+  </div>`;
+}
+
+function tReg(p){
+  const hist=(p.hist||[]).slice().reverse();
+  return `<form class="block" id="fid"><h3>Identificação</h3>
+    <div class="row2"><div class="field"><label for="i_leito">Leito</label><input id="i_leito" value="${esc(p.leito)}"></div><div class="field"><label for="i_pront">Prontuário / SAME</label><input id="i_pront" value="${esc(p.pront)}"></div></div>
+    <div class="field"><label for="i_nome">Primeiro nome + iniciais</label><input id="i_nome" value="${esc(p.nome)}"></div>
+    <div class="field"><label for="i_dih">Internação</label><input id="i_dih" type="datetime-local" value="${toLocal(p.dih)}"></div>
+    <button class="btn sm" type="submit">Salvar identificação</button></form>
+  <div class="block"><h3>Mudanças de nível</h3>${hist.length?`<ul class="log">${hist.map(h=>`<li><span class="mono">${fmtDT(h.em)}</span> · ${esc(h.por)}: ${h.de?esc(h.de)+" → ":""}<b>${esc(h.para)}</b><div class="muted small">${esc(h.motivo||"")}</div></li>`).join("")}</ul>`:`<div class="note">Nenhuma mudança registrada.</div>`}</div>
+  <div class="block"><h3>Prazos estourados</h3>${(p.estouros||[]).length?`<ul class="log">${p.estouros.map(x=>`<li><span class="mono">${fmtDT(x.em)}</span> · ${esc(x.motivo)} <span class="muted small">(${esc(x.por)})</span></li>`).join("")}</ul>`:`<div class="note">Nenhum.</div>`}
+    <div class="note">Esse registro vira o indicador de gestão: tempo decisão → sala por nível e motivo de atraso.</div></div>
+  <div class="block"><h3>Log de evoluções</h3>${S.role!=="staff"?`<div class="note">Visível apenas para staffs.</div>`:(()=>{const lg=(p.logEvo||[]).slice().reverse();
+    return lg.length?`<div class="log" style="display:flex;flex-direction:column;gap:8px">${lg.map(x=>`<details class="logevo"><summary><span class="mono">${fmtDT(x.em)}</span> · <b>${esc(x.por)}</b> (${x.perfil==="staff"?"staff":"residente"}) · evolução ${x.tipo==="adm"?"de admissão":"diária"}</summary><pre>${esc(x.texto)}</pre></details>`).join("")}</div>`:`<div class="note">Nenhuma evolução registrada ainda.</div>`;})()}
+    <div class="note">Uma entrada por evolução gerada (ao tocar em "Copiar e registrar evolução"), com hora, autor e o texto daquele momento.</div></div>
+  <div class="block"><h3>Atualização e revisão</h3><div class="small">Atualizado: ${p.atualizado?`${esc(p.atualizado.por)} · ${fmtDT(p.atualizado.em)}`:"—"}<br>Revisado: ${p.revisado?`${esc(p.revisado.por)} · ${fmtDT(p.revisado.em)}${revisadoOk(p)?"":" (antes da última atualização)"}`:"—"}</div></div>
+  <div class="block"><h3>Alta</h3><div class="note">Os dados deste paciente existem no app só até a alta. Na alta, nome, leito, exames, culturas e evoluções são apagados de forma definitiva. Fica só o SAME com os dados de auditoria (tempos, atrasos, complicações). O registro oficial é o prontuário.</div>
+    ${S.confirmAlta?`<div class="field"><span class="flabel">Desfecho</span><div class="chips">${DESFECHO.map(o=>`<button type="button" class="chip" data-act="af" data-k="desfecho" data-v="${o}" aria-pressed="${S.af.desfecho===o}">${o}</button>`).join("")}</div></div>
+      <div class="field"><span class="flabel">Complicações na internação</span><div class="chips">${COMPL.map(o=>`<button type="button" class="chip" data-act="aftog" data-v="${o}" aria-pressed="${S.af.compl.includes(o)}">${o}</button>`).join("")}</div></div>
+      <div class="field"><span class="flabel">Clavien-Dindo (marque o maior grau ocorrido)</span><div class="cdlist">${CLAVIEN.map(o=>`<button type="button" class="chip cd" data-act="af" data-k="clavien" data-v="${o}" aria-pressed="${S.af.clavien===o}"><b>${o==="Sem complicação"?o:"Grau "+o}</b><span>${CLAVIEN_D[o]}</span></button>`).join("")}</div>
+        <div class="note">Dindo, Demartines e Clavien, Ann Surg 2004. Se o paciente sair com sequela (ex.: perda de função renal), anote o sufixo "d" no prontuário.</div></div>
+      <div class="alert crit">Apagar definitivamente os dados do leito ${esc(p.leito)} (${esc(p.nome)})? Fica só o registro de auditoria com o SAME. Confira se a última evolução já está no MV.</div>
+      <div class="inline"><button class="btn sm danger" data-act="altaok" ${S.af.desfecho?"":"disabled"}>Dar alta e apagar</button><button class="btn sm ghost" data-act="altacancel">Cancelar</button>${S.af.desfecho?"":`<span class="note">Escolha o desfecho.</span>`}</div>`:`<button class="btn sm ghost" data-act="alta">Dar alta e apagar dados</button>`}</div>`;
+}
+
+/* ---------- eventos ---------- */
+function setPath(o,path,v){const ks=path.split(".");let x=o;for(let i=0;i<ks.length-1;i++){if(x[ks[i]]==null||typeof x[ks[i]]!=="object")x[ks[i]]={};x=x[ks[i]];}x[ks[ks.length-1]]=v;}
+function getPath(o,path){return path.split(".").reduce((x,k)=>x==null?undefined:x[k],o);}
+
+function entrar(nome,k,via){S.user={nome,perfil:["staff","ti","enf"].includes(k)?k:"res",via,device:S.device};S.role=S.user.perfil;S.view="list";S.sel=null;S.loginSel=null;S.loginPw=false;S.lastAct=Date.now();save();toast("Entrou como "+nome+(via!=="teste"?" ("+via+")":""));}
+let _actSave=0;
+["click","input","keydown","touchstart","scroll"].forEach(t=>document.addEventListener(t,()=>{S.lastAct=Date.now(); if(S.lastAct-_actSave>10000){_actSave=S.lastAct;save();} S._warned=false;},{capture:true,passive:true}));
+setInterval(()=>{
+  if(S.user){const ina=Date.now()-S.lastAct;
+    if(ina>IDLE_MS){S.user=null;S.view="list";S.sel=null;save();render();toast("Sessão encerrada após 5 min sem uso");}
+    else if(ina>IDLE_MS-30000&&!S._warned){S._warned=true;toast("Sem uso: a sessão fecha em 30 s");}}
+  else if(S.device==="pc"&&Date.now()-S.qrAt>60000){S.qrSeed=Math.floor(Math.random()*1e6);S.qrAt=Date.now();render();}
+},5000);
+document.addEventListener("click",ev=>{
+  const b=ev.target.closest("[data-act]"); if(!b||b.disabled) return;
+  const a=b.dataset.act, v=b.dataset.v, p=cur();
+  switch(a){
+    case "login": entrar(v,b.dataset.k,"teste"); break;
+    case "device": S.device=v; S.loginSel=null; S.loginPw=false; S.forgot=false; S.qrSeed=Math.floor(Math.random()*1e6); S.qrAt=Date.now(); save(); break;
+    case "pick": S.loginSel={nome:v,perfil:b.dataset.k}; S.loginPw=false; break;
+    case "trocauser": S.loginSel=null; S.loginPw=false; break;
+    case "usepw": S.loginPw=true; render(); setTimeout(()=>{const i=document.getElementById("f_pw");if(i)i.focus();},0); return;
+    case "faceid": if(!S.loginSel||S.device!=="cel") return; entrar(S.loginSel.nome,S.loginSel.perfil,"Face ID"); break;
+    case "pwok": { if(!S.loginSel||S.device!=="cel") return; const pw=(document.getElementById("f_pw")||{}).value||""; if(!pw){toast("Digite a senha");return;} entrar(S.loginSel.nome,S.loginSel.perfil,"senha"); break; }
+    case "qrscan": if(S.device!=="pc") return; entrar(v,b.dataset.k,"QR code"); break;
+    case "lerqr": toast("Abriria a câmera para ler o QR do computador e pediria Face ID (simulado)"); return;
+    case "dradd": { const cl=p.clinica||(p.clinica={}); (cl.drenos=cl.drenos||[]).push({local:"",deb:null,asp:null}); touch(p); save(); break; }
+    case "drdel": { const cl=p.clinica||{}; (cl.drenos||[]).splice(+v,1); touch(p); save(); break; }
+    case "drasp": { const d=((p.clinica||{}).drenos||[])[+b.dataset.k]; if(d){ d.asp=d.asp===v?null:v; touch(p); save(); } break; }
+    case "sair": S.user=null; S.loginSel=null; S.loginPw=false; S.view="list"; S.sel=null; save(); break;
+    case "filter": S.filter=v; break;
+    case "open": S.sel=b.dataset.id; S.view="detail"; S.tab="resumo"; S.pendLv=null; S.confirmAlta=false; window.scrollTo(0,0); break;
+    case "back": S.view="list"; S.sel=null; window.scrollTo(0,0); break;
+    case "tab": S.tab=v; window.scrollTo(0,0); break;
+    case "novo": S.view="novo"; window.scrollTo(0,0); break;
+    case "reset": if(SH.mode==="live"&&!S.confirmReset){S.confirmReset=true;clearTimeout(S._crT);S._crT=setTimeout(()=>{S.confirmReset=false;render();},5000);break;} S.confirmReset=false; S.patients=seed(); S.audit=auditSeed(); S.view="list"; S.sel=null; save(); toast("Exemplo restaurado"); break;
+    case "set": {
+      const f=b.dataset.f;
+      if(f==="status"){ const antes=p.status; p.status=v;
+        if(v==="operado"&&antes!=="operado"){ p.procFeito={nome:p.proc||withOutro(COND[p.cond].procs)[0],outro:p.proc==="Outro"?p.procOutro:"",via:p.procVia||null,data:new Date().toISOString()};
+          (p.cirurgias=p.cirurgias||[]).push({nome:p.procFeito.nome,outro:p.procFeito.outro,via:p.procFeito.via,data:p.procFeito.data,decisao:eletivo(p)?null:p.decisao,nivel:eletivo(p)?"ELET":p.nivel}); } }
+      else { const curV=getPath(p,f); setPath(p,f,curV===v&&f!=="status"&&f!=="lado"?null:v); }
+      touch(p); save(); break; }
+    case "tog": { const f=b.dataset.f; const arr=(getPath(p,f)||[]).slice(); const i=arr.indexOf(v); i>=0?arr.splice(i,1):arr.push(v); setPath(p,f,arr); touch(p); save(); break; }
+    case "flag": { const i=p.flags.indexOf(v); i>=0?p.flags.splice(i,1):p.flags.push(v); touch(p); save(); break; }
+    case "lv": if(v===p.nivel){S.pendLv=null;} else {S.pendLv=v; S.pendMot=null;} break;
+    case "mot": S.pendMot=v; break;
+    case "lvcancel": S.pendLv=null; break;
+    case "lvok": { const de=p.nivel; p.nivel=S.pendLv; (p.hist=p.hist||[]).push({em:new Date().toISOString(),por:roleName(S.role),de,para:p.nivel,motivo:S.pendMot}); S.pendLv=null; touch(p); save(); toast(`Nível ${de} → ${p.nivel} registrado`); break; }
+    case "estout": S.estOut=!S.estOut; render(); if(S.estOut){const i=document.getElementById("f_esto");if(i)i.focus();} return;
+    case "estoutok": { const t=(document.getElementById("f_esto").value||"").trim(); if(!t){toast("Descreva o motivo");return;} const pz=prazo(p); (p.estouros=p.estouros||[]).push({start:pz.start,em:new Date().toISOString(),motivo:"Outro: "+t,por:roleName(S.role),nivel:p.nivel}); S.estOut=false; touch(p); save(); toast("Motivo do atraso registrado"); break; }
+    case "estouro": { const pz=prazo(p); (p.estouros=p.estouros||[]).push({start:pz.start,em:new Date().toISOString(),motivo:v,por:roleName(S.role),nivel:p.nivel}); touch(p); save(); toast("Motivo do atraso registrado"); break; }
+    case "decagora": p.decisao=new Date().toISOString(); touch(p); save(); break;
+    case "revisar": if(S.role!=="staff") return; p.revisado={por:S.user.nome,em:new Date().toISOString()}; save(); toast("Marcado como revisado"); break;
+    case "delex": p.exames=p.exames.filter(e=>e.id!==b.dataset.id); touch(p); save(); break;
+    case "copiar": { const ta=document.getElementById("evo"); const t=ta.value;
+      { const lg=(p.logEvo=p.logEvo||[]), u=lg[lg.length-1];
+        if(u&&u.por===S.user.nome&&u.texto===t){ toast("Texto igual ao já registrado: copiado sem novo registro"); }
+        else { lg.push({em:new Date().toISOString(),por:S.user.nome,perfil:S.user.perfil,tipo:(p.evoTipo||(p.admFeita?"dia":"adm")),texto:t}); } save(); }
+      S.evoDraft=null;
+      if((p.evoTipo||(p.admFeita?"dia":"adm"))==="adm"&&!p.admFeita){p.admFeita=true;p.evoTipo=null;save();}
+      const done=()=>toast("Texto copiado. Revise antes de assinar no MV.");
+      const fallback=()=>{ta.focus();ta.select();toast("Selecionado: use Copiar do celular");};
+      try{ navigator.clipboard.writeText(t).then(done,fallback);}catch(e){fallback();} return; }
+    case "regen": S.evoDraft=null; break;
+    case "tipo": { p.tipo=v; if(v==="eletivo"){ p.elet=p.elet||{data:"",turno:null}; } touch(p); save(); break; }
+    case "susp": { const e=p.elet||{}; (p.suspensoes=p.suspensoes||[]).push({data:e.data,turno:e.turno,motivo:v,em:new Date().toISOString()}); p.elet={data:"",turno:null}; touch(p); save(); toast("Suspensão registrada. Informe a nova data."); break; }
+    case "cset": { const L_=calcs(p), k=L_[+b.dataset.i]; if(!k) break; const kk=b.dataset.k; let val=v; if(kk==="alvo") val=(v==="true"); k[kk]=(kk!=="alvo"&&k[kk]===val)?null:val; touch(p); save(); break; }
+    case "cadd": { calcs(p).push({lado:null,loc:null,mm:null,alvo:false}); touch(p); save(); break; }
+    case "cdel": { calcs(p).splice(+b.dataset.i,1); touch(p); save(); break; }
+    case "pfset": { if(!p.procFeito) break; const k=b.dataset.k; p.procFeito[k]=p.procFeito[k]===v?null:v; if(p.cirurgias&&p.cirurgias.length) p.cirurgias[p.cirurgias.length-1][k]=p.procFeito[k]; touch(p); save(); break; }
+    case "ambadd": { const n=(document.getElementById("f_amb").value||"").trim(); if(!n){toast("Digite o nome");return;} p.ambAlta=n; touch(p); save(); break; }
+    case "rtog": { const r=p.ret||(p.ret={}), k=b.dataset.k; if(r[k]) delete r[k]; else r[k]={data:"",local:null,fio:null}; touch(p); save(); break; }
+    case "rset": { const r=(p.ret||{})[b.dataset.k]; if(!r) break; const f=b.dataset.f; r[f]=r[f]===v?null:v; touch(p); save(); break; }
+    case "atbtog": { const ab=atbs(p), i=ab.findIndex(x=>x.nome===v); i>=0?ab.splice(i,1):ab.push({nome:v,inicio:new Date().toISOString()}); touch(p); save(); break; }
+    case "atbout": S.atbOut=!S.atbOut; break;
+    case "atbadd": { const n=(document.getElementById("f_atbo").value||"").trim(); if(!n){toast("Digite o nome");return;} const ab=atbs(p); if(!ab.some(x=>x.nome.toLowerCase()===n.toLowerCase())) ab.push({nome:n,inicio:new Date().toISOString()}); S.atbOut=false; touch(p); save(); break; }
+    case "disc": { if(v==="__nao") p.discutido=null; else p.discutido={nome:v,em:new Date().toISOString(),por:roleName(S.role)}; touch(p); save(); break; }
+    case "discadd": { const n=(document.getElementById("f_disc").value||"").trim(); if(!n){toast("Digite o nome");return;} p.discutido={nome:n,em:new Date().toISOString(),por:roleName(S.role)}; touch(p); save(); break; }
+    case "equipe": S.view="equipe"; window.scrollTo(0,0); break;
+    case "stdel": { if(!isChefe()||v===S.chefe) return; const k=b.dataset.k||"staff"; if(!["staff","res","enf"].includes(k)) return; S[k]=S[k].filter(x=>x!==v); delete S.emails[v]; save(); toast("Usuário removido"); break; }
+    case "uadd": { if(!isChefe()) return; const n=document.getElementById("u_nome").value.trim(), m=document.getElementById("u_mail").value.trim(), pf=document.getElementById("u_perfil").value;
+      if(!n||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)){toast("Informe nome e e-mail válido");return;} if(S.staff.includes(n)||S.res.includes(n)||S.enf.includes(n)){toast("Nome já cadastrado");return;}
+      S[pf==="staff"?"staff":pf==="enf"?"enf":"res"].push(n); S.emails[n]=m; save(); toast("Usuário adicionado"); break; }
+    case "chefe": if(!isChefe()&&!isTI()) return; S.confirmChefe=v; break;
+    case "chefecancel": S.confirmChefe=null; break;
+    case "chefeok": { if((!isChefe()&&!isTI())||!S.confirmChefe) return; S.chefeLog.push({em:new Date().toISOString(),de:S.chefe,para:S.confirmChefe,por:isTI()?S.user.nome:S.user.nome+" (chefe)",aviso:emailDe(S.chefe)+", cópia para "+emailDe(S.confirmChefe)}); toast("Aviso por e-mail enviado a "+emailDe(S.chefe)+" e ao novo chefe (simulado)"); S.chefe=S.confirmChefe; S.confirmChefe=null; save(); toast("Chefia transferida para "+S.chefe); break; }
+    case "tiedit": if(!isTI()) return; S.tiEdit=!S.tiEdit; break;
+    case "tisave": { if(!isTI()) return; const n=document.getElementById("ti_nome").value.trim(), t=document.getElementById("ti_tel").value.trim(); if(!n||!t){toast("Preencha nome e telefone");return;} S.ti={nome:n,tel:t}; S.user.nome=n; S.tiEdit=false; save(); toast("Contato da TI atualizado"); break; }
+    case "forgot": S.forgot=!S.forgot; break;
+    case "recsend": { const m=(document.getElementById("f_rec").value||"").trim(); if(!m){toast("Digite o e-mail");return;} S.forgot=false; toast("Se o e-mail estiver cadastrado, um link para nova senha foi enviado."); break; }
+    case "stadd": { const k=b.dataset.k||"staff"; const n=(document.getElementById("f_st_"+k).value||"").trim(); if(n&&!S[k].includes(n)) S[k].push(n); save(); break; }
+    case "cf": { const k=b.dataset.k; if(k==="germe"&&S.cf.germe!==v){S.cf.sens=[];S.cf.resist=[];} S.cf[k]=v; break; }
+    case "cftog": { const k=b.dataset.k, arr=S.cf[k], i=arr.indexOf(v); i>=0?arr.splice(i,1):arr.push(v); break; }
+    case "cfedit": { const e=p.exames.find(x=>x.id===b.dataset.id); if(!e) break; S.exTipo=e.tipo;
+      S.cf={tipo:e.tipo,status:e.valor==="Pendente"?"Positiva":e.valor,germe:e.germe||null,germeOutro:e.germeOutro||"",resist:(e.resist||[]).slice(),sens:(e.sens||[]).slice(),coleta:toLocal(e.coleta),editId:e.id};
+      render(); const fx=document.getElementById("fex"); if(fx) fx.scrollIntoView({block:"start"}); return; }
+    case "cfcancel": S.cf=null; break;
+    case "alta": S.confirmAlta=true; S.af={desfecho:null,compl:[],clavien:null}; break;
+    case "af": S.af[b.dataset.k]=S.af[b.dataset.k]===v?null:v; break;
+    case "aftog": { const c=S.af.compl,i=c.indexOf(v); if(i>=0)c.splice(i,1); else { if(v==="Nenhuma") c.length=0; else {const j=c.indexOf("Nenhuma"); if(j>=0)c.splice(j,1);} c.push(v);} break; }
+    case "anttog": { const arr=ant(p)[b.dataset.k], i=arr.indexOf(v); if(i>=0) arr.splice(i,1); else { if(/^Nega /.test(v)) arr.length=0; else {const j=arr.findIndex(x=>/^Nega /.test(x)); if(j>=0) arr.splice(j,1);} arr.push(v);} touch(p); save(); break; }
+    case "antout": S.antOut=S.antOut===b.dataset.k?null:b.dataset.k; break;
+    case "antadd": { const n=(document.getElementById("f_antout").value||"").trim(); if(!n){toast("Digite o item");return;} const arr=ant(p)[b.dataset.k]; const j=arr.findIndex(x=>/^Nega /.test(x)); if(j>=0) arr.splice(j,1); if(!arr.includes(n)) arr.push(n); S.antOut=null; touch(p); save(); break; }
+    case "exview": S.exView=v; break;
+    case "evotipo": p.evoTipo=v; save(); break;
+    case "djok": { const r=S.audit.find(x=>x.id===b.dataset.id); if(r&&r.dj){ r.dj.retirado=new Date().toISOString(); save(); toast("Retirada registrada"); } break; }
+    case "auditoria": S.view="auditoria"; window.scrollTo(0,0); break;
+    case "csv": { const t=auditCSV(); try{navigator.clipboard.writeText(t).then(()=>toast("Tabela copiada"),()=>toast("O navegador bloqueou a cópia"));}catch(e){toast("O navegador bloqueou a cópia");} return; }
+    case "altacancel": S.confirmAlta=false; break;
+    case "altaok": if(!S.af||!S.af.desfecho) return; S.audit.push(registroAuditoria(p)); S.patients=S.patients.filter(x=>x.id!==p.id); S.view="list"; S.sel=null; S.confirmAlta=false; save(); toast("Alta registrada. Dados apagados; auditoria guardada"); break;
+    default: return;
+  }
+  render();
+});
+
+document.addEventListener("change",ev=>{
+  const t=ev.target, p=cur();
+  if(t.id==="x_tipo"){S.exTipo=t.value; S.cf=null; render(); return;}
+  if(t.id==="x_dt"&&S.cf&&EX[S.exTipo].txt){S.cf.coleta=t.value; return;}
+  if(p&&t.dataset.atbi!=null){ const ab=atbs(p), x=ab[+t.dataset.atbi]; if(x&&t.value){x.inicio=fromLocal(t.value+"T00:00"); touch(p); save(); render();} return; }
+  if(p&&t.dataset.cmm!=null){ const k=calcs(p)[+t.dataset.cmm]; if(k){const x=num(t.value); k.mm=x>0?x:null; touch(p); save(); render();} return; }
+  if(p&&t.dataset.drn!=null){ const d=((p.clinica||(p.clinica={})).drenos||[])[+t.dataset.drn]; if(d){ if(t.dataset.k==="deb"){const x=num(t.value); d.deb=t.value===""?null:(x>=0?Math.round(x):null);} else d.local=t.value.trim(); touch(p); save(); render(); } return; }
+  if(p&&t.id==="f_eld"){ (p.elet=p.elet||{}).data=t.value; touch(p); save(); render(); return; }
+  if(p&&t.dataset.rdate){ const r=(p.ret||{})[t.dataset.rdate]; if(r){ r.data=t.value; touch(p); save(); render(); } return; }
+  if(!p||!t.dataset.f) return;
+  const f=t.dataset.f;
+  if(f==="cond"){ p.cond=t.value; const c=COND[p.cond]; p.flags=p.flags.filter(x=>c.flags.includes(x)||FLAGS4[x]); if(p.proc!=="Outro"&&!c.procs.includes(p.proc)) p.proc=null; }
+  else if(false){}
+  else if(f==="causaOutro"){ p.causaOutro=t.value.trim(); }
+  else if(f==="inicioDor"){ if(t.value){ const v=fromLocal(t.value); if(new Date(v)>new Date(Date.now()+5*60e3)){toast("Início da dor no futuro");render();return;} p.inicioDor=v; } }
+  else if(f==="decisao"||f==="procFeito.data"){ if(t.value) setPath(p,f,fromLocal(t.value)); }
+  else if(false){}
+  else if(f==="procFeito.nome"){ setPath(p,f,t.value); }
+  else if(f==="obs"){ p.obs=t.value.trim(); }
+  else if(f==="peso"){ const x=num(t.value); p.peso=x>0&&x<400?Math.round(x*10)/10:null; }
+  else if(f==="clinica.debUr"){ const x=num(t.value); (p.clinica||(p.clinica={})).debUr=t.value===""?null:(x>=0?Math.round(x):null); }
+  else if(f==="procOutro"){ p.procOutro=t.value.trim(); }
+  else if(f==="procFeito.outro"){ if(p.procFeito) p.procFeito.outro=t.value.trim(); }
+  else if(f==="ant.hda"){ ant(p).hda=t.value.trim(); }
+  else if(f==="ant.crBasal"){ const x=num(t.value); ant(p).crBasal=x>0?x:null; }
+  else if(f==="ant.crBasalData"){ ant(p).crBasalData=t.value.trim(); }
+  if(/^procFeito/.test(f)&&p.procFeito&&p.cirurgias&&p.cirurgias.length) Object.assign(p.cirurgias[p.cirurgias.length-1],{nome:p.procFeito.nome,outro:p.procFeito.outro||"",data:p.procFeito.data});
+  touch(p); save(); render();
+});
+
+document.addEventListener("input",ev=>{
+  if(ev.target.id==="evo"){const p=cur(); if(p) S.evoDraft={id:p.id,tipo:p.evoTipo||(p.admFeita?"dia":"adm"),texto:ev.target.value}; return;}
+  if(ev.target.id==="cf_outro"&&S.cf){S.cf.germeOutro=ev.target.value;return;}
+  if(ev.target.id==="n_nome"||ev.target.id==="i_nome"){
+    const w=ev.target.value.trim().split(/\s+/).filter(x=>x.replace(/\./g,"").length>2);
+    const h=document.getElementById("n_hint"); if(h){h.textContent=w.length>1?"Parece um nome completo. Use só o primeiro nome e as iniciais.":"Só o primeiro nome e as iniciais dos sobrenomes."; h.style.color=w.length>1?"var(--crit)":"";}
+  }
+});
+
+document.addEventListener("submit",ev=>{
+  ev.preventDefault(); const f=ev.target, p=cur();
+  if(f.id==="fnovo"){
+    const nome=document.getElementById("n_nome").value.trim();
+    if(nome.split(/\s+/).filter(x=>x.replace(/\./g,"").length>2).length>1){toast("Use só o primeiro nome e as iniciais");return;}
+    const cond=document.getElementById("n_cond").value, tipo=document.getElementById("n_tipo").value;
+    const np={id:uid(),leito:document.getElementById("n_leito").value.trim(),nome,pront:document.getElementById("n_pront").value.trim(),
+      dih:fromLocal(document.getElementById("n_dih").value||toLocal(new Date().toISOString())),cond,lado:"—",flags:[],status:"aguardando",proc:null,decisao:null,
+      nivel:COND[cond].base,tipo,elet:tipo==="eletivo"?{data:"",turno:null}:undefined,clinica:{},plano:[],obs:"",exames:[],estouros:[],hist:[{em:new Date().toISOString(),por:roleName(S.role),de:null,para:COND[cond].base,motivo:"Nível padrão da condição"}],revisado:null};
+    touch(np); S.patients.push(np); S.sel=np.id; S.view="detail"; S.tab="adm"; save(); render(); toast("Paciente internado"); return;
+  }
+  if(f.id==="fex"&&p){
+    if(EX[S.exTipo].txt&&S.cf){const c=S.cf; const dt=document.getElementById("x_dt").value; if(!dt){toast("Informe a hora da coleta");return;}
+      if(c.status==="Positiva"&&!c.germe){toast("Selecione o germe");return;}
+      if(new Date(fromLocal(dt))>new Date(Date.now()+5*60e3)){toast("A coleta está no futuro");return;}
+      const pos=c.status==="Positiva";
+      const data={tipo:c.tipo,valor:c.status,coleta:fromLocal(dt),germe:pos?c.germe:null,germeOutro:pos?c.germeOutro.trim():"",resist:pos?c.resist.slice():[],sens:pos?c.sens.slice():[]};
+      if(c.editId){const e=p.exames.find(x=>x.id===c.editId); Object.assign(e,data);} else p.exames.push({id:uid(),...data});
+      const msg=c.editId?"Resultado registrado":`${EX[c.tipo].n} lançada`; S.cf=null; touch(p); save(); render(); toast(msg); return;}
+    const tipo=document.getElementById("x_tipo").value; let val=document.getElementById("x_val").value.trim(); const dt=document.getElementById("x_dt").value;
+    if(!val||!dt){toast("Preencha valor e hora da coleta");return;}
+    {let x=num(val); if(isNaN(x)){toast("Valor numérico inválido");return;}
+      if(tipo==="leuc"&&x<200) x=x*1000; if(tipo==="plaq"&&x<2000) x=x*1000; val=String(x);}
+    if(new Date(fromLocal(dt))>new Date(Date.now()+5*60e3)){toast("A coleta está no futuro");return;}
+    p.exames.push({id:uid(),tipo,valor:val,coleta:fromLocal(dt)}); touch(p); save(); render(); toast(`${EX[tipo].n} lançado`); return;
+  }
+  if(f.id==="fid"&&p){
+    p.leito=document.getElementById("i_leito").value.trim()||p.leito; p.pront=document.getElementById("i_pront").value.trim()||p.pront;
+    const n=document.getElementById("i_nome").value.trim(); if(n) p.nome=n; const d=document.getElementById("i_dih").value; if(d) p.dih=fromLocal(d);
+    touch(p); save(); render(); toast("Identificação salva");
+  }
+});
+
+const SH={pend:{},db:null,mode:"local",ready:false,gotP:false,gotC:false,gotA:false,synced:{},cfgSynced:null,audSynced:null,q:{},needRender:false,stale:false,ro:false,loadT:null};
+function cfgOf(){return {staff:S.staff,res:S.res,enf:S.enf,emails:S.emails,chefe:S.chefe,ti:S.ti,chefeLog:S.chefeLog};}
+function wq(key,fn){SH.pend[key]=(SH.pend[key]||0)+1;const prev=SH.q[key]||Promise.resolve();const n=prev.then(fn).finally(()=>{SH.pend[key]--;}).catch(e=>{const c=e&&e.code; if(c==="invalid_argument"||c==="permission-denied"){if(!SH.ro){SH.ro=true;toast("Seu acesso a esta página é só de leitura");liveRender();}} else if(c==="quota_exceeded"||c==="resource-exhausted") toast("Limite do banco de dados atingido"); else if(c==="unavailable") setTimeout(()=>{SH.q[key]=Promise.resolve();syncNow();},800+Math.random()*800); else console.warn("db",e);});SH.q[key]=n;return n;}
+function syncNow(){
+  if(SH.mode!=="live"||!SH.ready||SH.ro) return; const db=SH.db, cur={};
+  S.patients.forEach(p=>{cur[p.id]=JSON.stringify(p);});
+  Object.keys(cur).forEach(id=>{ if(cur[id]!==SH.synced[id]){ const j=cur[id]; SH.synced[id]=j; wq("p:"+id,()=>db.doc("pacientes/"+id).set({j})); } });
+  Object.keys(SH.synced).forEach(id=>{ if(!(id in cur)){ delete SH.synced[id]; wq("p:"+id,()=>db.doc("pacientes/"+id).delete()); } });
+  const c=JSON.stringify(cfgOf()); if(c!==SH.cfgSynced){SH.cfgSynced=c; wq("cfg",()=>db.doc("config/geral").set({j:c}));}
+  const a=JSON.stringify(S.audit); if(a!==SH.audSynced){SH.audSynced=a; wq("aud",()=>db.doc("config/auditoria").set({j:a}));}
+}
+function liveRender(){const a=document.activeElement; if(a&&a.closest&&a.closest("#app")&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)){SH.needRender=true;return;} render();}
+document.addEventListener("focusout",()=>{ if(!SH.needRender) return; setTimeout(()=>{const a=document.activeElement; if(!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))){SH.needRender=false;render();}},0); });
+function checkReady(){ if(!SH.ready&&SH.gotP&&SH.gotC&&SH.gotA){SH.ready=true;SH.stale=false;clearTimeout(SH.loadT);liveRender();} }
+function applyPatients(snap){
+  const remote={}; snap.docs.forEach(d=>{const x=d.data(); if(x&&typeof x.j==="string") remote[d.id]=x.j;});
+  let changed=false; const loc={}; S.patients.forEach(p=>{loc[p.id]=p;});
+  const next=[];
+  const busy=id=>(SH.pend["p:"+id]||0)>0;
+  S.patients.forEach(p=>{ if(busy(p.id)){ next.push(p); } else if(p.id in remote){ if(remote[p.id]!==JSON.stringify(p)){ try{next.push(JSON.parse(remote[p.id]));changed=true;}catch(e){next.push(p);} } else next.push(p); SH.synced[p.id]=remote[p.id]; } else if(SH.synced[p.id]!==undefined||!SH.gotP){ changed=true; delete SH.synced[p.id]; } else next.push(p); });
+  Object.keys(remote).forEach(id=>{ if(!loc[id]&&!busy(id)){ try{next.push(JSON.parse(remote[id]));SH.synced[id]=remote[id];changed=true;}catch(e){} } });
+  if(!SH.gotP){SH.gotP=true;changed=true;}
+  if(changed){ S.patients=next; if(S.view==="detail"&&!S.patients.find(x=>x.id===S.sel)){S.view="list";S.sel=null;toast("Este paciente saiu do quadro em outro aparelho");} if(SH.ready) liveRender(); }
+  checkReady();
+}
+function applyCfg(snap){
+  if(snap.exists){const x=snap.data(); if(x&&typeof x.j==="string"&&x.j!==SH.cfgSynced){ try{const d=JSON.parse(x.j); ["staff","res","enf","emails","chefe","ti","chefeLog"].forEach(k=>{if(d[k]!==undefined)S[k]=d[k];}); SH.cfgSynced=x.j; if(SH.ready) liveRender();}catch(e){} } }
+  SH.gotC=true; checkReady();
+}
+function applyAud(snap){
+  if(snap.exists){const x=snap.data(); if(x&&typeof x.j==="string"&&x.j!==SH.audSynced){ try{S.audit=JSON.parse(x.j); SH.audSynced=x.j; if(SH.ready) liveRender();}catch(e){} } }
+  SH.gotA=true; checkReady();
+}
+function subErr(e){ if(e&&e.code==="revoked"){SH.mode="local";} else {SH.stale=true;} liveRender(); }
+async function startLive(){
+  try{
+    const cfg=window.UROBASE_FIREBASE;
+    if(!(window.firebase&&cfg&&cfg.projectId&&cfg.projectId.indexOf("COLE_")!==0)) return;
+    if(!firebase.apps.length) firebase.initializeApp(cfg);
+    const db=firebase.firestore();
+    SH.db=db; SH.mode="live"; S.patients=[]; S.audit=[];
+    SH.loadT=setTimeout(()=>{ if(!SH.ready){SH.stale=true;liveRender();} },10000);
+    render();
+    db.collection("pacientes").onSnapshot(applyPatients,subErr);
+    db.doc("config/geral").onSnapshot(applyCfg,subErr);
+    db.doc("config/auditoria").onSnapshot(applyAud,subErr);
+  }catch(e){ console.warn(e); }
+}
+load(); render(); startLive();
+new MutationObserver(scrollMx).observe(app,{childList:true});
+})();
+</script>
+
+</body>
+</html>
