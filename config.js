@@ -1,10 +1,9 @@
 // Configuração web do Firebase (não é segredo: quem protege os dados são as regras do Firestore).
-// Cole aqui o objeto firebaseConfig que o console do Firebase mostra em "Adicionar app da Web".
 window.UROBASE_FIREBASE = {
-  apiKey: "COLE_AQUI",
-  authDomain: "COLE_AQUI",
-  projectId: "COLE_AQUI",
-  storageBucket: "COLE_AQUI",
-  messagingSenderId: "COLE_AQUI",
-  appId: "COLE_AQUI"
+  apiKey: "AIzaSyA1SOnWNW6ofBbl4jeNubPg-8FMrtr8yAk",
+  authDomain: "urobase-e5ded.firebaseapp.com",
+  projectId: "urobase-e5ded",
+  storageBucket: "urobase-e5ded.firebasestorage.app",
+  messagingSenderId: "633805610228",
+  appId: "1:633805610228:web:6ef26d2a2df3786b2f92a1"
 };
