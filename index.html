@@ -328,6 +328,10 @@ const listaE=a=>a.length>1?a.slice(0,-1).join(", ")+" e "+a[a.length-1]:(a[0]||"
 const NUM_EX=()=>EXORDER.filter(k=>!EX[k].txt), CULT_EX=()=>EXORDER.filter(k=>EX[k].txt);
 const COMPL_T=["Laboratorial","Tomografia","Ultrassom","Cintilografia","Radiografia","Ressonância","Urografia / uretrocistografia","Outro"];
 const complNome=x=>x.tipo==="Laboratorial"||x.tipo==="Outro"?(x.nome||x.tipo):(x.nome?x.nome:x.tipo);
+const diaHoje=()=>toLocal(new Date().toISOString()).slice(0,10);
+const dispConf=(p,x)=>{const c=(p.clinica||{}).dispConf; return !!(c&&c.dia===diaHoje()&&(c.itens||[]).includes(x));};
+const dispPend=p=>((p.clinica||{}).disp||[]).filter(x=>!dispConf(p,x));
+function confDisp(cl,x){ if(!cl.dispConf||cl.dispConf.dia!==diaHoje()) cl.dispConf={dia:diaHoje(),itens:[]}; if(!cl.dispConf.itens.includes(x)) cl.dispConf.itens.push(x); }
 const NEGK={comorb:"Nega comorbidades",alerg:"Nega alergias",meds:"Nega medicações",cir:"Nega cirurgias"};
 const antSim=(p,k)=>{const a=p.ant||{}; return (a[k]||[]).some(x=>!/^Nega /.test(x))||!!(a.sim&&a.sim[k]);};
 const altaVis=p=>(p.status==="operado"&&p.procFeito&&p.procFeito.staff&&p.procFeito.res)||(p.status==="conservador"&&!!p.orientAlta);
@@ -508,6 +512,7 @@ function alertas(p){
    (cl.drenos||[]).forEach(d=>{ if(d.fist) a.push({n:"warn",t:`Dreno ${d.local||""}: suspeita de fístula urinária.`.replace("  "," ")}); });
    (cl.drenos||[]).forEach(d=>{ if(d.asp==="Hemático"||d.asp==="Purulento") a.push({n:"warn",t:`Dreno ${d.local||""} com débito ${d.asp.toLowerCase()}${d.deb!=null?" ("+d.deb+" mL/24 h)":""}.`.replace("  "," ")}); });}
   if(temCalc(p)&&calcs(p).some(k=>k.alvo&&!k.mm)) a.push({n:"warn",t:"Cálculo sem maior diâmetro informado."});
+  dispPend(p).forEach(x=>a.push({n:"warn",t:`Confirmar se ${x} permanece (Evolução > Dispositivos).`}));
   {const temDJ=((p.clinica&&p.clinica.disp)||[]).includes("Duplo J")||(p.cirurgias||[]).some(c=>/duplo j/i.test(procNome(c.nome,c.outro)));
     if(temDJ&&!(p.ret&&p.ret.dj&&p.ret.dj.data)) a.push({n:"warn",t:"Paciente com duplo J sem data de retirada programada."});}
   if(eletAg(p)){const e=p.elet||{}; if(!e.data||!e.turno) a.push({n:"warn",t:"Eletivo sem data ou turno da cirurgia."}); else if(new Date(e.data+"T23:59")<new Date()) a.push({n:"crit",t:`Cirurgia eletiva de ${eletTxt(p)} não registrada como feita. Registre a suspensão ou marque Operado.`});}
@@ -718,7 +723,7 @@ function pSave(){const d=dirtyId(); return d?S.patients.map(p=>p.id===d?JSON.par
 function commitDraft(){ newBase(); save(); }
 function discardDraft(){ if(!S.base) return; const id=S.base.id, src=(HOOK.src&&HOOK.src(id))||S.base.full, i=S.patients.findIndex(p=>p.id===id);
   if(i>=0){ try{S.patients[i]=JSON.parse(src);}catch(e){S.patients[i]=JSON.parse(S.base.full);} } S.evoDraft=null; newBase(); save(); }
-const DLBL={compl:"Outros exames complementares","clinica.resp":"Respiratório","clinica.evac":"Evacuações","clinica.evacDias":"Dias sem evacuar","clinica.giord":"Giordano","clinica.exfis":"Exame físico",setor:"Local",parecer:"Parecer (especialidade responsável)",orientAlta:"Orientações na alta",orientOutra:"Outra orientação na alta","clinica.atbSim":"Antimicrobiano em uso","ant.sim":"Antecedentes (sim/não)",nivel:"Prioridade",residente:"Residente responsável",status:"Situação",proc:"Cirurgia indicada",procOutro:"Cirurgia indicada (outro)",procVia:"Via da cirurgia",cond:"Diagnóstico",lado:"Lado",flags:"Critérios clínicos",decisao:"Hora da decisão cirúrgica",exames:"Exames",plano:"Plano",obs:"Observações",ant:"Antecedentes",calcs:"Cálculos",calc:"Cálculo",hist:"Histórico de prioridade",estouros:"Motivo de atraso",discutido:"Caso discutido com",elet:"Data da cirurgia eletiva",tipo:"Tipo de internação",suspensoes:"Suspensão de cirurgia",procFeito:"Cirurgia realizada",cirurgias:"Cirurgias",ret:"Retirada de dispositivos",ambAlta:"Ambulatório de alta",peso:"Peso",leito:"Leito",nome:"Nome",pront:"Prontuário",dih:"Data da internação",inicioDor:"Início da dor",causa:"Causa da obstrução",causaOutro:"Causa da obstrução (outra)",evoTipo:"Tipo de evolução",admFeita:"Admissão registrada",logEvo:"Registro de evoluções",revisado:"Revisão do staff",cd:"Clavien-Dindo",
+const DLBL={"clinica.dispConf":"Confirmação de dispositivos",compl:"Outros exames complementares","clinica.resp":"Respiratório","clinica.evac":"Evacuações","clinica.evacDias":"Dias sem evacuar","clinica.giord":"Giordano","clinica.exfis":"Exame físico",setor:"Local",parecer:"Parecer (especialidade responsável)",orientAlta:"Orientações na alta",orientOutra:"Outra orientação na alta","clinica.atbSim":"Antimicrobiano em uso","ant.sim":"Antecedentes (sim/não)",nivel:"Prioridade",residente:"Residente responsável",status:"Situação",proc:"Cirurgia indicada",procOutro:"Cirurgia indicada (outro)",procVia:"Via da cirurgia",cond:"Diagnóstico",lado:"Lado",flags:"Critérios clínicos",decisao:"Hora da decisão cirúrgica",exames:"Exames",plano:"Plano",obs:"Observações",ant:"Antecedentes",calcs:"Cálculos",calc:"Cálculo",hist:"Histórico de prioridade",estouros:"Motivo de atraso",discutido:"Caso discutido com",elet:"Data da cirurgia eletiva",tipo:"Tipo de internação",suspensoes:"Suspensão de cirurgia",procFeito:"Cirurgia realizada",cirurgias:"Cirurgias",ret:"Retirada de dispositivos",ambAlta:"Ambulatório de alta",peso:"Peso",leito:"Leito",nome:"Nome",pront:"Prontuário",dih:"Data da internação",inicioDor:"Início da dor",causa:"Causa da obstrução",causaOutro:"Causa da obstrução (outra)",evoTipo:"Tipo de evolução",admFeita:"Admissão registrada",logEvo:"Registro de evoluções",revisado:"Revisão do staff",cd:"Clavien-Dindo",
   "clinica.estado":"Estado geral","clinica.dor":"Dor","clinica.febre":"Febre","clinica.hemo":"Hemodinâmica","clinica.diurese":"Diurese","clinica.urina":"Aspecto da urina","clinica.disp":"Dispositivos","clinica.debUr":"Débito urinário","clinica.drenos":"Drenos","clinica.dieta":"Dieta","clinica.atb":"Antibióticos","clinica.atbs":"Antibióticos",
   "ant.comorb":"Comorbidades","ant.alerg":"Alergias","ant.meds":"Medicações em uso","ant.cir":"Cirurgias prévias","ant.hda":"História da doença atual","ant.crBasal":"Creatinina basal","ant.crBasalData":"Data da creatinina basal"};
 function dval(x){ if(x==null||x==="") return "vazio"; if(typeof x==="boolean") return x?"sim":"não"; if(typeof x==="number") return String(x);
@@ -1004,7 +1009,8 @@ function tQuadro(p){
       <div class="inline" style="flex-wrap:nowrap;margin-top:6px"><label for="f_peso" class="small" style="flex:1">Peso (kg, opcional)</label><input id="f_peso" type="number" inputmode="decimal" min="1" max="400" step="0.1" style="width:110px" data-f="peso" value="${p.peso??""}"></div>
       ${cl.debUr!=null?`<div class="note">${p.peso?`${fmtMlKgH(cl.debUr,p.peso)} mL/kg/h. Alerta abaixo de 0,5 mL/kg/h.`:"Sem peso: alerta abaixo de 400 mL/24 h. Com peso, o app usa 0,5 mL/kg/h."}</div>`:""}</div>
     <div class="field"><span class="flabel">Aspecto da urina</span>${chips("clinica.urina",URINA,cl.urina)}</div>
-    <div class="field"><span class="flabel">Dispositivos</span>${chips("clinica.disp",DISP,cl.disp,true)}</div>
+    <div class="field"><span class="flabel">Dispositivos</span>${chips("clinica.disp",DISP,cl.disp,true)}
+      ${p.status!=="alta"?dispPend(p).map(x=>`<div class="alert warn" style="margin-top:6px"><div class="inline" style="justify-content:space-between;flex-wrap:nowrap;gap:8px"><span><b>${esc(x)}</b> permanece?</span><span class="inline" style="flex-wrap:nowrap;gap:6px"><button type="button" class="btn sm" data-act="dispok" data-v="${esc(x)}">Permanece</button><button type="button" class="btn sm ghost" data-act="dispout" data-v="${esc(x)}">Retirado</button></span></div></div>`).join(""):""}</div>
     <div class="field"><span class="flabel">Drenos (débito em mL/24 h)</span>
       ${(cl.drenos||[]).map((d,i)=>`<div class="calcbox" style="display:flex;flex-direction:column;gap:6px">
         <div class="inline" style="flex-wrap:nowrap"><input aria-label="Local do dreno" placeholder="Local (ex.: pélvico, loja renal)" maxlength="40" data-drn="${i}" data-k="local" value="${esc(d.local||"")}" style="flex:1;min-width:0"><input aria-label="Débito do dreno" type="number" inputmode="numeric" min="0" max="20000" placeholder="mL" data-drn="${i}" data-k="deb" value="${d.deb??""}" style="width:80px"><button class="del" data-act="drdel" data-v="${i}">remover</button></div>
@@ -1319,7 +1325,7 @@ document.addEventListener("click",ev=>{
           (p.cirurgias=p.cirurgias||[]).push({nome:p.procFeito.nome,outro:p.procFeito.outro,via:p.procFeito.via,data:p.procFeito.data,decisao:eletivo(p)?null:p.decisao,nivel:eletivo(p)?"ELET":p.nivel}); } }
       else { const curV=getPath(p,f); setPath(p,f,curV===v&&f!=="status"&&f!=="lado"?null:v); }
       touch(p); save(); break; }
-    case "tog": { const f=b.dataset.f; const arr=(getPath(p,f)||[]).slice(); const i=arr.indexOf(v); i>=0?arr.splice(i,1):arr.push(v); setPath(p,f,arr); touch(p); save(); break; }
+    case "tog": { const f=b.dataset.f; const arr=(getPath(p,f)||[]).slice(); const i=arr.indexOf(v); i>=0?arr.splice(i,1):arr.push(v); setPath(p,f,arr); if(f==="clinica.disp"&&i<0) confDisp(p.clinica,v); touch(p); save(); break; }
     case "flag": { const i=p.flags.indexOf(v); i>=0?p.flags.splice(i,1):p.flags.push(v); touch(p); save(); break; }
     case "lv": if(v===p.nivel){S.pendLv=null;} else {S.pendLv=v; S.pendMot=null;} break;
     case "mot": S.pendMot=v; break;
@@ -1388,6 +1394,8 @@ document.addEventListener("click",ev=>{
     case "orout": p.orientOutra=p.orientOutra!=null?null:""; touch(p); save(); break;
     case "xbn": { const B=S.exB; if(!B) break; B.n[v]=!B.n[v]; if(B.n[v]) delete B.v[v]; break; }
     case "codel": p.compl=(p.compl||[]).filter(x=>x.id!==b.dataset.id); touch(p); save(); break;
+    case "dispok": confDisp(p.clinica||(p.clinica={}),v); touch(p); save(); break;
+    case "dispout": { const cl=p.clinica||(p.clinica={}); cl.disp=(cl.disp||[]).filter(x=>x!==v); touch(p); save(); toast(v+" retirado"); break; }
     case "antout": S.antOut=S.antOut===b.dataset.k?null:b.dataset.k; break;
     case "antadd": { const n=(document.getElementById("f_antout").value||"").trim(); if(!n){toast("Digite o item");return;} const arr=ant(p)[b.dataset.k]; const j=arr.findIndex(x=>/^Nega /.test(x)); if(j>=0) arr.splice(j,1); if(!arr.includes(n)) arr.push(n); S.antOut=null; touch(p); save(); break; }
     case "exview": S.exView=v; break;
