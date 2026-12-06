@@ -467,7 +467,7 @@ function prazo(p){
 }
 const mlKgH=(deb,peso)=>deb/peso/24;
 const fmtMlKgH=(deb,peso)=>mlKgH(deb,peso).toFixed(2).replace(".",",");
-const ASP_DRENO=["Seroso","Serossanguinolento","Hemático","Purulento","Aspecto urinoso"];
+const ASP_DRENO=["Seroso","Serossanguinolento","Hemático","Purulento","Citrino"];
 const drenosTxt=cl=>(cl.drenos||[]).filter(d=>d.local||d.deb!=null||d.asp).map(d=>`dreno ${d.local||"(local não informado)"}: ${d.deb!=null?d.deb+" mL/24 h":"débito não informado"}${d.asp?", "+d.asp.toLowerCase():""}`);
 const instavel=p=>has(p,"choque")||has(p,"qsofa")||lastNum(p,"lact")>2||Object.keys(FLAGS4).some(f=>has(p,f));
 
@@ -505,7 +505,7 @@ function alertas(p){
   if(A_.comorb.includes("DRC")&&!crBasal(p)) a.push({n:"warn",t:"DRC sem creatinina basal registrada (aba Admissão)."});
   if(p.cond==="torcao"&&!p.inicioDor) a.push({n:"warn",t:"Torção: hora do início da dor não registrada."});
   {const cl=p.clinica||{}; if(cl.debUr!=null){ if(p.peso){ if(mlKgH(cl.debUr,p.peso)<0.5) a.push({n:"warn",t:`Débito urinário ${cl.debUr} mL/24 h = ${fmtMlKgH(cl.debUr,p.peso)} mL/kg/h (abaixo de 0,5 mL/kg/h: oligúria).`}); } else if(cl.debUr<400) a.push({n:"warn",t:`Débito urinário ${cl.debUr} mL/24 h (abaixo de 400 mL: oligúria).`}); }
-   (cl.drenos||[]).forEach(d=>{ if(d.asp==="Hemático"||d.asp==="Purulento"||d.asp==="Aspecto urinoso") a.push({n:"warn",t:`Dreno ${d.local||""} com débito ${d.asp.toLowerCase()}${d.deb!=null?" ("+d.deb+" mL/24 h)":""}.`.replace("  "," ")}); });}
+   (cl.drenos||[]).forEach(d=>{ if(d.asp==="Hemático"||d.asp==="Purulento") a.push({n:"warn",t:`Dreno ${d.local||""} com débito ${d.asp.toLowerCase()}${d.deb!=null?" ("+d.deb+" mL/24 h)":""}.`.replace("  "," ")}); });}
   if(temCalc(p)&&calcs(p).some(k=>k.alvo&&!k.mm)) a.push({n:"warn",t:"Cálculo sem maior diâmetro informado."});
   {const temDJ=((p.clinica&&p.clinica.disp)||[]).includes("Duplo J")||(p.cirurgias||[]).some(c=>/duplo j/i.test(procNome(c.nome,c.outro)));
     if(temDJ&&!(p.ret&&p.ret.dj&&p.ret.dj.data)) a.push({n:"warn",t:"Paciente com duplo J sem data de retirada programada."});}
