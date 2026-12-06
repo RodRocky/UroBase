@@ -862,7 +862,7 @@ function card(p){
 function locForm(x,p){const st=p?setorDe(p):"enf", ps=st==="ps", uti=/^UTI/.test(st);
   return `<div class="row2"><div class="field"><label for="${x}_setor">Local</label><select id="${x}_setor">${SETORES.map(([v,t])=>`<option value="${esc(v)}" ${st===v?"selected":""}>${t}</option>`).join("")}</select></div>
     <div class="field" id="${x}_wl" ${ps?"hidden":""}><label for="${x}_leito" id="${x}_ll">${uti?"Leito (opcional)":"Leito"}</label><input id="${x}_leito" inputmode="text" autocomplete="off" placeholder="Ex.: 701 ou 702.1" value="${p&&!ps?esc(p.leito||""):""}"></div>
-    <div class="field" id="${x}_wp" ${ps?"":"hidden"}><label for="${x}_posto">Posto</label><select id="${x}_posto">${POSTOS.map(o=>`<option value="${o}" ${p&&ps&&p.leito===o?"selected":""}>${o} (Posto ${o.slice(1)})</option>`).join("")}</select></div></div>
+    <div class="field" id="${x}_wp" ${ps?"":"hidden"}><label for="${x}_posto">Posto</label><select id="${x}_posto">${POSTOS.map(o=>`<option value="${o}" ${p&&ps&&p.leito===o?"selected":""}>Posto ${o.slice(1)}</option>`).join("")}</select></div></div>
     <div class="row2"><div class="field"><label for="${x}_cuid">Aos cuidados de</label><select id="${x}_cuid"><option value="uro">Urologia</option><option value="par" ${p&&p.parecer?"selected":""}>Outra especialidade (parecer)</option></select></div>
     <div class="field" id="${x}_we" ${p&&p.parecer?"":"hidden"}><label for="${x}_esp">Especialidade</label><input id="${x}_esp" maxlength="40" autocomplete="off" placeholder="Ex.: Clínica Médica" value="${p&&p.parecer?esc(p.parecer):""}"></div></div>`;}
 function readLoc(x){const st=document.getElementById(x+"_setor").value, ps=st==="ps";
