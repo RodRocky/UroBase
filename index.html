@@ -330,7 +330,8 @@ const COMPL_T=["Laboratorial","Tomografia","Ultrassom","Cintilografia","Radiogra
 const complNome=x=>x.tipo==="Laboratorial"||x.tipo==="Outro"?(x.nome||x.tipo):(x.nome?x.nome:x.tipo);
 const diaHoje=()=>toLocal(new Date().toISOString()).slice(0,10);
 const dispConf=(p,x)=>{const c=(p.clinica||{}).dispConf; return !!(c&&c.dia===diaHoje()&&(c.itens||[]).includes(x));};
-const dispPend=p=>((p.clinica||{}).disp||[]).filter(x=>!dispConf(p,x));
+const DISP_CONF=["SVD","SVD 3 vias","CVC","Dreno","Nefrostomia"];
+const dispPend=p=>((p.clinica||{}).disp||[]).filter(x=>DISP_CONF.includes(x)&&!dispConf(p,x));
 function confDisp(cl,x){ if(!cl.dispConf||cl.dispConf.dia!==diaHoje()) cl.dispConf={dia:diaHoje(),itens:[]}; if(!cl.dispConf.itens.includes(x)) cl.dispConf.itens.push(x); }
 const NEGK={comorb:"Nega comorbidades",alerg:"Nega alergias",meds:"Nega medicações",cir:"Nega cirurgias"};
 const antSim=(p,k)=>{const a=p.ant||{}; return (a[k]||[]).some(x=>!/^Nega /.test(x))||!!(a.sim&&a.sim[k]);};
