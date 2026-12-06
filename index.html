@@ -326,6 +326,8 @@ const normLeito=v=>String(v||"").trim().replace(/,/g,".").replace(/[^0-9A-Za-z.\
 const discNomes=p=>p.discutido&&hoje(p.discutido.em)?(p.discutido.nomes||(p.discutido.nome?[p.discutido.nome]:[])):[];
 const listaE=a=>a.length>1?a.slice(0,-1).join(", ")+" e "+a[a.length-1]:(a[0]||"");
 const NUM_EX=()=>EXORDER.filter(k=>!EX[k].txt), CULT_EX=()=>EXORDER.filter(k=>EX[k].txt);
+const COMPL_T=["Laboratorial","Tomografia","Ultrassom","Cintilografia","Radiografia","Ressonância","Urografia / uretrocistografia","Outro"];
+const complNome=x=>x.tipo==="Laboratorial"||x.tipo==="Outro"?(x.nome||x.tipo):(x.nome?x.nome:x.tipo);
 const NEGK={comorb:"Nega comorbidades",alerg:"Nega alergias",meds:"Nega medicações",cir:"Nega cirurgias"};
 const antSim=(p,k)=>{const a=p.ant||{}; return (a[k]||[]).some(x=>!/^Nega /.test(x))||!!(a.sim&&a.sim[k]);};
 const altaVis=p=>(p.status==="operado"&&p.procFeito&&p.procFeito.staff&&p.procFeito.res)||(p.status==="conservador"&&!!p.orientAlta);
@@ -587,6 +589,8 @@ function evolucao(p,tipo){
       if(vals.length) t+=vals.map(e=>`${EX[e.tipo].n} ${fmtNum(e.valor,e.tipo)}${EX[e.tipo].u?" "+EX[e.tipo].u:""}${e.tipo==="cr"&&crBasal(p)?` (basal ${fmtNum(crBasal(p),"cr")})`:""}${isAlt(p,e)?" (alterado)":""}`).join("; ")+".";
       if(nrm) t+=vals.length?" Demais exames normais.":"exames normais.";
       L.push(t); } }
+  { const co=(p.compl||[]).slice().sort((a,b)=>String(a.data).localeCompare(String(b.data)));
+    if(co.length){ L.push("Outros exames:"); co.forEach(x=>L.push(`- ${complNome(x)} (${dataBR_(x.data).slice(0,5)}): ${(x.res||"resultado não informado").replace(/\.+$/,"")}.`)); } }
   { const cs=p.exames.filter(e=>EX[e.tipo]&&EX[e.tipo].txt).sort((a,b)=>new Date(a.coleta)-new Date(b.coleta));
     if(cs.length){ L.push("Culturas:"); cs.forEach(e=>{let t=`- ${EX[e.tipo].n} (coleta ${fmtD(e.coleta)}): ${cultTxt(e)}`; if(e.valor==="Pendente"&&hrs(e.coleta)>72) t+=` [pendente há ${fmtDur(hrs(e.coleta))}]`; L.push(t);}); }
     else L.push("Culturas: nenhuma registrada."); }
@@ -713,7 +717,7 @@ function pSave(){const d=dirtyId(); return d?S.patients.map(p=>p.id===d?JSON.par
 function commitDraft(){ newBase(); save(); }
 function discardDraft(){ if(!S.base) return; const id=S.base.id, src=(HOOK.src&&HOOK.src(id))||S.base.full, i=S.patients.findIndex(p=>p.id===id);
   if(i>=0){ try{S.patients[i]=JSON.parse(src);}catch(e){S.patients[i]=JSON.parse(S.base.full);} } S.evoDraft=null; newBase(); save(); }
-const DLBL={"clinica.resp":"Respiratório","clinica.evac":"Evacuações","clinica.evacDias":"Dias sem evacuar","clinica.giord":"Giordano","clinica.exfis":"Exame físico",setor:"Local",parecer:"Parecer (especialidade responsável)",orientAlta:"Orientações na alta",orientOutra:"Outra orientação na alta","clinica.atbSim":"Antimicrobiano em uso","ant.sim":"Antecedentes (sim/não)",nivel:"Prioridade",residente:"Residente responsável",status:"Situação",proc:"Cirurgia indicada",procOutro:"Cirurgia indicada (outro)",procVia:"Via da cirurgia",cond:"Diagnóstico",lado:"Lado",flags:"Critérios clínicos",decisao:"Hora da decisão cirúrgica",exames:"Exames",plano:"Plano",obs:"Observações",ant:"Antecedentes",calcs:"Cálculos",calc:"Cálculo",hist:"Histórico de prioridade",estouros:"Motivo de atraso",discutido:"Caso discutido com",elet:"Data da cirurgia eletiva",tipo:"Tipo de internação",suspensoes:"Suspensão de cirurgia",procFeito:"Cirurgia realizada",cirurgias:"Cirurgias",ret:"Retirada de dispositivos",ambAlta:"Ambulatório de alta",peso:"Peso",leito:"Leito",nome:"Nome",pront:"Prontuário",dih:"Data da internação",inicioDor:"Início da dor",causa:"Causa da obstrução",causaOutro:"Causa da obstrução (outra)",evoTipo:"Tipo de evolução",admFeita:"Admissão registrada",logEvo:"Registro de evoluções",revisado:"Revisão do staff",cd:"Clavien-Dindo",
+const DLBL={compl:"Outros exames complementares","clinica.resp":"Respiratório","clinica.evac":"Evacuações","clinica.evacDias":"Dias sem evacuar","clinica.giord":"Giordano","clinica.exfis":"Exame físico",setor:"Local",parecer:"Parecer (especialidade responsável)",orientAlta:"Orientações na alta",orientOutra:"Outra orientação na alta","clinica.atbSim":"Antimicrobiano em uso","ant.sim":"Antecedentes (sim/não)",nivel:"Prioridade",residente:"Residente responsável",status:"Situação",proc:"Cirurgia indicada",procOutro:"Cirurgia indicada (outro)",procVia:"Via da cirurgia",cond:"Diagnóstico",lado:"Lado",flags:"Critérios clínicos",decisao:"Hora da decisão cirúrgica",exames:"Exames",plano:"Plano",obs:"Observações",ant:"Antecedentes",calcs:"Cálculos",calc:"Cálculo",hist:"Histórico de prioridade",estouros:"Motivo de atraso",discutido:"Caso discutido com",elet:"Data da cirurgia eletiva",tipo:"Tipo de internação",suspensoes:"Suspensão de cirurgia",procFeito:"Cirurgia realizada",cirurgias:"Cirurgias",ret:"Retirada de dispositivos",ambAlta:"Ambulatório de alta",peso:"Peso",leito:"Leito",nome:"Nome",pront:"Prontuário",dih:"Data da internação",inicioDor:"Início da dor",causa:"Causa da obstrução",causaOutro:"Causa da obstrução (outra)",evoTipo:"Tipo de evolução",admFeita:"Admissão registrada",logEvo:"Registro de evoluções",revisado:"Revisão do staff",cd:"Clavien-Dindo",
   "clinica.estado":"Estado geral","clinica.dor":"Dor","clinica.febre":"Febre","clinica.hemo":"Hemodinâmica","clinica.diurese":"Diurese","clinica.urina":"Aspecto da urina","clinica.disp":"Dispositivos","clinica.debUr":"Débito urinário","clinica.drenos":"Drenos","clinica.dieta":"Dieta","clinica.atb":"Antibióticos","clinica.atbs":"Antibióticos",
   "ant.comorb":"Comorbidades","ant.alerg":"Alergias","ant.meds":"Medicações em uso","ant.cir":"Cirurgias prévias","ant.hda":"História da doença atual","ant.crBasal":"Creatinina basal","ant.crBasalData":"Data da creatinina basal"};
 function dval(x){ if(x==null||x==="") return "vazio"; if(typeof x==="boolean") return x?"sim":"não"; if(typeof x==="number") return String(x);
@@ -1081,6 +1085,15 @@ function tExames(p){
     <div class="inline" style="margin-top:10px"><button class="btn" type="submit">Lançar exames</button><span class="note">Use a hora da coleta, não a da digitação.</span></div>
   </form>
   <form class="block" id="fex"><h3>Culturas</h3>${cultForm()}</form>
+  <form class="block" id="fco"><h3>Outros exames complementares</h3>
+    <div class="note">Exames que não estão na lista acima: laboratoriais (ex.: PSA), tomografia, ultrassom, cintilografia, radiografia e outros.</div>
+    <div class="row2"><div class="field"><label for="co_tipo">Tipo</label><select id="co_tipo">${COMPL_T.map(t=>`<option>${t}</option>`).join("")}</select></div>
+    <div class="field"><label for="co_data">Data</label><input id="co_data" type="date" value="${toLocal(new Date().toISOString()).slice(0,10)}"></div></div>
+    <div class="field"><label for="co_nome">Nome do exame</label><input id="co_nome" maxlength="60" autocomplete="off" placeholder="Ex.: PSA total, TC de abdome sem contraste"></div>
+    <div class="field"><label for="co_res">Resultado ou laudo resumido</label><textarea id="co_res" rows="2" maxlength="300" placeholder="Ex.: 8,2 ng/mL; hidronefrose moderada à direita"></textarea></div>
+    <button class="btn" type="submit">Adicionar exame</button>
+    ${(p.compl||[]).length?`<ul class="log" style="margin-top:10px">${p.compl.slice().sort((a,b)=>String(b.data).localeCompare(String(a.data))).map(x=>`<li><span class="mono">${dataBR_(x.data)}</span> · <b>${esc(complNome(x))}</b>${x.tipo!=="Laboratorial"&&x.tipo!=="Outro"&&x.nome?` <span class="muted small">(${esc(x.tipo)})</span>`:""}<div class="small">${esc(x.res||"resultado não informado")}</div><button type="button" class="del" data-act="codel" data-id="${x.id}">apagar</button></li>`).join("")}</ul>`:""}
+  </form>
   <div class="block"><h3>Resultados</h3>${rows?`<div style="overflow-x:auto"><table class="extable"><thead><tr><th>Exame</th><th>Último</th><th>Coleta</th></tr></thead><tbody>${rows}</tbody></table></div>`:`<div class="note">Nenhum exame lançado.</div>`}</div>`;
 }
 
@@ -1371,6 +1384,7 @@ document.addEventListener("click",ev=>{
     case "orsn": p.orientAlta=v==="sim"?true:null; touch(p); save(); break;
     case "orout": p.orientOutra=p.orientOutra!=null?null:""; touch(p); save(); break;
     case "xbn": { const B=S.exB; if(!B) break; B.n[v]=!B.n[v]; if(B.n[v]) delete B.v[v]; break; }
+    case "codel": p.compl=(p.compl||[]).filter(x=>x.id!==b.dataset.id); touch(p); save(); break;
     case "antout": S.antOut=S.antOut===b.dataset.k?null:b.dataset.k; break;
     case "antadd": { const n=(document.getElementById("f_antout").value||"").trim(); if(!n){toast("Digite o item");return;} const arr=ant(p)[b.dataset.k]; const j=arr.findIndex(x=>/^Nega /.test(x)); if(j>=0) arr.splice(j,1); if(!arr.includes(n)) arr.push(n); S.antOut=null; touch(p); save(); break; }
     case "exview": S.exView=v; break;
@@ -1448,6 +1462,11 @@ document.addEventListener("submit",ev=>{
       nivel:COND[cond].base,tipo,elet:tipo==="eletivo"?{data:"",turno:null}:undefined,clinica:{},plano:[],obs:"",exames:[],estouros:[],hist:[{em:new Date().toISOString(),por:roleName(S.role),de:null,para:COND[cond].base,motivo:"Nível padrão da condição"}],revisado:null};
     touch(np); S.patients.push(np); S.sel=np.id; S.view="detail"; S.tab="adm"; newBase(); save(); render(); toast("Paciente internado"); return;
   }
+  if(f.id==="fco"&&p){ const tipo=document.getElementById("co_tipo").value, nome=document.getElementById("co_nome").value.trim(), res=document.getElementById("co_res").value.trim(), data=document.getElementById("co_data").value;
+    if((tipo==="Laboratorial"||tipo==="Outro")&&!nome){toast("Informe o nome do exame");return;}
+    if(!res){toast("Informe o resultado ou o laudo");return;}
+    if(!data){toast("Informe a data");return;}
+    (p.compl=p.compl||[]).push({id:uid(),tipo,nome,res,data}); touch(p); save(); render(); toast("Exame adicionado"); return; }
   if(f.id==="fexb"&&p){ const B=S.exB||{v:{},n:{}}; const dt=document.getElementById("xb_dt").value; if(!dt){toast("Informe a hora da coleta");return;}
     if(new Date(fromLocal(dt))>new Date(Date.now()+5*60e3)){toast("A coleta está no futuro");return;}
     const co=fromLocal(dt), add=[], bad=[];
