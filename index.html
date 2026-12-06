@@ -596,7 +596,7 @@ function evolucao(p,tipo){
     if(cs.length){ L.push("Culturas:"); cs.forEach(e=>{let t=`- ${EX[e.tipo].n} (coleta ${fmtD(e.coleta)}): ${cultTxt(e)}`; if(e.valor==="Pendente"&&hrs(e.coleta)>72) t+=` [pendente há ${fmtDur(hrs(e.coleta))}]`; L.push(t);}); }
     else L.push("Culturas: nenhuma registrada."); }
   { const ab=atbs(p), fimTx=x=>x.fim?(sod(x.fim)<=sod(Date.now())?"término ":"previsão de término ")+fmtD(x.fim):"término não definido";
-    L.push(ab.length?`Antimicrobiano${ab.length>1?"s":""}: ${ab.map(x=>`${x.nome} (${x.inicio?`início ${fmtD(x.inicio)}, D${dCal(x.inicio)+1}`:"início não informado"}; ${fimTx(x)})`).join(" + ")}.`:"Sem antimicrobiano em uso."); }
+    L.push(ab.length?`Antimicrobiano${ab.length>1?"s":""}: ${ab.map(x=>{ if(!x.inicio) return `${x.nome} (início não informado${x.fim?"; "+fimTx(x):""})`; const tot=x.fim?Math.round((sod(x.fim)-sod(x.inicio))/864e5)+1:null; return `${x.nome} (D${dCal(x.inicio)+1}${tot?"/D"+tot:""} - D1 em ${fmtD(x.inicio)})`; }).join(" + ")}.`:"Sem antimicrobiano em uso."); }
   const falt=pf.ex.filter(k=>!last(p,k)).map(k=>EX[k].n);
   L.push("");
   const PT={"Aguardar sala":eletAg(p)?"Aguarda cirurgia eletiva programada":"Aguarda sala em centro cirúrgico pela urgência","Controle de exames":"Solicito exames de controle","Solicitar US":"Solicito US","Solicitar TC":"Solicito TC","Transfusão":"Transfusão de hemácias","Avaliar alta":"Avaliar alta hospitalar"};
