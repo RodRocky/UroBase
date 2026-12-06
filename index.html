@@ -585,8 +585,8 @@ function evolucao(p,tipo){
     else { const md=Math.max(...lt.map(e=>sod(e.coleta))), grp=lt.filter(e=>sod(e.coleta)===md);
       const nw=grp.reduce((a,e)=>new Date(e.coleta)>new Date(a.coleta)?e:a), old=hrs(nw.coleta)>(pf.val||72); if(old) antigos=1;
       const vals=grp.filter(e=>!e.normal), nrm=grp.some(e=>e.normal);
-      let t=`Exames de ${fmtD(nw.coleta)}${old?` [ANTIGOS: coletados há ${fmtDur(hrs(nw.coleta))}]`:""}: `;
-      if(vals.length) t+=vals.map(e=>`${EX[e.tipo].n} ${fmtNum(e.valor,e.tipo)}${EX[e.tipo].u?" "+EX[e.tipo].u:""}${e.tipo==="cr"&&crBasal(p)?` (basal ${fmtNum(crBasal(p),"cr")})`:""}${isAlt(p,e)?" (alterado)":""}`).join("; ")+".";
+      let t=`Exames de ${fmtD(nw.coleta)}: `;
+      if(vals.length) t+=vals.map(e=>`${EX[e.tipo].n} ${fmtNum(e.valor,e.tipo)}${EX[e.tipo].u?" "+EX[e.tipo].u:""}${e.tipo==="cr"&&crBasal(p)?` (basal ${fmtNum(crBasal(p),"cr")})`:""}`).join("; ")+".";
       if(nrm) t+=vals.length?" Demais exames normais.":"exames normais.";
       L.push(t); } }
   { const co=(p.compl||[]).slice().sort((a,b)=>String(a.data).localeCompare(String(b.data)));
@@ -1234,7 +1234,7 @@ function tEvo(p){
   const ev=evolucao(p,tipo);
   return `  <div class="block"><div class="seg" role="group" aria-label="Tipo de evolução"><button data-act="evotipo" data-v="adm" aria-pressed="${tipo==="adm"}">Admissão</button><button data-act="evotipo" data-v="dia" aria-pressed="${tipo==="dia"}">Diária</button></div>
     <div class="note">${tipo==="adm"?"Admissão: inclui resumo, comorbidades, alergias, medicações e cirurgias prévias.":"Diária: não repete os antecedentes; mantém só a linha de alergias."}</div>
-    ${ev.antigos?`<div class="alert warn">Os exames mais recentes passaram da validade e saem marcados [ANTIGOS]. Atualize antes de colar.</div>`:""}
+    ${ev.antigos?`<div class="alert warn">Os exames mais recentes passaram da validade. O texto não marca isso; atualize os exames antes de colar.</div>`:""}
     ${ev.falt?`<div class="alert warn">${ev.falt} exame${ev.falt>1?"s":""} exigido${ev.falt>1?"s":""} sem resultado.</div>`:""}
     <div class="note">Sugestão gerada a partir das opções marcadas. Revise e ajuste antes de colar no MV; você pode editar aqui.</div>
     ${S.evoDraft&&S.evoDraft.id===p.id&&S.evoDraft.tipo===tipo?`<div class="alert info">Você editou o texto à mão. Mudanças nas opções acima não entram no texto até tocar em "Gerar nova evolução" (que descarta a edição).</div>`:""}
