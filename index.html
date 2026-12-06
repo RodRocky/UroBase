@@ -142,6 +142,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .btn.danger{background:var(--crit-soft);color:var(--crit);border:1px solid var(--crit)}
 .footer-act.dirty{background:var(--warn-soft)}.footer-act.dirty .st{color:var(--warn);font-weight:600}
 .exrow{display:grid;grid-template-columns:1fr 92px auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.exrow input{width:100%}.exrow label{font-size:14px}
+.row3c{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;align-items:end}.row3c label{font-size:12px;line-height:1.2}.row3c input{width:100%;min-width:0}
 .footer-act .st{font-size:12.5px;color:var(--muted);min-width:0}
 .log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:13.5px}
 .log li{border-left:2px solid var(--line);padding-left:10px}
@@ -288,6 +289,8 @@ const ESTADO=["BEG","REG","MEG"], DOR=["Sem dor","Dor controlada","Dor não cont
   URINA=["Urina clara","Urina turva","Hematúria leve","Hematúria com coágulos","Purulenta"],
   DISP=["SVD","SVD 3 vias","Irrigação contínua","Duplo J","Nefrostomia","Cistostomia","Dreno","AVP","CVC"],
   DIETA=["Dieta liberada","Dieta zero","Dieta branda"],
+  RESP=["Eupneico em ar ambiente","O2 por cateter nasal","Máscara / VNI","Ventilação mecânica"],
+  EVAC=["Evacuações presentes","Sem evacuações"], GIORD=["Giordano negativo","Giordano positivo à direita","Giordano positivo à esquerda","Giordano positivo bilateral"],
   ATB=["Ceftriaxona","Cefepime","Piperacilina-tazobactam","Ertapenem","Meropenem","Amicacina","Gentamicina","Ciprofloxacino","Ampicilina","Vancomicina","Oxacilina","Clindamicina","Sulfametoxazol-trimetoprima","Polimixina B","Fluconazol","Micafungina","Anfotericina B"],
   PLANO=["Aguardar sala","Manter ATB","Ajustar ATB pela cultura","Controle de exames","Solicitar US","Solicitar TC","Irrigação contínua","Transfusão","Retirar SVD","Avaliar alta","Agendar pela fila eletiva","Discutir com staff","Explicado ao paciente sobre o planejamento terapêutico bem como riscos e benefícios e esclarecido dúvidas. Paciente compreende as informações."],
   MOTIVO_NIVEL=["Gatilho clínico","Exame alterado","Reavaliação do staff","Melhora clínica","Decisão cirúrgica"],
@@ -374,7 +377,8 @@ const mmTxt=v=>fmtNum(v,"cr").replace(/,0$/,"");
 function calcDesc(k){
   const loc=!k.loc?"":k.loc==="Coraliforme"?"coraliforme":k.loc==="Renal"?"renal":"em "+k.loc.toLowerCase();
   const lado=k.lado?(k.lado==="D"?" à direita":" à esquerda"):"";
-  return `${loc}${lado}${k.mm?` de ${mmTxt(k.mm)} mm`:""}`.trim();
+  const vol=k.vol?`, volume ${mmTxt(k.vol)} mm³`:"";
+  return `${loc}${lado}${k.mm?` de ${mmTxt(k.mm)}${k.dims?" x "+k.dims:""} mm`:""}${vol}`.replace(/^, /,"").trim();
 }
 function causaTxt(p,curto){
   const c=COND[p.cond]||{};
@@ -500,6 +504,7 @@ function alertas(p){
   if(p.cond==="torcao"&&!p.inicioDor) a.push({n:"warn",t:"Torção: hora do início da dor não registrada."});
   {const cl=p.clinica||{}; if(cl.debUr!=null){ if(p.peso){ if(mlKgH(cl.debUr,p.peso)<0.5) a.push({n:"warn",t:`Débito urinário ${cl.debUr} mL/24 h = ${fmtMlKgH(cl.debUr,p.peso)} mL/kg/h (abaixo de 0,5 mL/kg/h: oligúria).`}); } else if(cl.debUr<400) a.push({n:"warn",t:`Débito urinário ${cl.debUr} mL/24 h (abaixo de 400 mL: oligúria).`}); }
    (cl.drenos||[]).forEach(d=>{ if(d.asp==="Hemático"||d.asp==="Purulento"||d.asp==="Aspecto urinoso") a.push({n:"warn",t:`Dreno ${d.local||""} com débito ${d.asp.toLowerCase()}${d.deb!=null?" ("+d.deb+" mL/24 h)":""}.`.replace("  "," ")}); });}
+  if(temCalc(p)&&calcs(p).some(k=>k.alvo&&!k.mm)) a.push({n:"warn",t:"Cálculo sem maior diâmetro informado."});
   {const temDJ=((p.clinica&&p.clinica.disp)||[]).includes("Duplo J")||(p.cirurgias||[]).some(c=>/duplo j/i.test(procNome(c.nome,c.outro)));
     if(temDJ&&!(p.ret&&p.ret.dj&&p.ret.dj.data)) a.push({n:"warn",t:"Paciente com duplo J sem data de retirada programada."});}
   if(eletAg(p)){const e=p.elet||{}; if(!e.data||!e.turno) a.push({n:"warn",t:"Eletivo sem data ou turno da cirurgia."}); else if(new Date(e.data+"T23:59")<new Date()) a.push({n:"crit",t:`Cirurgia eletiva de ${eletTxt(p)} não registrada como feita. Registre a suspensão ou marque Operado.`});}
@@ -535,26 +540,42 @@ function evolucao(p,tipo){
   const adm=tipo==="adm";
   const c=COND[p.cond]||COND.outro, pf=perfil(p), s=sugerir(p), pz=prazo(p), L=[];
   const cl=p.clinica||{};
-  L.push(`${adm?"EVOLUÇÃO DE ADMISSÃO":"EVOLUÇÃO"} UROLOGIA – ${fmtDT(new Date().toISOString())}`);
-  L.push(`${p.nome}, ${locEvo(p)}, pront. ${p.pront}. Internado em ${fmtD(p.dih)} (D${dCal(p.dih)+1} de internação).`);
-  if(p.parecer) L.push(`Parecer da Urologia. Paciente aos cuidados de: ${p.parecer}.`);
-  {const ct=causaTxt(p); L.push(`Diagnóstico: ${c.nome}${p.lado&&p.lado!=="—"?" ("+({D:"direito",E:"esquerdo",Bil:"bilateral"}[p.lado]||p.lado)+")":""}${ct?(c.calc?": ":" ")+ct:""}.`);}
-  {const tt=torcaoT(p); if(tt) L.push(`Início da dor: ${fmtDT(p.inicioDor)}. Tempo ${tt.op?"até a cirurgia":"de evolução"}: ${fmtDur(tt.h)} (${tt.faixa}).`);}
-  const A_=ant(p);
-  if(adm){ if(A_.hda) L.push(`HDA: ${A_.hda}`); L.push(""); L.push("Antecedentes:"); ANTCAT.forEach(([k,l])=>L.push("- "+antTxt(p,k,l))); L.push(""); }
-  else L.push(antTxt(p,"alerg","Alergias"));
-  if(p.status==="operado"&&p.procFeito){const eq=[p.procFeito.res,p.procFeito.staff].filter(Boolean); L.push(`Procedimento: ${procNome(p.procFeito.nome,p.procFeito.outro,p.procFeito.via)} em ${fmtD(p.procFeito.data)} (PO${dCal(p.procFeito.data)})${eq.length?", realizado por "+eq.join(" e "):""}`.replace(/\.*$/,"."));}
-  if(p.status==="aguardando"&&p.proc) L.push(`Indicado: ${procNome(p.proc,p.procOutro,p.procVia)}${p.decisao?"; decisão cirúrgica em "+fmtDT(p.decisao):""}.`);
-  if(p.status==="conservador") L.push("Conduta conservadora.");
+  {const d=new Date(); L.push(`${adm?"EVOLUÇÃO DE ADMISSÃO":"EVOLUÇÃO"} UROLOGIA - ${pad(d.getDate())}/${pad(d.getMonth()+1)}/${String(d.getFullYear()).slice(2)}`);}
   L.push("");
-  const S=[cl.dor,cl.febre].filter(Boolean); L.push("S: "+(S.length?S.join(". ")+".":"Sem queixas registradas."));
-  const O=[cl.estado,cl.hemo,cl.diurese,cl.urina].filter(Boolean);
-  const f4=Object.keys(FLAGS4).filter(f=>has(p,f)).map(f=>FLAGS4[f]);
-  L.push("O: "+(O.length?O.join(". ")+".":"")+(f4.length?" Sinais de alerta: "+f4.join(", ")+".":""));
-  if(cl.debUr!=null) L.push(`Débito urinário: ${cl.debUr} mL/24 h${p.peso?` (${fmtMlKgH(cl.debUr,p.peso)} mL/kg/h; peso ${String(p.peso).replace(".",",")} kg)`:""}.`);
-  {const dt=drenosTxt(cl); if(dt.length) L.push(cap(dt.join("; "))+".");}
-  if(cl.disp&&cl.disp.length) L.push("Dispositivos: "+cl.disp.join(", ")+".");
-  if(cl.dieta) L.push(cl.dieta+".");
+  L.push(`Internado em ${fmtD(p.dih)} (D${dCal(p.dih)+1} de internação)`);
+  if(p.parecer) L.push(`Parecer da Urologia. Paciente aos cuidados de: ${p.parecer}`);
+  {const ct=causaTxt(p); L.push(`Diagnóstico: ${c.nome}${p.lado&&p.lado!=="—"?" ("+({D:"direito",E:"esquerdo",Bil:"bilateral"}[p.lado]||p.lado)+")":""}${ct?(c.calc?": ":" ")+ct:""}`);}
+  {const fl=p.flags.filter(f=>FLAGS[f]).map(f=>FLAGS[f]); if(fl.length) L.push("Critérios: "+fl.join("; "));}
+  {const tt=torcaoT(p); if(tt) L.push(`Início da dor: ${fmtDT(p.inicioDor)}. Tempo ${tt.op?"até a cirurgia":"de evolução"}: ${fmtDur(tt.h)} (${tt.faixa})`);}
+  if(p.status==="operado"&&p.procFeito){const eq=[p.procFeito.res,p.procFeito.staff].filter(Boolean); L.push(`Procedimento: ${procNome(p.procFeito.nome,p.procFeito.outro,p.procFeito.via)} em ${fmtD(p.procFeito.data)} (PO${dCal(p.procFeito.data)})${eq.length?", realizado por "+eq.join(" e "):""}`);}
+  if(p.status==="aguardando"&&p.proc) L.push(`Indicado: ${procNome(p.proc,p.procOutro,p.procVia)}${p.decisao&&!eletivo(p)?" (decisão cirúrgica em "+fmtD(p.decisao)+")":""}`);
+  if(eletAg(p)) L.push(`Cirurgia eletiva programada para ${eletTxt(p)}`);
+  else if(p.status==="conservador") L.push("Conduta conservadora");
+  else if(!fora(p)) L.push(`Prioridade cirúrgica ${p.nivel}`);
+  const A_=ant(p);
+  if(adm){ L.push(""); if(A_.hda) L.push(`HDA: ${A_.hda}`); L.push("Antecedentes:"); ANTCAT.forEach(([k,l])=>L.push("- "+antTxt(p,k,l))); }
+  else L.push(antTxt(p,"alerg","Alergias").replace(/\.$/,""));
+  L.push("");
+  { const disp=cl.disp||[], via=disp.some(x=>/^SVD/.test(x))?"via SVD":disp.includes("Cistostomia")?"via cistostomia":"espontânea";
+    const RS={"Eupneico em ar ambiente":"eupneico em ar ambiente","O2 por cateter nasal":"em uso de O2 por cateter nasal","Máscara / VNI":"em uso de máscara de O2 / VNI","Ventilação mecânica":"em ventilação mecânica"};
+    const fr=[];
+    if(cl.estado) fr.push("paciente em "+cl.estado); else fr.push("paciente");
+    if(cl.hemo) fr.push(cl.hemo==="Instável"?"instável hemodinamicamente":"estável hemodinamicamente");
+    if(cl.resp) fr.push(RS[cl.resp]||cl.resp.toLowerCase());
+    if(cl.febre) fr.push(cl.febre==="Afebril 24 h"?"afebril há 24 h":"com febre nas últimas 24 h");
+    if(cl.dor) fr.push(cl.dor==="Sem dor"?"sem dor":"com "+cl.dor.toLowerCase());
+    if(cl.diurese) fr.push(cl.diurese==="Diurese adequada"?"com diurese presente, "+via:cl.diurese==="Oligúria"?"oligúrico ("+via+")":"anúrico");
+    if(cl.urina) fr.push(cl.urina==="Purulenta"?"urina purulenta":cl.urina.charAt(0).toLowerCase()+cl.urina.slice(1));
+    if(cl.dieta) fr.push(cl.dieta==="Dieta zero"?"em dieta zero":cl.dieta==="Dieta branda"?"aceitando dieta branda":"aceitando dieta");
+    if(cl.evac) fr.push(cl.evac==="Sem evacuações"?"sem evacuações"+(cl.evacDias?` há ${cl.evacDias} dia${cl.evacDias>1?"s":""}`:""):"com evacuações presentes");
+    L.push("Evolução: "+(fr.length>1?fr.join(", ")+".":"sem dados clínicos registrados hoje."));
+    const f4=Object.keys(FLAGS4).filter(f=>has(p,f)).map(f=>FLAGS4[f]); if(f4.length) L.push("Sinais de alerta: "+f4.join(", ")+".");
+    if(cl.debUr!=null) L.push(`Débito urinário: ${cl.debUr} mL/24 h${p.peso?` (${fmtMlKgH(cl.debUr,p.peso)} mL/kg/h; peso ${String(p.peso).replace(".",",")} kg)`:""}.`);
+    const ef=[cl.exfis&&cl.exfis.replace(/\.+$/,""),cl.giord&&cl.giord.charAt(0).toUpperCase()+cl.giord.slice(1)].filter(Boolean);
+    if(ef.length){ L.push(""); L.push(`Exame físico com ${ef.map(x=>/^Giordano/.test(x)?x:x.charAt(0).toLowerCase()+x.slice(1)).join(", ")}, sem outras alterações dignas de nota.`); }
+    const dt=drenosTxt(cl);
+    if(disp.length||dt.length){ L.push(""); if(disp.length) L.push("Dispositivos: "+disp.join(", ")+"."); if(dt.length) L.push(cap(dt.join("; "))+"."); }
+  }
   L.push("");
   let antigos=0;
   { const lt=NUM_EX().map(k=>last(p,k)).filter(Boolean);
@@ -573,19 +594,14 @@ function evolucao(p,tipo){
     L.push(ab.length?`Antimicrobiano${ab.length>1?"s":""}: ${ab.map(x=>`${x.nome} (${x.inicio?`início ${fmtD(x.inicio)}, D${dCal(x.inicio)+1}`:"início não informado"}; ${fimTx(x)})`).join(" + ")}.`:"Sem antimicrobiano em uso."); }
   const falt=pf.ex.filter(k=>!last(p,k)).map(k=>EX[k].n);
   L.push("");
-  const fl=p.flags.filter(f=>FLAGS[f]).map(f=>FLAGS[f]);
-  let A=`A: ${c.nome}.`+(fl.length?" "+fl.join("; ")+".":"");
-  if(eletAg(p)) A+=` Internado para cirurgia eletiva: ${p.proc?procNome(p.proc,p.procOutro,p.procVia):"procedimento a definir"}, programada para ${eletTxt(p)}.`;
-  else if(fora(p)) A+=p.status==="operado"?" Pós-operatório, fora da fila cirúrgica.":" Fora da fila cirúrgica.";
-  else A+=` Prioridade cirúrgica ${p.nivel}.`;
-  L.push(A);
-  const P=(p.plano||[]).slice(); if(p.obs) P.push(p.obs);
+  const PT={"Aguardar sala":eletAg(p)?"Aguarda cirurgia eletiva programada":"Aguarda sala em centro cirúrgico pela urgência","Controle de exames":"Solicito exames de controle","Solicitar US":"Solicito US","Solicitar TC":"Solicito TC","Transfusão":"Transfusão de hemácias","Avaliar alta":"Avaliar alta hospitalar"};
+  const P=(p.plano||[]).map(x=>PT[x]||x); if(p.obs) P.push(p.obs);
   const r_=altaVis(p)?(p.ret||{}):{}, dataBR=d=>d?d.split("-").reverse().join("/"):"data a definir", lugar=l=>l==="PS"?"no PS":l==="Ambulatório"?"no ambulatório":"local a definir";
   if(r_.dj) P.push(`Retirada de duplo J${r_.dj.fio?" ("+r_.dj.fio.toLowerCase()+")":""} programada para ${dataBR(r_.dj.data)}, ${lugar(r_.dj.local)}`);
   if(r_.svd) P.push(`Retirada de sonda vesical de demora programada para ${dataBR(r_.svd.data)}, ${lugar(r_.svd.local)}`);
   if(p.ambAlta&&altaVis(p)) P.push(`Encaminhar na alta ao ambulatório de ${p.ambAlta}`);
   if(p.orientOutra&&altaVis(p)) P.push(p.orientOutra);
-  L.push("P: "+(P.length?P.map(x=>x.replace(/\.+$/,"")).join(". ")+".":"—"));
+  L.push("Conduta:"); if(P.length) P.forEach(x=>L.push(cap(x.replace(/\.+$/,""))+".")); else L.push("Sem conduta registrada.");
   {const d=discNomes(p); if(d.length) L.push(`Caso discutido com ${listaE(d)}`.replace(/\.?$/,"."));}
   return {texto:L.join("\n"),antigos,falt:falt.length};
 }
@@ -697,7 +713,7 @@ function pSave(){const d=dirtyId(); return d?S.patients.map(p=>p.id===d?JSON.par
 function commitDraft(){ newBase(); save(); }
 function discardDraft(){ if(!S.base) return; const id=S.base.id, src=(HOOK.src&&HOOK.src(id))||S.base.full, i=S.patients.findIndex(p=>p.id===id);
   if(i>=0){ try{S.patients[i]=JSON.parse(src);}catch(e){S.patients[i]=JSON.parse(S.base.full);} } S.evoDraft=null; newBase(); save(); }
-const DLBL={setor:"Local",parecer:"Parecer (especialidade responsável)",orientAlta:"Orientações na alta",orientOutra:"Outra orientação na alta","clinica.atbSim":"Antimicrobiano em uso","ant.sim":"Antecedentes (sim/não)",nivel:"Prioridade",residente:"Residente responsável",status:"Situação",proc:"Cirurgia indicada",procOutro:"Cirurgia indicada (outro)",procVia:"Via da cirurgia",cond:"Diagnóstico",lado:"Lado",flags:"Critérios clínicos",decisao:"Hora da decisão cirúrgica",exames:"Exames",plano:"Plano",obs:"Observações",ant:"Antecedentes",calcs:"Cálculos",calc:"Cálculo",hist:"Histórico de prioridade",estouros:"Motivo de atraso",discutido:"Caso discutido com",elet:"Data da cirurgia eletiva",tipo:"Tipo de internação",suspensoes:"Suspensão de cirurgia",procFeito:"Cirurgia realizada",cirurgias:"Cirurgias",ret:"Retirada de dispositivos",ambAlta:"Ambulatório de alta",peso:"Peso",leito:"Leito",nome:"Nome",pront:"Prontuário",dih:"Data da internação",inicioDor:"Início da dor",causa:"Causa da obstrução",causaOutro:"Causa da obstrução (outra)",evoTipo:"Tipo de evolução",admFeita:"Admissão registrada",logEvo:"Registro de evoluções",revisado:"Revisão do staff",cd:"Clavien-Dindo",
+const DLBL={"clinica.resp":"Respiratório","clinica.evac":"Evacuações","clinica.evacDias":"Dias sem evacuar","clinica.giord":"Giordano","clinica.exfis":"Exame físico",setor:"Local",parecer:"Parecer (especialidade responsável)",orientAlta:"Orientações na alta",orientOutra:"Outra orientação na alta","clinica.atbSim":"Antimicrobiano em uso","ant.sim":"Antecedentes (sim/não)",nivel:"Prioridade",residente:"Residente responsável",status:"Situação",proc:"Cirurgia indicada",procOutro:"Cirurgia indicada (outro)",procVia:"Via da cirurgia",cond:"Diagnóstico",lado:"Lado",flags:"Critérios clínicos",decisao:"Hora da decisão cirúrgica",exames:"Exames",plano:"Plano",obs:"Observações",ant:"Antecedentes",calcs:"Cálculos",calc:"Cálculo",hist:"Histórico de prioridade",estouros:"Motivo de atraso",discutido:"Caso discutido com",elet:"Data da cirurgia eletiva",tipo:"Tipo de internação",suspensoes:"Suspensão de cirurgia",procFeito:"Cirurgia realizada",cirurgias:"Cirurgias",ret:"Retirada de dispositivos",ambAlta:"Ambulatório de alta",peso:"Peso",leito:"Leito",nome:"Nome",pront:"Prontuário",dih:"Data da internação",inicioDor:"Início da dor",causa:"Causa da obstrução",causaOutro:"Causa da obstrução (outra)",evoTipo:"Tipo de evolução",admFeita:"Admissão registrada",logEvo:"Registro de evoluções",revisado:"Revisão do staff",cd:"Clavien-Dindo",
   "clinica.estado":"Estado geral","clinica.dor":"Dor","clinica.febre":"Febre","clinica.hemo":"Hemodinâmica","clinica.diurese":"Diurese","clinica.urina":"Aspecto da urina","clinica.disp":"Dispositivos","clinica.debUr":"Débito urinário","clinica.drenos":"Drenos","clinica.dieta":"Dieta","clinica.atb":"Antibióticos","clinica.atbs":"Antibióticos",
   "ant.comorb":"Comorbidades","ant.alerg":"Alergias","ant.meds":"Medicações em uso","ant.cir":"Cirurgias prévias","ant.hda":"História da doença atual","ant.crBasal":"Creatinina basal","ant.crBasalData":"Data da creatinina basal"};
 function dval(x){ if(x==null||x==="") return "vazio"; if(typeof x==="boolean") return x?"sim":"não"; if(typeof x==="number") return String(x);
@@ -958,9 +974,13 @@ function tQuadro(p){
       return `<div class="field"><span class="flabel">Cálculos</span>${L_.map((k,i)=>`<div class="calcbox">
         <div class="inline" style="justify-content:space-between"><b class="small">Cálculo ${i+1}</b>${L_.length>1?`<button type="button" class="del" data-act="cdel" data-i="${i}">remover</button>`:""}</div>
         <div class="chips">${[["alvo",true,"Causa do quadro"],["alvo",false,"Associado (só registrar)"]].map(([kk,v,t])=>`<button type="button" class="chip" data-act="cset" data-i="${i}" data-k="alvo" data-v="${v}" aria-pressed="${!!k.alvo===v}">${t}</button>`).join("")}</div>
-        <div class="chips">${["D","E"].map(o=>`<button type="button" class="chip" data-act="cset" data-i="${i}" data-k="lado" data-v="${o}" aria-pressed="${k.lado===o}">${o==="D"?"Direito":"Esquerdo"}</button>`).join("")}</div>
-        <div class="chips">${CALC_LOC.map(o=>`<button type="button" class="chip" data-act="cset" data-i="${i}" data-k="loc" data-v="${o}" aria-pressed="${k.loc===o}">${o}</button>`).join("")}</div>
-        <div class="row2"><div class="field"><label for="f_mm${i}">Tamanho, mm (opcional)</label><input id="f_mm${i}" data-cmm="${i}" inputmode="decimal" autocomplete="off" placeholder="Ex.: 8" value="${k.mm?mmTxt(k.mm):""}"></div></div></div>`).join("")}
+        <span class="note" style="margin-top:6px">Lateralidade</span><div class="chips">${["D","E"].map(o=>`<button type="button" class="chip" data-act="cset" data-i="${i}" data-k="lado" data-v="${o}" aria-pressed="${k.lado===o}">${o==="D"?"Direito":"Esquerdo"}</button>`).join("")}</div>
+        <span class="note" style="margin-top:6px">Localização</span><div class="chips">${CALC_LOC.map(o=>`<button type="button" class="chip" data-act="cset" data-i="${i}" data-k="loc" data-v="${o}" aria-pressed="${k.loc===o}">${o}</button>`).join("")}</div>
+        <span class="note" style="margin-top:6px">Tamanho</span><div class="row3c">
+          <div class="field"><label for="f_mm${i}">Maior diâmetro (mm)</label><input id="f_mm${i}" data-cmm="${i}" inputmode="decimal" autocomplete="off" placeholder="Ex.: 8" value="${k.mm?mmTxt(k.mm):""}" ${k.mm?"":'style="border-color:var(--warn)"'}></div>
+          <div class="field"><label for="f_cd${i}">Demais dimensões (opcional)</label><input id="f_cd${i}" data-cdim="${i}" inputmode="text" autocomplete="off" placeholder="Ex.: 6 x 5" maxlength="20" value="${esc(k.dims||"")}"></div>
+          <div class="field"><label for="f_cv${i}">Volume, mm³ (opcional)</label><input id="f_cv${i}" data-cvol="${i}" inputmode="decimal" autocomplete="off" placeholder="Ex.: 150" value="${k.vol?mmTxt(k.vol):""}"></div></div>
+        ${k.mm?"":`<span class="note" style="color:var(--warn)">Informe o maior diâmetro.</span>`}</div></div></div>`).join("")}
         <button type="button" class="btn sm ghost" data-act="cadd">+ Adicionar cálculo</button>
         <div class="note">Marque como "causa do quadro" o que motiva a urgência. Os associados (ex.: renal não obstrutivo) entram na evolução só como registro.</div></div>`;})():""}
     ${p.cond==="torcao"?(()=>{const tt=torcaoT(p);return `<div class="field"><label for="f_dor">Início da dor (data e hora)</label><div class="inline" style="flex-wrap:nowrap"><input id="f_dor" type="datetime-local" data-f="inicioDor" value="${p.inicioDor?toLocal(p.inicioDor):""}"></div>
@@ -971,6 +991,7 @@ function tQuadro(p){
   <div class="block"><h3>Clínica de hoje</h3>
     <div class="field"><span class="flabel">Estado geral</span>${chips("clinica.estado",ESTADO,cl.estado)}</div>
     <div class="field"><span class="flabel">Dor</span>${chips("clinica.dor",DOR,cl.dor)}</div>
+    <div class="field"><span class="flabel">Respiratório</span>${chips("clinica.resp",RESP,cl.resp)}</div>
     <div class="field"><span class="flabel">Febre</span>${chips("clinica.febre",FEBRE,cl.febre)}</div>
     <div class="field"><span class="flabel">Hemodinâmica</span>${chips("clinica.hemo",HEMO,cl.hemo)}</div>
     <div class="field"><span class="flabel">Diurese</span>${chips("clinica.diurese",DIUR,cl.diurese)}
@@ -985,6 +1006,11 @@ function tQuadro(p){
         <div class="chips">${ASP_DRENO.map(o=>`<button type="button" class="chip" data-act="drasp" data-k="${i}" data-v="${o}" aria-pressed="${d.asp===o}">${o}</button>`).join("")}</div></div>`).join("")}
       <button class="btn sm ghost" data-act="dradd">+ Dreno</button></div>
     <div class="field"><span class="flabel">Dieta</span>${chips("clinica.dieta",DIETA,cl.dieta)}</div>
+    <div class="field"><span class="flabel">Evacuações</span>${chips("clinica.evac",EVAC,cl.evac)}
+      ${cl.evac==="Sem evacuações"?`<div class="inline" style="flex-wrap:nowrap;margin-top:6px"><label for="f_evd" class="small" style="flex:1">Há quantos dias (opcional)</label><input id="f_evd" type="number" inputmode="numeric" min="1" max="60" style="width:90px" data-f="clinica.evacDias" value="${cl.evacDias??""}"></div>`:""}</div>
+    <div class="field"><span class="flabel">Exame físico</span>${chips("clinica.giord",GIORD,cl.giord)}
+      <textarea id="f_exf" data-f="clinica.exfis" rows="2" maxlength="300" placeholder="Ex.: dor lombar à direita, abdome flácido e indolor">${esc(cl.exfis||"")}</textarea>
+      <span class="note">Na evolução entra como "Exame físico com …, sem outras alterações dignas de nota."</span></div>
     <div class="field"><span class="flabel">Antimicrobiano em uso?</span><div class="chips"><button type="button" class="chip" data-act="atbsn" data-v="nao" aria-pressed="${!(ab.length||cl.atbSim)}">Não</button><button type="button" class="chip" data-act="atbsn" data-v="sim" aria-pressed="${!!(ab.length||cl.atbSim)}">Sim</button></div>
       ${ab.length||cl.atbSim?`<span class="note">Marque os antimicrobianos (pode mais de um).</span><div class="chips">${[...ATB,...extras].map(n=>`<button type="button" class="chip" data-act="atbtog" data-v="${esc(n)}" aria-pressed="${abN.includes(n)}">${esc(n)}</button>`).join("")}<button type="button" class="chip" data-act="atbout" aria-pressed="${!!S.atbOut}">Outro</button></div>
       ${S.atbOut?`<div class="inline" style="flex-wrap:nowrap"><input id="f_atbo" placeholder="Nome do antimicrobiano" maxlength="50" autocomplete="off"><button type="button" class="btn sm" data-act="atbadd">Adicionar</button></div>`:""}
@@ -1369,6 +1395,8 @@ document.addEventListener("change",ev=>{
   if(t.id==="x_dt"&&S.cf&&EX[S.exTipo].txt){S.cf.coleta=t.value; return;}
   if(p&&t.dataset.atbi!=null){ const ab=atbs(p), x=ab[+t.dataset.atbi]; if(x&&t.value){x.inicio=fromLocal(t.value+"T00:00"); touch(p); save(); render();} return; }
   if(p&&t.dataset.atbf!=null){ const x=atbs(p)[+t.dataset.atbf]; if(x){x.fim=t.value?fromLocal(t.value+"T00:00"):null; touch(p); save(); render();} return; }
+  if(p&&t.dataset.cdim!=null){ const k=calcs(p)[+t.dataset.cdim]; if(k){ k.dims=t.value.trim().replace(/\s*[x×*]\s*/gi," x ").replace(/,/g,",")||null; touch(p); save(); render(); } return; }
+  if(p&&t.dataset.cvol!=null){ const k=calcs(p)[+t.dataset.cvol]; if(k){ const x=num(t.value); k.vol=x>0?x:null; touch(p); save(); render(); } return; }
   if(p&&t.dataset.cmm!=null){ const k=calcs(p)[+t.dataset.cmm]; if(k){const x=num(t.value); k.mm=x>0?x:null; touch(p); save(); render();} return; }
   if(p&&t.dataset.drn!=null){ const d=((p.clinica||(p.clinica={})).drenos||[])[+t.dataset.drn]; if(d){ if(t.dataset.k==="deb"){const x=num(t.value); d.deb=t.value===""?null:(x>=0?Math.round(x):null);} else d.local=t.value.trim(); touch(p); save(); render(); } return; }
   if(p&&t.id==="f_eld"){ (p.elet=p.elet||{}).data=t.value; touch(p); save(); render(); return; }
@@ -1385,6 +1413,8 @@ document.addEventListener("change",ev=>{
   else if(f==="obs"){ p.obs=t.value.trim(); }
   else if(f==="orientOutra"){ p.orientOutra=t.value.trim(); }
   else if(f==="peso"){ const x=num(t.value); p.peso=x>0&&x<400?Math.round(x*10)/10:null; }
+  else if(f==="clinica.exfis"){ (p.clinica||(p.clinica={})).exfis=t.value.trim(); }
+  else if(f==="clinica.evacDias"){ const x=num(t.value); (p.clinica||(p.clinica={})).evacDias=x>0?Math.round(x):null; }
   else if(f==="clinica.debUr"){ const x=num(t.value); (p.clinica||(p.clinica={})).debUr=t.value===""?null:(x>=0?Math.round(x):null); }
   else if(f==="procOutro"){ p.procOutro=t.value.trim(); }
   else if(f==="procFeito.outro"){ if(p.procFeito) p.procFeito.outro=t.value.trim(); }
