@@ -544,7 +544,7 @@ function evolucao(p,tipo){
   L.push("");
   L.push(`Internado em ${fmtD(p.dih)} (D${dCal(p.dih)+1} de internação)`);
   if(p.parecer) L.push(`Parecer da Urologia. Paciente aos cuidados de: ${p.parecer}`);
-  {const ct=causaTxt(p); L.push(`Diagnóstico: ${c.nome}${p.lado&&p.lado!=="—"?" ("+({D:"direito",E:"esquerdo",Bil:"bilateral"}[p.lado]||p.lado)+")":""}${ct?(c.calc?": ":" ")+ct:""}`);}
+  {const ct=causaTxt(p), ladoCalc=temCalc(p)&&calcs(p).some(k=>k.alvo&&k.lado); L.push(`Diagnóstico: ${c.nome}${p.lado&&p.lado!=="—"&&!ladoCalc?" ("+({D:"direito",E:"esquerdo",Bil:"bilateral"}[p.lado]||p.lado)+")":""}${ct?(c.calc?": ":" ")+ct:""}`);}
   {const fl=p.flags.filter(f=>FLAGS[f]).map(f=>FLAGS[f]); if(fl.length) L.push("Critérios: "+fl.join("; "));}
   {const tt=torcaoT(p); if(tt) L.push(`Início da dor: ${fmtDT(p.inicioDor)}. Tempo ${tt.op?"até a cirurgia":"de evolução"}: ${fmtDur(tt.h)} (${tt.faixa})`);}
   if(p.status==="operado"&&p.procFeito){const eq=[p.procFeito.res,p.procFeito.staff].filter(Boolean); L.push(`Procedimento: ${procNome(p.procFeito.nome,p.procFeito.outro,p.procFeito.via)} em ${fmtD(p.procFeito.data)} (PO${dCal(p.procFeito.data)})${eq.length?", realizado por "+eq.join(" e "):""}`);}
