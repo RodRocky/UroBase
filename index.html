@@ -593,7 +593,7 @@ function evolucao(p,tipo){
   { const co=(p.compl||[]).slice().sort((a,b)=>String(a.data).localeCompare(String(b.data)));
     if(co.length){ L.push("Outros exames:"); co.forEach(x=>L.push(`- ${complNome(x)} (${dataBR_(x.data).slice(0,5)}): ${(x.res||"resultado não informado").replace(/\.+$/,"")}.`)); } }
   { const cs=p.exames.filter(e=>EX[e.tipo]&&EX[e.tipo].txt).sort((a,b)=>new Date(a.coleta)-new Date(b.coleta));
-    if(cs.length){ L.push("Culturas:"); cs.forEach(e=>{let t=`- ${EX[e.tipo].n} (coleta ${fmtD(e.coleta)}): ${cultTxt(e)}`; if(e.valor==="Pendente"&&hrs(e.coleta)>72) t+=` [pendente há ${fmtDur(hrs(e.coleta))}]`; L.push(t);}); }
+    if(cs.length){ L.push("Culturas:"); cs.forEach(e=>{let t=`- ${EX[e.tipo].n} (${fmtD(e.coleta)}): ${cultTxt(e)}`; if(e.valor==="Pendente"&&hrs(e.coleta)>72) t+=` [pendente há ${fmtDur(hrs(e.coleta))}]`; L.push(t);}); }
     else L.push("Culturas: nenhuma registrada."); }
   { const ab=atbs(p), fimTx=x=>x.fim?(sod(x.fim)<=sod(Date.now())?"término ":"previsão de término ")+fmtD(x.fim):"término não definido";
     L.push(ab.length?`Antimicrobiano${ab.length>1?"s":""}: ${ab.map(x=>{ if(!x.inicio) return `${x.nome} (início não informado${x.fim?"; "+fimTx(x):""})`; const tot=x.fim?Math.round((sod(x.fim)-sod(x.inicio))/864e5)+1:null; return `${x.nome} (D${dCal(x.inicio)+1}${tot?"/D"+tot:""} - D1 em ${fmtD(x.inicio)})`; }).join(" + ")}.`:"Sem antimicrobiano em uso."); }
