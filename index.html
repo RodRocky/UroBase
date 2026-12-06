@@ -468,7 +468,7 @@ function prazo(p){
 const mlKgH=(deb,peso)=>deb/peso/24;
 const fmtMlKgH=(deb,peso)=>mlKgH(deb,peso).toFixed(2).replace(".",",");
 const ASP_DRENO=["Seroso","Serossanguinolento","Hemático","Purulento","Citrino"];
-const drenosTxt=cl=>(cl.drenos||[]).filter(d=>d.local||d.deb!=null||d.asp).map(d=>`dreno ${d.local||"(local não informado)"}: ${d.deb!=null?d.deb+" mL/24 h":"débito não informado"}${d.asp?", "+d.asp.toLowerCase():""}`);
+const drenosTxt=cl=>(cl.drenos||[]).filter(d=>d.local||d.deb!=null||d.asp||d.fist).map(d=>`dreno ${d.local||"(local não informado)"}: ${d.deb!=null?d.deb+" mL/24 h":"débito não informado"}${d.asp?", "+d.asp.toLowerCase():""}${d.fist?", com suspeita de fístula urinária":""}`);
 const instavel=p=>has(p,"choque")||has(p,"qsofa")||lastNum(p,"lact")>2||Object.keys(FLAGS4).some(f=>has(p,f));
 
 function alertas(p){
@@ -505,6 +505,7 @@ function alertas(p){
   if(A_.comorb.includes("DRC")&&!crBasal(p)) a.push({n:"warn",t:"DRC sem creatinina basal registrada (aba Admissão)."});
   if(p.cond==="torcao"&&!p.inicioDor) a.push({n:"warn",t:"Torção: hora do início da dor não registrada."});
   {const cl=p.clinica||{}; if(cl.debUr!=null){ if(p.peso){ if(mlKgH(cl.debUr,p.peso)<0.5) a.push({n:"warn",t:`Débito urinário ${cl.debUr} mL/24 h = ${fmtMlKgH(cl.debUr,p.peso)} mL/kg/h (abaixo de 0,5 mL/kg/h: oligúria).`}); } else if(cl.debUr<400) a.push({n:"warn",t:`Débito urinário ${cl.debUr} mL/24 h (abaixo de 400 mL: oligúria).`}); }
+   (cl.drenos||[]).forEach(d=>{ if(d.fist) a.push({n:"warn",t:`Dreno ${d.local||""}: suspeita de fístula urinária.`.replace("  "," ")}); });
    (cl.drenos||[]).forEach(d=>{ if(d.asp==="Hemático"||d.asp==="Purulento") a.push({n:"warn",t:`Dreno ${d.local||""} com débito ${d.asp.toLowerCase()}${d.deb!=null?" ("+d.deb+" mL/24 h)":""}.`.replace("  "," ")}); });}
   if(temCalc(p)&&calcs(p).some(k=>k.alvo&&!k.mm)) a.push({n:"warn",t:"Cálculo sem maior diâmetro informado."});
   {const temDJ=((p.clinica&&p.clinica.disp)||[]).includes("Duplo J")||(p.cirurgias||[]).some(c=>/duplo j/i.test(procNome(c.nome,c.outro)));
@@ -1007,7 +1008,8 @@ function tQuadro(p){
     <div class="field"><span class="flabel">Drenos (débito em mL/24 h)</span>
       ${(cl.drenos||[]).map((d,i)=>`<div class="calcbox" style="display:flex;flex-direction:column;gap:6px">
         <div class="inline" style="flex-wrap:nowrap"><input aria-label="Local do dreno" placeholder="Local (ex.: pélvico, loja renal)" maxlength="40" data-drn="${i}" data-k="local" value="${esc(d.local||"")}" style="flex:1;min-width:0"><input aria-label="Débito do dreno" type="number" inputmode="numeric" min="0" max="20000" placeholder="mL" data-drn="${i}" data-k="deb" value="${d.deb??""}" style="width:80px"><button class="del" data-act="drdel" data-v="${i}">remover</button></div>
-        <div class="chips">${ASP_DRENO.map(o=>`<button type="button" class="chip" data-act="drasp" data-k="${i}" data-v="${o}" aria-pressed="${d.asp===o}">${o}</button>`).join("")}</div></div>`).join("")}
+        <div class="chips">${ASP_DRENO.map(o=>`<button type="button" class="chip" data-act="drasp" data-k="${i}" data-v="${o}" aria-pressed="${d.asp===o}">${o}</button>`).join("")}</div>
+        <span class="note">Suspeita de fístula urinária?</span><div class="chips"><button type="button" class="chip" data-act="drfist" data-k="${i}" data-v="nao" aria-pressed="${!d.fist}">Não</button><button type="button" class="chip" data-act="drfist" data-k="${i}" data-v="sim" aria-pressed="${!!d.fist}">Sim</button></div></div>`).join("")}
       <button class="btn sm ghost" data-act="dradd">+ Dreno</button></div>
     <div class="field"><span class="flabel">Dieta</span>${chips("clinica.dieta",DIETA,cl.dieta)}</div>
     <div class="field"><span class="flabel">Evacuações</span>${chips("clinica.evac",EVAC,cl.evac)}
@@ -1296,6 +1298,7 @@ document.addEventListener("click",ev=>{
     case "lerqr": toast("Abriria a câmera para ler o QR do computador e pediria Face ID (simulado)"); return;
     case "dradd": { const cl=p.clinica||(p.clinica={}); (cl.drenos=cl.drenos||[]).push({local:"",deb:null,asp:null}); touch(p); save(); break; }
     case "drdel": { const cl=p.clinica||{}; (cl.drenos||[]).splice(+v,1); touch(p); save(); break; }
+    case "drfist": { const d=((p.clinica||{}).drenos||[])[+b.dataset.k]; if(d){ d.fist=v==="sim"?true:null; touch(p); save(); } break; }
     case "drasp": { const d=((p.clinica||{}).drenos||[])[+b.dataset.k]; if(d){ d.asp=d.asp===v?null:v; touch(p); save(); } break; }
     case "sair": guard(()=>{S.user=null; S.loginSel=null; S.loginPw=false; S.view="list"; S.sel=null; S.base=null; save();}); break;
     case "dsave": { if(isDirty()){ commitDraft(); toast("Alterações salvas"); } const f=S.askNext; S.askNext=null; if(f) f(); break; }
