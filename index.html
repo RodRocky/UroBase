@@ -141,6 +141,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .mdl .acts{display:flex;flex-direction:column;gap:8px}.mdl .acts .btn{width:100%}
 .btn.danger{background:var(--crit-soft);color:var(--crit);border:1px solid var(--crit)}
 .footer-act.dirty{background:var(--warn-soft)}.footer-act.dirty .st{color:var(--warn);font-weight:600}
+.exrow{display:grid;grid-template-columns:1fr 92px auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.exrow input{width:100%}.exrow label{font-size:14px}
 .footer-act .st{font-size:12.5px;color:var(--muted);min-width:0}
 .log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:13.5px}
 .log li{border-left:2px solid var(--line);padding-left:10px}
@@ -267,7 +268,7 @@ const CLAVIEN_D={"Sem complicação":"Pós-operatório sem desvio do curso norma
   "V":"Óbito."};
 const DESFECHO=["Alta hospitalar","Transferência","Óbito","Evasão"];
 const ant=p=>{const a=p.ant||(p.ant={});ANTCAT.forEach(([k])=>{if(!Array.isArray(a[k]))a[k]=[];});if(a.hda==null)a.hda="";return a;};
-function antTxt(p,k,label){const a=ant(p)[k];if(!a.length) return `${label}: não informado.`;const neg=a.find(x=>/^Nega /.test(x));if(neg) return neg+".";
+function antTxt(p,k,label){if(!antSim(p,k)) return NEGK[k]+"."; const a=ant(p)[k].filter(x=>!/^Nega /.test(x)); if(!a.length) return `${label}: sim, sem especificar.`;
   const b=crBasal(p);return `${label}: ${a.map(x=>x==="DRC"?(b?`DRC (creatinina basal ${fmtNum(b,"cr")} mg/dL${p.ant.crBasalData?", "+p.ant.crBasalData:""})`:"DRC (creatinina basal não informada)"):x).join(", ")}.`;}
 const EXORDER = ["hb","leuc","plaq","cr","ur","na","k","ph","lact","pcr","inr","ttpa","urocult","hemocult"];
 
@@ -310,6 +311,21 @@ const atbs=p=>{const c=p.clinica||(p.clinica={}); if(c.atb&&c.atb.nome){c.atbs=[
 const hoje=iso=>iso&&sod(iso)===sod(Date.now());
 const uid=()=>Math.random().toString(36).slice(2,10);
 const has=(p,f)=>p.flags.includes(f);
+const SETORES=[["enf","Enfermaria"],["ps","Pronto-Socorro (posto)"],["UTI Cirúrgica","UTI Cirúrgica"],["UTI Trauma","UTI Trauma"],["UTI Geral","UTI Geral"],["UTI Cardio","UTI Cardio"]];
+const POSTOS=["P1","P2","P3"], SORD=SETORES.map(x=>x[0]);
+const setorDe=p=>p.setor||"enf";
+const isPS=p=>setorDe(p)==="ps";
+const postoN=p=>String(p.leito||"").replace(/^P/i,"");
+function locTxt(p){const s=setorDe(p); if(s==="ps") return "PS · Posto "+postoN(p); if(s==="enf") return "Leito "+(p.leito||"—"); return s+(p.leito?" · leito "+p.leito:"");}
+function locEvo(p){const s=setorDe(p); if(s==="ps") return "Pronto-Socorro, Posto "+postoN(p); if(s==="enf") return "leito "+(p.leito||"não informado"); return s+(p.leito?", leito "+p.leito:"");}
+const cmpLoc=(a,b)=>SORD.indexOf(setorDe(a))-SORD.indexOf(setorDe(b))||String(a.leito).localeCompare(String(b.leito),"pt-BR",{numeric:true});
+const normLeito=v=>String(v||"").trim().replace(/,/g,".").replace(/[^0-9A-Za-z.\-]/g,"").slice(0,12);
+const discNomes=p=>p.discutido&&hoje(p.discutido.em)?(p.discutido.nomes||(p.discutido.nome?[p.discutido.nome]:[])):[];
+const listaE=a=>a.length>1?a.slice(0,-1).join(", ")+" e "+a[a.length-1]:(a[0]||"");
+const NUM_EX=()=>EXORDER.filter(k=>!EX[k].txt), CULT_EX=()=>EXORDER.filter(k=>EX[k].txt);
+const NEGK={comorb:"Nega comorbidades",alerg:"Nega alergias",meds:"Nega medicações",cir:"Nega cirurgias"};
+const antSim=(p,k)=>{const a=p.ant||{}; return (a[k]||[]).some(x=>!/^Nega /.test(x))||!!(a.sim&&a.sim[k]);};
+const altaVis=p=>(p.status==="operado"&&p.procFeito&&p.procFeito.staff&&p.procFeito.res)||(p.status==="conservador"&&!!p.orientAlta);
 const roleName=r=>S.user?S.user.nome:(r==="staff"?"Staff":"Residente");
 
 /* ---------- exames ---------- */
@@ -510,7 +526,7 @@ function ordenar(list){
     const oa=(has(a,"rim_unico")||has(a,"bilateral")||has(a,"anuria"))?0:1, ob=(has(b,"rim_unico")||has(b,"bilateral")||has(b,"anuria"))?0:1; if(oa!==ob) return oa-ob;
     return new Date(a.dih)-new Date(b.dih);
   });
-  f.sort((a,b)=>String(a.leito).localeCompare(String(b.leito),"pt-BR",{numeric:true}));
+  f.sort(cmpLoc);
   return {q,f,el};
 }
 
@@ -520,7 +536,8 @@ function evolucao(p,tipo){
   const c=COND[p.cond]||COND.outro, pf=perfil(p), s=sugerir(p), pz=prazo(p), L=[];
   const cl=p.clinica||{};
   L.push(`${adm?"EVOLUÇÃO DE ADMISSÃO":"EVOLUÇÃO"} UROLOGIA – ${fmtDT(new Date().toISOString())}`);
-  L.push(`${p.nome}, leito ${p.leito}, pront. ${p.pront}. Internado em ${fmtD(p.dih)} (D${dCal(p.dih)+1} de internação).`);
+  L.push(`${p.nome}, ${locEvo(p)}, pront. ${p.pront}. Internado em ${fmtD(p.dih)} (D${dCal(p.dih)+1} de internação).`);
+  if(p.parecer) L.push(`Parecer da Urologia. Paciente aos cuidados de: ${p.parecer}.`);
   {const ct=causaTxt(p); L.push(`Diagnóstico: ${c.nome}${p.lado&&p.lado!=="—"?" ("+({D:"direito",E:"esquerdo",Bil:"bilateral"}[p.lado]||p.lado)+")":""}${ct?(c.calc?": ":" ")+ct:""}.`);}
   {const tt=torcaoT(p); if(tt) L.push(`Início da dor: ${fmtDT(p.inicioDor)}. Tempo ${tt.op?"até a cirurgia":"de evolução"}: ${fmtDur(tt.h)} (${tt.faixa}).`);}
   const A_=ant(p);
@@ -529,7 +546,6 @@ function evolucao(p,tipo){
   if(p.status==="operado"&&p.procFeito){const eq=[p.procFeito.res,p.procFeito.staff].filter(Boolean); L.push(`Procedimento: ${procNome(p.procFeito.nome,p.procFeito.outro,p.procFeito.via)} em ${fmtD(p.procFeito.data)} (PO${dCal(p.procFeito.data)})${eq.length?", realizado por "+eq.join(" e "):""}`.replace(/\.*$/,"."));}
   if(p.status==="aguardando"&&p.proc) L.push(`Indicado: ${procNome(p.proc,p.procOutro,p.procVia)}${p.decisao?"; decisão cirúrgica em "+fmtDT(p.decisao):""}.`);
   if(p.status==="conservador") L.push("Conduta conservadora.");
-  const ab=atbs(p); if(ab.length) L.push(`Antimicrobiano${ab.length>1?"s":""}: ${ab.map(x=>`${x.nome}${x.inicio?` (D${dCal(x.inicio)+1}, início ${fmtD(x.inicio)})`:""}`).join(" + ")}.`);
   L.push("");
   const S=[cl.dor,cl.febre].filter(Boolean); L.push("S: "+(S.length?S.join(". ")+".":"Sem queixas registradas."));
   const O=[cl.estado,cl.hemo,cl.diurese,cl.urina].filter(Boolean);
@@ -540,24 +556,22 @@ function evolucao(p,tipo){
   if(cl.disp&&cl.disp.length) L.push("Dispositivos: "+cl.disp.join(", ")+".");
   if(cl.dieta) L.push(cl.dieta+".");
   L.push("");
-  L.push("Exames (valor, data e hora da coleta):");
-  let antigos=0, linhas=0;
-  EXORDER.forEach(k=>{const list=exs(p,k); if(!list.length) return; linhas++;
-    const e=list[0];
-    if(EX[k].txt){let t=`- ${EX[k].n} (coleta ${fmtDT(e.coleta)}): ${cultTxt(e)}`; if(e.valor==="Pendente"&&hrs(e.coleta)>72) t+=` [pendente há ${fmtDur(hrs(e.coleta))}]`; L.push(t); return;}
-    const thr=pf.ex.includes(k)?pf.val:72, old=hrs(e.coleta)>thr; if(old) antigos++;
-    const prev=list.slice(1).filter(x=>new Date(e.coleta)-new Date(x.coleta)<=72*H).slice(0,2);
-    const val=v=>EX[k].txt?v:`${fmtNum(v,k)}${EX[k].u?" "+EX[k].u:""}`;
-    let t=`- ${EX[k].n}: ${val(e.valor)} (${fmtDT(e.coleta)})`;
-    if(k==="cr"&&crBasal(p)) t+=` [basal ${fmtNum(crBasal(p),"cr")}]`;
-    if(!EX[k].txt&&isAlt(p,e)) t+=" alterado";
-    if(prev.length) t+=" | anteriores: "+prev.map(x=>`${fmtNum(x.valor,k)} (${fmtDT(x.coleta)})`).join("; ");
-    if(old) t+=` [ANTIGO: coletado há ${fmtDur(hrs(e.coleta))}]`;
-    L.push(t);
-  });
-  if(!linhas) L.push("- Nenhum exame registrado.");
+  let antigos=0;
+  { const lt=NUM_EX().map(k=>last(p,k)).filter(Boolean);
+    if(!lt.length) L.push("Exames: nenhum registrado.");
+    else { const md=Math.max(...lt.map(e=>sod(e.coleta))), grp=lt.filter(e=>sod(e.coleta)===md);
+      const nw=grp.reduce((a,e)=>new Date(e.coleta)>new Date(a.coleta)?e:a), old=hrs(nw.coleta)>(pf.val||72); if(old) antigos=1;
+      const vals=grp.filter(e=>!e.normal), nrm=grp.some(e=>e.normal);
+      let t=`Exames de ${fmtD(nw.coleta)}${old?` [ANTIGOS: coletados há ${fmtDur(hrs(nw.coleta))}]`:""}: `;
+      if(vals.length) t+=vals.map(e=>`${EX[e.tipo].n} ${fmtNum(e.valor,e.tipo)}${EX[e.tipo].u?" "+EX[e.tipo].u:""}${e.tipo==="cr"&&crBasal(p)?` (basal ${fmtNum(crBasal(p),"cr")})`:""}${isAlt(p,e)?" (alterado)":""}`).join("; ")+".";
+      if(nrm) t+=vals.length?" Demais exames normais.":"exames normais.";
+      L.push(t); } }
+  { const cs=p.exames.filter(e=>EX[e.tipo]&&EX[e.tipo].txt).sort((a,b)=>new Date(a.coleta)-new Date(b.coleta));
+    if(cs.length){ L.push("Culturas:"); cs.forEach(e=>{let t=`- ${EX[e.tipo].n} (coleta ${fmtD(e.coleta)}): ${cultTxt(e)}`; if(e.valor==="Pendente"&&hrs(e.coleta)>72) t+=` [pendente há ${fmtDur(hrs(e.coleta))}]`; L.push(t);}); }
+    else L.push("Culturas: nenhuma registrada."); }
+  { const ab=atbs(p), fimTx=x=>x.fim?(sod(x.fim)<=sod(Date.now())?"término ":"previsão de término ")+fmtD(x.fim):"término não definido";
+    L.push(ab.length?`Antimicrobiano${ab.length>1?"s":""}: ${ab.map(x=>`${x.nome} (${x.inicio?`início ${fmtD(x.inicio)}, D${dCal(x.inicio)+1}`:"início não informado"}; ${fimTx(x)})`).join(" + ")}.`:"Sem antimicrobiano em uso."); }
   const falt=pf.ex.filter(k=>!last(p,k)).map(k=>EX[k].n);
-  if(falt.length) L.push(`- Sem resultado registrado: ${falt.join(", ")}.`);
   L.push("");
   const fl=p.flags.filter(f=>FLAGS[f]).map(f=>FLAGS[f]);
   let A=`A: ${c.nome}.`+(fl.length?" "+fl.join("; ")+".":"");
@@ -566,12 +580,13 @@ function evolucao(p,tipo){
   else A+=` Prioridade cirúrgica ${p.nivel}.`;
   L.push(A);
   const P=(p.plano||[]).slice(); if(p.obs) P.push(p.obs);
-  const r_=p.ret||{}, dataBR=d=>d?d.split("-").reverse().join("/"):"data a definir", lugar=l=>l==="PS"?"no PS":l==="Ambulatório"?"no ambulatório":"local a definir";
+  const r_=altaVis(p)?(p.ret||{}):{}, dataBR=d=>d?d.split("-").reverse().join("/"):"data a definir", lugar=l=>l==="PS"?"no PS":l==="Ambulatório"?"no ambulatório":"local a definir";
   if(r_.dj) P.push(`Retirada de duplo J${r_.dj.fio?" ("+r_.dj.fio.toLowerCase()+")":""} programada para ${dataBR(r_.dj.data)}, ${lugar(r_.dj.local)}`);
   if(r_.svd) P.push(`Retirada de sonda vesical de demora programada para ${dataBR(r_.svd.data)}, ${lugar(r_.svd.local)}`);
-  if(p.ambAlta) P.push(`Encaminhar na alta ao ambulatório de ${p.ambAlta}`);
+  if(p.ambAlta&&altaVis(p)) P.push(`Encaminhar na alta ao ambulatório de ${p.ambAlta}`);
+  if(p.orientOutra&&altaVis(p)) P.push(p.orientOutra);
   L.push("P: "+(P.length?P.map(x=>x.replace(/\.+$/,"")).join(". ")+".":"—"));
-  if(p.discutido&&hoje(p.discutido.em)) L.push(`Caso discutido com ${p.discutido.nome}${/\.$/.test(p.discutido.nome)?"":"."}`);
+  {const d=discNomes(p); if(d.length) L.push(`Caso discutido com ${listaE(d)}`.replace(/\.?$/,"."));}
   return {texto:L.join("\n"),antigos,falt:falt.length};
 }
 
@@ -602,13 +617,13 @@ function seed(){
       ant:{comorb:["HAS","Arritmia / FA"],alerg:["Dipirona"],meds:["Rivaroxabana","Anlodipino"],cir:["RTU de bexiga"],hda:""},
       exames:[E("hb",11.8,60),E("hb",10.9,44),E("hb",10.1,26),E("hb",7.9,5),E("plaq",210000,5),E("inr",1.2,5),E("ttpa",1.1,5)],
       atualizado:{por:"Residente",em:ago(2)},revisado:{por:"Staff",em:ago(1.5)},hist:[{em:ago(19),por:"Staff",de:"P3",para:"P2",motivo:"Gatilho clínico"}]},
-    {...base,id:uid(),leito:"403",nome:"Pedro H. C.",pront:"615208",dih:ago(1.2),cond:"torcao",lado:"E",residente:"R1 Bruno",flags:[],status:"aguardando",proc:"Exploração escrotal + orquidopexia bilateral",decisao:ago(0.8),nivel:"P1",inicioDor:ago(4),
+    {...base,id:uid(),setor:"ps",leito:"P1",nome:"Pedro H. C.",pront:"615208",dih:ago(1.2),cond:"torcao",lado:"E",residente:"R1 Bruno",flags:[],status:"aguardando",proc:"Exploração escrotal + orquidopexia bilateral",decisao:ago(0.8),nivel:"P1",inicioDor:ago(4),
       ant:{comorb:["Nega comorbidades"],alerg:["Nega alergias"],meds:["Nega medicações"],cir:["Nega cirurgias"],hda:"Dor escrotal esquerda súbita ao acordar, náuseas; testículo horizontalizado, reflexo cremastérico ausente."},
       clinica:{estado:"BEG",dor:"Dor não controlada",febre:"Afebril 24 h",hemo:"Estável hemodinamicamente",diurese:"Diurese adequada",urina:"Urina clara",disp:["AVP"],dieta:"Dieta zero"},
       plano:["Aguardar sala","Explicado ao paciente sobre o planejamento terapêutico bem como riscos e benefícios e esclarecido dúvidas. Paciente compreende as informações."],admFeita:false,
       exames:[E("hb",14.6,1),E("leuc",11200,1),E("cr",0.9,1),E("k",4.0,1)],
       atualizado:{por:"Residente",em:ago(0.7)},hist:[{em:ago(0.8),por:"Staff",de:null,para:"P1",motivo:"Decisão cirúrgica"}]},
-    {...base,id:uid(),leito:"405",nome:"José C. F.",pront:"510334",dih:ago(96),cond:"fournier",lado:"—",flags:[],status:"operado",proc:"Revisão de desbridamento",procFeito:{nome:"Desbridamento",data:ago(40),res:"R3 Lucas",staff:"Dr. Paulo M."},residente:"R3 Lucas",decisao:ago(44),nivel:"P2",
+    {...base,id:uid(),setor:"UTI Cirúrgica",leito:"4",nome:"José C. F.",pront:"510334",dih:ago(96),cond:"fournier",lado:"—",flags:[],status:"operado",proc:"Revisão de desbridamento",procFeito:{nome:"Desbridamento",data:ago(40),res:"R3 Lucas",staff:"Dr. Paulo M."},residente:"R3 Lucas",decisao:ago(44),nivel:"P2",
       clinica:{estado:"REG",dor:"Dor controlada",febre:"Afebril 24 h",hemo:"Estável hemodinamicamente",diurese:"Diurese adequada",urina:"Urina clara",disp:["SVD","CVC"],debUr:1450,drenos:[{local:"perineal (Penrose)",deb:80,asp:"Serossanguinolento"}],dieta:"Dieta liberada",atbs:[{nome:"Piperacilina-tazobactam",inicio:ago(96)},{nome:"Clindamicina",inicio:ago(96)}]},
       plano:["Manter ATB","Ajustar ATB pela cultura"],obs:"Revisão de desbridamento programada",
       ant:{comorb:["DM2","Obesidade","Tabagismo"],alerg:["Nega alergias"],meds:["Metformina","Insulina"],cir:["Herniorrafia"],hda:"Dor e edema escrotal há 4 dias, febre; necrose perineal à admissão."},
@@ -619,12 +634,12 @@ function seed(){
         E("hb",9.8,10),E("leuc",15200,10),E("cr",1.1,10),E("k",4.1,10),E("lact",1.6,10),E("pcr",240,10),E("hemocult","Negativa",90),{id:uid(),tipo:"urocult",valor:"Positiva",coleta:ago(90),germe:"Escherichia coli",germeOutro:"",resist:["ESBL"],sens:["Ertapenem","Meropenem","Amicacina"]}],
       atualizado:{por:"R3 Lucas",em:ago(9.5)},revisado:{por:"Dr. Paulo M.",em:ago(9)},
       logEvo:[{em:ago(34),por:"R3 Lucas",perfil:"res",tipo:"dia",texto:"EVOLUÇÃO UROLOGIA (exemplo fictício)\nPO0 de desbridamento. Estável, afebril.\nP: Manter ATB. Revisão de desbridamento programada."},{em:ago(9.5),por:"R3 Lucas",perfil:"res",tipo:"dia",texto:"EVOLUÇÃO UROLOGIA (exemplo fictício)\nPO1 de desbridamento. Leucócitos em queda.\nP: Manter ATB. Ajustar ATB pela cultura."}],hist:[{em:ago(40),por:"Staff",de:"P1",para:"P2",motivo:"Decisão cirúrgica"}]},
-    {...base,id:uid(),leito:"407",nome:"Raimundo B. O.",pront:"298841",dih:ago(20),cond:"obstr_ira",lado:"Bil",causa:"Tumoral",residente:"R1 Bruno",flags:["bilateral"],status:"aguardando",proc:"Nefrostomia",decisao:ago(6),nivel:"P2",
+    {...base,id:uid(),leito:"520",parecer:"Clínica Médica",nome:"Raimundo B. O.",pront:"298841",dih:ago(20),cond:"obstr_ira",lado:"Bil",causa:"Tumoral",residente:"R1 Bruno",flags:["bilateral"],status:"aguardando",proc:"Nefrostomia",decisao:ago(6),nivel:"P2",
       clinica:{estado:"REG",dor:"Sem dor",febre:"Afebril 24 h",hemo:"Estável hemodinamicamente",diurese:"Oligúria",urina:"Urina clara",disp:["SVD","AVP"],debUr:320,dieta:"Dieta zero"},
       plano:["Aguardar sala","Controle de exames","Discutir com staff"],
       exames:[E("cr",3.1,18),E("k",5.4,18),E("cr",4.0,4),E("ur",180,4),E("na",134,4),E("k",6.2,4),E("ph",7.28,4)],
       atualizado:{por:"Residente",em:ago(0.6)},hist:[{em:ago(6),por:"Staff",de:null,para:"P2",motivo:"Decisão cirúrgica"}],admFeita:false,ant:{comorb:["DM2","DRC"],alerg:[],meds:[],cir:[],hda:"",crBasal:1.8,crBasalData:"ambulatório 09/2026"}},
-    {...base,id:uid(),leito:"409",nome:"Sebastião L. R.",pront:"388120",dih:ago(40),cond:"colica",lado:"D",calcs:[{lado:"D",loc:"Ureter proximal",mm:9,alvo:true}],residente:"R2 Ana",flags:[],status:"aguardando",proc:"Ureterolitotripsia",decisao:ago(31),nivel:"P2",
+    {...base,id:uid(),setor:"ps",leito:"P2",nome:"Sebastião L. R.",pront:"388120",dih:ago(40),cond:"colica",lado:"D",calcs:[{lado:"D",loc:"Ureter proximal",mm:9,alvo:true}],residente:"R2 Ana",flags:[],status:"aguardando",proc:"Ureterolitotripsia",decisao:ago(31),nivel:"P2",
       clinica:{estado:"BEG",dor:"Dor controlada",febre:"Afebril 24 h",hemo:"Estável hemodinamicamente",diurese:"Diurese adequada",urina:"Hematúria leve",disp:["AVP"],debUr:1600,dieta:"Dieta zero"},
       plano:["Aguardar sala","Analgesia"],
       exames:[E("hb",13.4,10),E("cr",1.3,10),E("k",4.1,10),E("leuco",9800,10)],
@@ -634,13 +649,13 @@ function seed(){
       plano:["Aguardar sala"],
       exames:[E("hb",9.4,100),E("cr",1.2,100),E("k",4.3,100)],
       atualizado:{por:"Residente",em:ago(30)},revisado:{por:"Staff",em:ago(29)},hist:[{em:ago(50),por:"Staff",de:null,para:"P3",motivo:"Decisão cirúrgica"}]},
-    {...base,id:uid(),leito:"415",nome:"Geraldo M. T.",pront:"702114",dih:ago(14),cond:"onco",lado:"—",flags:[],status:"aguardando",proc:"Prostatectomia",procVia:"VLP",decisao:null,nivel:"P4",tipo:"eletivo",elet:{data:(()=>{const d=new Date(Date.now()+864e5);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;})(),turno:"Manhã"},residente:"R3 Lucas",
+    {...base,id:uid(),leito:"702.1",nome:"Geraldo M. T.",pront:"702114",dih:ago(14),cond:"onco",lado:"—",flags:[],status:"aguardando",proc:"Prostatectomia",procVia:"VLP",decisao:null,nivel:"P4",tipo:"eletivo",elet:{data:(()=>{const d=new Date(Date.now()+864e5);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;})(),turno:"Manhã"},residente:"R3 Lucas",
       ant:{comorb:["HAS"],alerg:["Nega alergias"],meds:["Losartana","AAS"],cir:["Nega cirurgias"],hda:"Adenocarcinoma de próstata, internado para prostatectomia radical programada."},
       clinica:{estado:"BEG",dor:"Sem dor",febre:"Afebril 24 h",hemo:"Estável hemodinamicamente",diurese:"Diurese adequada",urina:"Urina clara",disp:[],dieta:"Dieta liberada"},
       plano:["Explicado ao paciente sobre o planejamento terapêutico bem como riscos e benefícios e esclarecido dúvidas. Paciente compreende as informações."],
       exames:[E("hb",14.1,12),E("cr",1.0,12),E("inr",1.0,12)],
       atualizado:{por:"Residente",em:ago(1)},hist:[]},
-    {...base,id:uid(),leito:"411",nome:"Luís G. P.",pront:"601557",dih:ago(48),cond:"retencao",lado:"—",flags:[],status:"aguardando",proc:"RTU de próstata",decisao:ago(40),nivel:"P4",
+    {...base,id:uid(),leito:"702.3",nome:"Luís G. P.",pront:"601557",dih:ago(48),cond:"retencao",lado:"—",flags:[],status:"aguardando",proc:"RTU de próstata",decisao:ago(40),nivel:"P4",
       clinica:{estado:"BEG",dor:"Sem dor",febre:"Afebril 24 h",hemo:"Estável hemodinamicamente",diurese:"Diurese adequada",urina:"Urina clara",disp:["SVD"],dieta:"Dieta liberada"},
       plano:["Avaliar alta","Agendar pela fila eletiva"],
       exames:[E("hb",13.5,40),E("cr",1.0,40),E("inr",1.0,40)],
@@ -682,7 +697,7 @@ function pSave(){const d=dirtyId(); return d?S.patients.map(p=>p.id===d?JSON.par
 function commitDraft(){ newBase(); save(); }
 function discardDraft(){ if(!S.base) return; const id=S.base.id, src=(HOOK.src&&HOOK.src(id))||S.base.full, i=S.patients.findIndex(p=>p.id===id);
   if(i>=0){ try{S.patients[i]=JSON.parse(src);}catch(e){S.patients[i]=JSON.parse(S.base.full);} } S.evoDraft=null; newBase(); save(); }
-const DLBL={nivel:"Prioridade",residente:"Residente responsável",status:"Situação",proc:"Cirurgia indicada",procOutro:"Cirurgia indicada (outro)",procVia:"Via da cirurgia",cond:"Diagnóstico",lado:"Lado",flags:"Critérios clínicos",decisao:"Hora da decisão cirúrgica",exames:"Exames",plano:"Plano",obs:"Observações",ant:"Antecedentes",calcs:"Cálculos",calc:"Cálculo",hist:"Histórico de prioridade",estouros:"Motivo de atraso",discutido:"Caso discutido com",elet:"Data da cirurgia eletiva",tipo:"Tipo de internação",suspensoes:"Suspensão de cirurgia",procFeito:"Cirurgia realizada",cirurgias:"Cirurgias",ret:"Retirada de dispositivos",ambAlta:"Ambulatório de alta",peso:"Peso",leito:"Leito",nome:"Nome",pront:"Prontuário",dih:"Data da internação",inicioDor:"Início da dor",causa:"Causa da obstrução",causaOutro:"Causa da obstrução (outra)",evoTipo:"Tipo de evolução",admFeita:"Admissão registrada",logEvo:"Registro de evoluções",revisado:"Revisão do staff",cd:"Clavien-Dindo",
+const DLBL={setor:"Local",parecer:"Parecer (especialidade responsável)",orientAlta:"Orientações na alta",orientOutra:"Outra orientação na alta","clinica.atbSim":"Antimicrobiano em uso","ant.sim":"Antecedentes (sim/não)",nivel:"Prioridade",residente:"Residente responsável",status:"Situação",proc:"Cirurgia indicada",procOutro:"Cirurgia indicada (outro)",procVia:"Via da cirurgia",cond:"Diagnóstico",lado:"Lado",flags:"Critérios clínicos",decisao:"Hora da decisão cirúrgica",exames:"Exames",plano:"Plano",obs:"Observações",ant:"Antecedentes",calcs:"Cálculos",calc:"Cálculo",hist:"Histórico de prioridade",estouros:"Motivo de atraso",discutido:"Caso discutido com",elet:"Data da cirurgia eletiva",tipo:"Tipo de internação",suspensoes:"Suspensão de cirurgia",procFeito:"Cirurgia realizada",cirurgias:"Cirurgias",ret:"Retirada de dispositivos",ambAlta:"Ambulatório de alta",peso:"Peso",leito:"Leito",nome:"Nome",pront:"Prontuário",dih:"Data da internação",inicioDor:"Início da dor",causa:"Causa da obstrução",causaOutro:"Causa da obstrução (outra)",evoTipo:"Tipo de evolução",admFeita:"Admissão registrada",logEvo:"Registro de evoluções",revisado:"Revisão do staff",cd:"Clavien-Dindo",
   "clinica.estado":"Estado geral","clinica.dor":"Dor","clinica.febre":"Febre","clinica.hemo":"Hemodinâmica","clinica.diurese":"Diurese","clinica.urina":"Aspecto da urina","clinica.disp":"Dispositivos","clinica.debUr":"Débito urinário","clinica.drenos":"Drenos","clinica.dieta":"Dieta","clinica.atb":"Antibióticos","clinica.atbs":"Antibióticos",
   "ant.comorb":"Comorbidades","ant.alerg":"Alergias","ant.meds":"Medicações em uso","ant.cir":"Cirurgias prévias","ant.hda":"História da doença atual","ant.crBasal":"Creatinina basal","ant.crBasalData":"Data da creatinina basal"};
 function dval(x){ if(x==null||x==="") return "vazio"; if(typeof x==="boolean") return x?"sim":"não"; if(typeof x==="number") return String(x);
@@ -695,6 +710,11 @@ function diffList(){ const p=cur(); if(!p||!S.base) return []; const a=JSON.pars
       const lb=DLBL[path]||path, du=dval(u), dv=dval(v);
       out.push(du!==null&&dv!==null?`${lb}: ${du} → ${dv}`:`${lb} alterado`); }); };
   walk(a,p,""); return out; }
+function vReg(){const a=S.askReg; return `<div class="mbg" role="dialog" aria-modal="true" aria-labelledby="regt"><div class="mdl">
+    <h2 id="regt">${a.copied?"Texto copiado. Registrar também no app?":"Registrar esta evolução?"}</h2>
+    <div class="small muted">${a.copied?"Este texto ainda não está no log do app. Registre para o log ficar igual ao que vai para o MV.":"Fica no log com seu nome e a hora. Registrar também salva as alterações feitas neste paciente."}</div>
+    <pre class="resumo" style="max-height:40vh;overflow:auto;margin:10px 0">${esc(a.texto)}</pre>
+    <div class="acts"><button class="btn" data-act="regok">Registrar evolução</button><button class="btn ghost" data-act="regno">${a.copied?"Agora não":"Cancelar"}</button></div></div></div>`;}
 function guard(fn){ if(isDirty()){ S.askNext=fn; return true; } fn(); return false; }
 function vAsk(){ const L=diffList(), c=HOOK.conflict&&HOOK.conflict(S.base&&S.base.id);
   return `<div class="mbg" role="dialog" aria-modal="true" aria-labelledby="askt"><div class="mdl">
@@ -720,6 +740,7 @@ function render(){
   else if(S.view==="equipe") app.innerHTML=vEquipe();
   else if(S.view==="auditoria") app.innerHTML=vAudit();
   else app.innerHTML=vDetail();
+  if(S.askReg&&S.view==="detail"&&S.askReg.id===S.sel&&!S.askNext) app.insertAdjacentHTML("beforeend",vReg());
   if(S.askNext) { if(isDirty()) app.insertAdjacentHTML("beforeend",vAsk()); else { const f=S.askNext; S.askNext=null; f(); render(); } }
 }
 function scrollMx(){const hs=app.querySelector(".hscroll"); if(hs) hs.scrollLeft=hs.scrollWidth;}
@@ -767,9 +788,9 @@ function vLogin(){
 }
 function tiContato(){return `<div class="small"><b>Problema de acesso?</b> Fale com a TI: ${esc(S.ti.nome)} · <a href="tel:${esc(S.ti.tel.replace(/[^0-9+]/g,""))}">${esc(S.ti.tel)}</a></div>`;}
 function vEnf(){
-  const ps=S.patients.slice().sort((a,b)=>String(a.leito).localeCompare(String(b.leito),"pt",{numeric:true}));
+  const ps=S.patients.slice().sort(cmpLoc);
   return `${banner()}<header class="top"><div class="toprow"><div><h1 class="brand">Uro<span>Base</span></h1><div class="small muted">Residente responsável por leito</div></div>${roleSeg()}</div></header>
-  <div class="block"><ul class="log">${ps.map(p=>`<li class="inline" style="justify-content:space-between;flex-wrap:nowrap"><span><b>Leito ${esc(p.leito)}</b> · <span class="small">${esc(p.nome)}</span></span><span class="small" style="text-align:right">${p.residente?`<b>${esc(p.residente)}</b>`:`<span class="muted">sem responsável</span>`}</span></li>`).join("")}</ul></div>
+  <div class="block"><ul class="log">${ps.map(p=>`<li class="inline" style="justify-content:space-between;flex-wrap:nowrap"><span><b>${esc(locTxt(p))}</b> · <span class="small">${esc(p.nome)}</span></span><span class="small" style="text-align:right">${p.residente?`<b>${esc(p.residente)}</b>`:`<span class="muted">sem responsável</span>`}</span></li>`).join("")}</ul></div>
   <div class="block"><div class="note">O perfil de enfermagem vê só o leito, o nome abreviado e o residente responsável. Diagnóstico, prioridade, exames e evoluções não aparecem.</div></div>`;
 }
 function vTI(){
@@ -796,12 +817,14 @@ function vList(){
   if(SH.mode==="live"&&(!SH.ready||!S.patients.length)) return `${banner()}<header class="top"><div class="toprow"><div><h1 class="brand">Uro<span>Base</span></h1><div class="small muted">${!SH.ready?(SH.stale?"Não foi possível carregar os dados ainda. Verifique a conexão; a página continua tentando.":"Carregando o quadro compartilhado…"):"Quadro vazio. Toque em “Restaurar exemplo”, no topo, para carregar os pacientes fictícios."}</div></div>${roleSeg()}</div></header>`;
   const {q,f,el}=ordenar(S.patients);
   const counts=LV.map(l=>[l,q.filter(p=>p.nivel===l).length]).filter(x=>x[1]);
-  const flt=p=>S.filter==="alerta"?alertas(p).some(a=>a.n!=="info"):S.filter==="naorev"?!revisadoOk(p):true;
+  const fl_=S.floc||"todos", inLoc=p=>fl_==="ps"?isPS(p):fl_==="enfuti"?!isPS(p):fl_==="parecer"?!!p.parecer:true;
+  const flt=p=>inLoc(p)&&(S.filter==="alerta"?alertas(p).some(a=>a.n!=="info"):S.filter==="naorev"?!revisadoOk(p):true);
   const qf=q.filter(flt), ff=f.filter(flt), ef=el.filter(flt);
   const now=new Date();
   return `${banner()}<header class="top">
     <div class="toprow"><div><h1 class="brand">Uro<span>Base</span></h1><div class="small muted">${pad(now.getDate())}/${pad(now.getMonth()+1)} · ${S.patients.length} internados${S.device==="cel"?` · <button class="del" data-act="lerqr">Entrar no PC</button>`:""}${S.role==="staff"?` · <button class="del" data-act="equipe">Usuários</button> · <button class="del" data-act="auditoria">Auditoria</button>`:""}</div></div>${roleSeg()}</div>
     <div class="counts">${counts.map(([l,n])=>`<span class="count"><span class="pill ${l}">${l}</span><span class="mono">${n}</span></span>`).join("")}${el.length?`<span class="count"><span class="pill fora">ELET</span><span class="mono">${el.length}</span></span>`:""}${f.length?`<span class="count"><span class="pill fora">PÓS</span><span class="mono">${f.length}</span></span>`:""}</div>
+    <div class="filters" role="group" aria-label="Local" style="flex-wrap:wrap;overflow:visible">${[["todos","Todos"],["ps","Pronto-Socorro"],["enfuti","Enfermaria/UTI"],["parecer","Pareceres"]].map(([v,t])=>`<button data-act="floc" data-v="${v}" aria-pressed="${fl_===v}">${t} <span class="mono">${S.patients.filter(v==="ps"?isPS:v==="enfuti"?(p=>!isPS(p)):v==="parecer"?(p=>!!p.parecer):(()=>true)).length}</span></button>`).join("")}</div>
     <div class="filters" role="group" aria-label="Filtro">${[["todos","Todos"],["alerta","Com pendência"],["naorev","Não revisados"]].map(([v,t])=>`<button data-act="filter" data-v="${v}" aria-pressed="${S.filter===v}">${t}</button>`).join("")}</div>
   </header>
   <div class="list">
@@ -827,19 +850,31 @@ function card(p){
   const exw=al.filter(a=>a.n==="warn"&&/vencido|sem registro|controle atrasado|pendente/.test(a.t)).length;
   if(exw) tags.push(`<span class="tag warn">${exw} exame${exw>1?"s":""} a cobrar</span>`);
   if(al.some(a=>a.t==="Quadro não atualizado hoje.")) tags.push(`<span class="tag warn">Não atualizado hoje</span>`);
+  if(p.parecer) tags.unshift(`<span class="tag info">Parecer · ${esc(p.parecer)}</span>`);
   tags.push(revisadoOk(p)?`<span class="tag ok">Revisado ${fmtDT(p.revisado.em).slice(6)}</span>`:`<span class="tag info">Não revisado</span>`);
-  return `<button class="card" style="--lvl:${lvl}" data-act="open" data-id="${p.id}" aria-label="Abrir leito ${esc(p.leito)}">
+  return `<button class="card" style="--lvl:${lvl}" data-act="open" data-id="${p.id}" aria-label="Abrir ${esc(locTxt(p))}">
     <div class="r1"><span class="pill big ${fo?"fora":p.nivel}">${fo?foLbl(p):p.nivel}</span>
-      <div class="who"><div><b>Leito ${esc(p.leito)}</b> · ${esc(p.nome)} <span class="mono small muted">${esc(p.pront)}</span></div>
+      <div class="who"><div><b>${esc(locTxt(p))}</b> · ${esc(p.nome)} <span class="mono small muted">${esc(p.pront)}</span></div>
       <div class="cond">${esc(c.nome)}${p.lado&&p.lado!=="—"?" ("+esc(p.lado)+")":""}${causaTxt(p,true)?" · "+esc(causaTxt(p,true)):""} · ${esc(st)}${p.residente?` · <span style="color:var(--fg)">${esc(p.residente)}</span>`:""}</div></div></div>
     ${bar}<div class="tags">${tags.join("")}</div></button>`;
 }
 
+function locForm(x,p){const st=p?setorDe(p):"enf", ps=st==="ps", uti=/^UTI/.test(st);
+  return `<div class="row2"><div class="field"><label for="${x}_setor">Local</label><select id="${x}_setor">${SETORES.map(([v,t])=>`<option value="${esc(v)}" ${st===v?"selected":""}>${t}</option>`).join("")}</select></div>
+    <div class="field" id="${x}_wl" ${ps?"hidden":""}><label for="${x}_leito" id="${x}_ll">${uti?"Leito (opcional)":"Leito"}</label><input id="${x}_leito" inputmode="text" autocomplete="off" placeholder="Ex.: 701 ou 702.1" value="${p&&!ps?esc(p.leito||""):""}"></div>
+    <div class="field" id="${x}_wp" ${ps?"":"hidden"}><label for="${x}_posto">Posto</label><select id="${x}_posto">${POSTOS.map(o=>`<option value="${o}" ${p&&ps&&p.leito===o?"selected":""}>${o} (Posto ${o.slice(1)})</option>`).join("")}</select></div></div>
+    <div class="row2"><div class="field"><label for="${x}_cuid">Aos cuidados de</label><select id="${x}_cuid"><option value="uro">Urologia</option><option value="par" ${p&&p.parecer?"selected":""}>Outra especialidade (parecer)</option></select></div>
+    <div class="field" id="${x}_we" ${p&&p.parecer?"":"hidden"}><label for="${x}_esp">Especialidade</label><input id="${x}_esp" maxlength="40" autocomplete="off" placeholder="Ex.: Clínica Médica" value="${p&&p.parecer?esc(p.parecer):""}"></div></div>`;}
+function readLoc(x){const st=document.getElementById(x+"_setor").value, ps=st==="ps";
+  const leito=ps?document.getElementById(x+"_posto").value:normLeito(document.getElementById(x+"_leito").value);
+  if(st==="enf"&&!leito) return {err:"Informe o número do leito"};
+  const par=document.getElementById(x+"_cuid").value==="par"?(document.getElementById(x+"_esp").value.trim()||"Outra especialidade"):null;
+  return {setor:st,leito,parecer:par};}
 function vNovo(){
   return `${banner()}<div class="dhead"><div class="r"><button class="back" data-act="back">‹ Quadro</button><h2 style="font-size:17px">Internar paciente</h2></div></div>
   <form class="block" id="fnovo">
-    <div class="row2"><div class="field"><label for="n_leito">Leito</label><input id="n_leito" required inputmode="numeric"></div>
-    <div class="field"><label for="n_pront">Prontuário / SAME</label><input id="n_pront" required inputmode="numeric"></div></div>
+    ${locForm("n",null)}
+    <div class="field"><label for="n_pront">Prontuário / SAME</label><input id="n_pront" required inputmode="numeric"></div>
     <div class="field"><label for="n_nome">Primeiro nome + iniciais</label><input id="n_nome" required placeholder="Ex.: Maria J. S." autocomplete="off"><span class="note" id="n_hint">Só o primeiro nome e as iniciais dos sobrenomes.</span></div>
     <div class="field"><label for="n_tipo">Tipo de internação</label><select id="n_tipo"><option value="urgencia">Urgência</option><option value="eletivo">Eletiva (cirurgia programada)</option></select></div>
     <div class="field"><label for="n_cond">Condição</label><select id="n_cond">${Object.entries(COND).map(([k,c])=>`<option value="${k}">${esc(c.nome)}</option>`).join("")}</select></div>
@@ -864,7 +899,7 @@ function vDetail(){
     :`<div class="footer-act"><div class="in"><span class="st">${p.atualizado?`Salvo automaticamente · ${fmtDT(p.atualizado.em)}`:"Sem atualização"}</span><span class="tag ${rv?"ok":"info"}">${rv?"Revisado pelo staff":"Aguarda staff"}</span></div></div>`;
   return `${banner()}<div class="dhead">
     <div class="r"><button class="back" data-act="back">‹ Quadro</button><span class="pill big ${fo?"fora":p.nivel}">${fo?foLbl(p):p.nivel}</span>
-      <div style="min-width:0;flex:1"><b>Leito ${esc(p.leito)}</b> · ${esc(p.nome)}</div></div>
+      <div style="min-width:0;flex:1"><b>${esc(locTxt(p))}</b> · ${esc(p.nome)}</div></div>
     <div class="inline" style="justify-content:space-between"><span class="small muted mono">Pront. ${esc(p.pront)} · D${dCal(p.dih)+1} de internação</span>${roleSeg()}</div>
     <div class="tabs" role="tablist">${tabs.map(([v,t])=>`<button role="tab" data-act="tab" data-v="${v}" aria-selected="${S.tab===v}">${t}</button>`).join("")}</div>
   </div>${body}${foot}`;
@@ -933,19 +968,6 @@ function tQuadro(p){
     ${c.flags.length?`<div class="field"><span class="flabel">Gatilhos da condição</span><div class="chips">${c.flags.map(f=>`<button type="button" class="chip" data-act="flag" data-v="${f}" aria-pressed="${has(p,f)}">${esc(FLAGS[f])}</button>`).join("")}</div></div>`:""}
     <div class="field"><span class="flabel">Sinais de alerta (pedem reavaliação imediata do staff)</span><div class="chips">${Object.entries(FLAGS4).map(([f,t])=>`<button type="button" class="chip flag4" data-act="flag" data-v="${f}" aria-pressed="${has(p,f)}">${esc(t)}</button>`).join("")}</div></div>
   </div>
-  <div class="block"><h3>Decisão cirúrgica</h3>
-    ${chips("status",["aguardando","operado","conservador"],p.status).replace(/>aguardando</,">Aguardando sala<").replace(/>operado</,">Operado<").replace(/>conservador</,">Conservador<")}
-    <div class="field"><span class="flabel">${p.status==="operado"?"Próximo procedimento / planejado":"Procedimento indicado"}</span>${chips("proc",procOpts,p.proc)}
-    ${p.proc&&temVia(p.proc)?`<span class="note">Via</span><div class="chips">${["Aberta","VLP"].map(o=>`<button type="button" class="chip" data-act="set" data-f="procVia" data-v="${o}" aria-pressed="${p.procVia===o}">${o}</button>`).join("")}</div>`:""}
-    ${p.proc==="Outro"?`<input id="f_procOutro" data-f="procOutro" placeholder="Descreva o procedimento" maxlength="80" value="${esc(p.procOutro||"")}">`:""}</div>
-    ${p.status==="aguardando"?`<div class="field"><label for="f_dec">Hora da decisão cirúrgica (conta o prazo)</label><div class="inline" style="flex-wrap:nowrap"><input id="f_dec" type="datetime-local" data-f="decisao" value="${p.decisao?toLocal(p.decisao):""}"><button class="btn sm ghost" data-act="decagora">Agora</button></div></div>`:""}
-    ${p.status==="operado"?`<div class="row2"><div class="field"><label for="f_pfn">Procedimento feito</label><select id="f_pfn" data-f="procFeito.nome">${[...new Set([...(p.procFeito&&!procOpts.includes(p.procFeito.nome)?[p.procFeito.nome]:[]),...procOpts])].map(o=>`<option ${p.procFeito&&p.procFeito.nome===o?"selected":""}>${esc(o)}</option>`).join("")}</select>
-      ${p.procFeito&&temVia(p.procFeito.nome)?`<div class="chips">${["Aberta","VLP"].map(o=>`<button type="button" class="chip" data-act="pfset" data-k="via" data-v="${o}" aria-pressed="${p.procFeito.via===o}">${o}</button>`).join("")}</div>`:""}
-      ${p.procFeito&&p.procFeito.nome==="Outro"?`<input id="f_pfo" data-f="procFeito.outro" placeholder="Descreva o procedimento" maxlength="80" value="${esc(p.procFeito.outro||"")}">`:""}</div>
-      <div class="field"><label for="f_pfd">Data</label><input id="f_pfd" type="datetime-local" data-f="procFeito.data" value="${p.procFeito?toLocal(p.procFeito.data):toLocal(new Date().toISOString())}"></div></div>
-      <div class="field"><span class="flabel">Residente que operou</span><div class="chips">${S.res.map(n=>`<button type="button" class="chip" data-act="pfset" data-k="res" data-v="${esc(n)}" aria-pressed="${p.procFeito&&p.procFeito.res===n}">${esc(n)}</button>`).join("")}</div></div>
-      <div class="field"><span class="flabel">Staff que operou</span><div class="chips">${S.staff.map(n=>`<button type="button" class="chip" data-act="pfset" data-k="staff" data-v="${esc(n)}" aria-pressed="${p.procFeito&&p.procFeito.staff===n}">${esc(n)}</button>`).join("")}</div></div>`:""}
-  </div>
   <div class="block"><h3>Clínica de hoje</h3>
     <div class="field"><span class="flabel">Estado geral</span>${chips("clinica.estado",ESTADO,cl.estado)}</div>
     <div class="field"><span class="flabel">Dor</span>${chips("clinica.dor",DOR,cl.dor)}</div>
@@ -963,15 +985,40 @@ function tQuadro(p){
         <div class="chips">${ASP_DRENO.map(o=>`<button type="button" class="chip" data-act="drasp" data-k="${i}" data-v="${o}" aria-pressed="${d.asp===o}">${o}</button>`).join("")}</div></div>`).join("")}
       <button class="btn sm ghost" data-act="dradd">+ Dreno</button></div>
     <div class="field"><span class="flabel">Dieta</span>${chips("clinica.dieta",DIETA,cl.dieta)}</div>
-    <div class="field"><span class="flabel">Antimicrobianos (pode marcar mais de um)</span><div class="chips">${[...ATB,...extras].map(n=>`<button type="button" class="chip" data-act="atbtog" data-v="${esc(n)}" aria-pressed="${abN.includes(n)}">${esc(n)}</button>`).join("")}<button type="button" class="chip" data-act="atbout" aria-pressed="${!!S.atbOut}">Outro</button></div>
+    <div class="field"><span class="flabel">Antimicrobiano em uso?</span><div class="chips"><button type="button" class="chip" data-act="atbsn" data-v="nao" aria-pressed="${!(ab.length||cl.atbSim)}">Não</button><button type="button" class="chip" data-act="atbsn" data-v="sim" aria-pressed="${!!(ab.length||cl.atbSim)}">Sim</button></div>
+      ${ab.length||cl.atbSim?`<span class="note">Marque os antimicrobianos (pode mais de um).</span><div class="chips">${[...ATB,...extras].map(n=>`<button type="button" class="chip" data-act="atbtog" data-v="${esc(n)}" aria-pressed="${abN.includes(n)}">${esc(n)}</button>`).join("")}<button type="button" class="chip" data-act="atbout" aria-pressed="${!!S.atbOut}">Outro</button></div>
       ${S.atbOut?`<div class="inline" style="flex-wrap:nowrap"><input id="f_atbo" placeholder="Nome do antimicrobiano" maxlength="50" autocomplete="off"><button type="button" class="btn sm" data-act="atbadd">Adicionar</button></div>`:""}
-      ${ab.map((x,i)=>`<div class="inline" style="flex-wrap:nowrap"><span class="small" style="flex:1;min-width:0"><b>${esc(x.nome)}</b> · D${x.inicio?dCal(x.inicio)+1:"?"} · início</span><input type="date" aria-label="Início de ${esc(x.nome)}" data-atbi="${i}" style="width:auto" value="${x.inicio?toLocal(x.inicio).slice(0,10):""}"></div>`).join("")}</div>
+      ${ab.map((x,i)=>`<div class="calcbox"><b class="small">${esc(x.nome)}</b> <span class="small muted">· D${x.inicio?dCal(x.inicio)+1:"?"}</span>
+        <div class="row2"><div class="field"><label for="f_atbi${i}">Início</label><input id="f_atbi${i}" type="date" data-atbi="${i}" value="${x.inicio?toLocal(x.inicio).slice(0,10):""}"></div>
+        <div class="field"><label for="f_atbf${i}">Término ou previsão</label><input id="f_atbf${i}" type="date" data-atbf="${i}" value="${x.fim?toLocal(x.fim).slice(0,10):""}"></div></div></div>`).join("")}`:""}</div>
+  </div>
+  <div class="block"><h3>Decisão cirúrgica</h3>
+    ${chips("status",["aguardando","operado","conservador"],p.status).replace(/>aguardando</,">Aguardando sala<").replace(/>operado</,">Operado<").replace(/>conservador</,">Conservador<")}
+    ${p.status==="conservador"?"":`<div class="field"><span class="flabel">${p.status==="operado"?"Próximo procedimento / planejado":"Procedimento indicado"}</span>${chips("proc",procOpts,p.proc)}
+    ${p.proc&&temVia(p.proc)?`<span class="note">Via</span><div class="chips">${["Aberta","VLP"].map(o=>`<button type="button" class="chip" data-act="set" data-f="procVia" data-v="${o}" aria-pressed="${p.procVia===o}">${o}</button>`).join("")}</div>`:""}
+    ${p.proc==="Outro"?`<input id="f_procOutro" data-f="procOutro" placeholder="Descreva o procedimento" maxlength="80" value="${esc(p.procOutro||"")}">`:""}</div>`}
+    ${p.status==="aguardando"?`<div class="field"><label for="f_dec">Hora da decisão cirúrgica (conta o prazo)</label><div class="inline" style="flex-wrap:nowrap"><input id="f_dec" type="datetime-local" data-f="decisao" value="${p.decisao?toLocal(p.decisao):""}"><button class="btn sm ghost" data-act="decagora">Agora</button></div></div>`:""}
+    ${p.status==="operado"?`<div class="row2"><div class="field"><label for="f_pfn">Procedimento feito</label><select id="f_pfn" data-f="procFeito.nome">${[...new Set([...(p.procFeito&&!procOpts.includes(p.procFeito.nome)?[p.procFeito.nome]:[]),...procOpts])].map(o=>`<option ${p.procFeito&&p.procFeito.nome===o?"selected":""}>${esc(o)}</option>`).join("")}</select>
+      ${p.procFeito&&temVia(p.procFeito.nome)?`<div class="chips">${["Aberta","VLP"].map(o=>`<button type="button" class="chip" data-act="pfset" data-k="via" data-v="${o}" aria-pressed="${p.procFeito.via===o}">${o}</button>`).join("")}</div>`:""}
+      ${p.procFeito&&p.procFeito.nome==="Outro"?`<input id="f_pfo" data-f="procFeito.outro" placeholder="Descreva o procedimento" maxlength="80" value="${esc(p.procFeito.outro||"")}">`:""}</div>
+      <div class="field"><label for="f_pfd">Data</label><input id="f_pfd" type="datetime-local" data-f="procFeito.data" value="${p.procFeito?toLocal(p.procFeito.data):toLocal(new Date().toISOString())}"></div></div>
+      <div class="field"><span class="flabel">Residente que operou</span><div class="chips">${S.res.map(n=>`<button type="button" class="chip" data-act="pfset" data-k="res" data-v="${esc(n)}" aria-pressed="${p.procFeito&&p.procFeito.res===n}">${esc(n)}</button>`).join("")}</div></div>
+      <div class="field"><span class="flabel">Staff que operou</span><div class="chips">${S.staff.map(n=>`<button type="button" class="chip" data-act="pfset" data-k="staff" data-v="${esc(n)}" aria-pressed="${p.procFeito&&p.procFeito.staff===n}">${esc(n)}</button>`).join("")}</div></div>`:""}
   </div>
   <div class="block"><h3>Plano</h3>${chips("plano",PLANO,p.plano,true)}
     <div class="field"><label for="f_obs">Complemento curto (opcional)</label><input id="f_obs" data-f="obs" value="${esc(p.obs)}" maxlength="140"></div></div>
+  ${(()=>{const d=discNomes(p), extra=d.filter(n=>!S.staff.includes(n));
+    return `<div class="block"><h3>Caso discutido com</h3>
+    <div class="chips">${[...S.staff,...extra].map(n=>`<button type="button" class="chip" data-act="disc" data-v="${esc(n)}" aria-pressed="${d.includes(n)}">${esc(n)}</button>`).join("")}<button type="button" class="chip" data-act="disc" data-v="__nao" aria-pressed="${!d.length}">Não discutido</button></div>
+    <div class="inline" style="flex-wrap:nowrap"><input id="f_disc" placeholder="Outro nome" maxlength="40" autocomplete="off"><button type="button" class="btn sm ghost" data-act="discadd">Adicionar</button></div>
+    <div class="note">Pode marcar mais de um. Vale só para hoje; amanhã volta a "Não discutido".</div></div>`;})()}
   ${(()=>{const r=p.ret||{}, dj=r.dj, sv=r.svd, sug=p.procFeito&&p.procFeito.staff, extraAmb=p.ambAlta&&!S.staff.includes(p.ambAlta)?[p.ambAlta]:[];
     const loc=(k,cur)=>["PS","Ambulatório"].map(o=>`<button type="button" class="chip" data-act="rset" data-k="${k}" data-f="local" data-v="${o}" aria-pressed="${cur===o}">${o}</button>`).join("");
-    return `<div class="block"><h3>Conduta na alta</h3>
+    const opOk=p.status==="operado"&&p.procFeito&&p.procFeito.staff&&p.procFeito.res, cons=p.status==="conservador";
+    if(!opOk&&!cons) return p.status==="operado"?`<div class="block"><h3>Conduta na alta</h3><div class="note">Aparece depois de registrar o procedimento feito, o staff e o residente que operaram.</div></div>`:"";
+    const q=cons?`<div class="field"><span class="flabel">Orientações na alta?</span><div class="chips"><button type="button" class="chip" data-act="orsn" data-v="nao" aria-pressed="${!p.orientAlta}">Não</button><button type="button" class="chip" data-act="orsn" data-v="sim" aria-pressed="${!!p.orientAlta}">Sim</button></div></div>`:"";
+    if(cons&&!p.orientAlta) return `<div class="block"><h3>Conduta na alta</h3>${q}</div>`;
+    return `<div class="block"><h3>Conduta na alta</h3>${q}
     <div class="field"><span class="flabel">Encaminhar ao ambulatório de</span><div class="chips">${[...S.staff,...extraAmb].map(n=>`<button type="button" class="chip" data-act="set" data-f="ambAlta" data-v="${esc(n)}" aria-pressed="${p.ambAlta===n}">${esc(n)}${sug===n?" (operou)":""}</button>`).join("")}</div>
       <div class="inline" style="flex-wrap:nowrap"><input id="f_amb" placeholder="Outro staff / ambulatório" maxlength="50" autocomplete="off"><button type="button" class="btn sm ghost" data-act="ambadd">Usar</button></div></div>
     <div class="field"><button type="button" class="chip" data-act="rtog" data-k="dj" aria-pressed="${!!dj}">Programar retirada de duplo J</button>
@@ -980,42 +1027,47 @@ function tQuadro(p){
         <div class="chips">${["Com fio extrator","Sem fio extrator"].map(o=>`<button type="button" class="chip" data-act="rset" data-k="dj" data-f="fio" data-v="${o}" aria-pressed="${dj.fio===o}">${o}</button>`).join("")}</div></div>`:""}</div>
     <div class="field"><button type="button" class="chip" data-act="rtog" data-k="svd" aria-pressed="${!!sv}">Programar retirada de sonda vesical de demora</button>
       ${sv?`<div class="calcbox"><div class="row2"><div class="field"><label for="f_svd">Data da retirada</label><input id="f_svd" type="date" data-rdate="svd" value="${sv.data||""}"></div></div>
-        <div class="chips">${loc("svd",sv.local)}</div></div>`:""}</div></div>`;})()}
+        <div class="chips">${loc("svd",sv.local)}</div></div>`:""}</div>
+    <div class="field"><button type="button" class="chip" data-act="orout" aria-pressed="${p.orientOutra!=null}">Outra orientação</button>
+      ${p.orientOutra!=null?`<input id="f_oro" data-f="orientOutra" placeholder="Descreva a orientação" maxlength="200" value="${esc(p.orientOutra)}">`:""}</div></div>`;})()}
   <div class="block"><div class="inline" style="justify-content:space-between"><span class="note">Quadro pronto? Gere o texto para colar no MV.</span><button class="btn sm" data-act="tab" data-v="evolucao">Ver evolução</button></div></div>`;
 }
 
 function tExames(p){
   const pf=perfil(p);
   const req=pf.ex.map(k=>{const e=last(p,k);const st=!e?["warn","sem registro"]:hrs(e.coleta)>pf.val?["warn","vencido"]:["ok","em dia"];return `<span class="tag ${st[0]}">${EX[k].n}: ${st[1]}</span>`;}).join("");
+  if(!EX[S.exTipo]||!EX[S.exTipo].txt) S.exTipo=CULT_EX()[0];
+  if(!S.exB) S.exB={dt:toLocal(new Date().toISOString()),v:{},n:{}};
+  const B=S.exB;
   const isTxt=EX[S.exTipo].txt;
   if(isTxt&&(!S.cf||S.cf.tipo!==S.exTipo)) S.cf={tipo:S.exTipo,status:"Pendente",germe:null,germeOutro:"",resist:[],sens:[],coleta:toLocal(new Date().toISOString()),editId:null};
   const rows=EXORDER.filter(k=>exs(p,k).length).map(k=>{const l=exs(p,k),e=l[0],thr=pf.ex.includes(k)?pf.val:72,old=hrs(e.coleta)>thr,alt=!EX[k].txt&&isAlt(p,e);
     return `<tr><td><div class="exname">${EX[k].n}</div>${l.length>1?`<div class="hist mono">${l.slice(1,4).map(x=>`${EX[k].txt?esc(cultTxt(x)):fmtNum(x.valor,k)} · ${fmtDT(x.coleta)}`).join("<br>")}</div>`:""}</td>
-      <td class="${EX[k].txt?"":"mono"}">${EX[k].txt?esc(cultTxt(e))+(e.valor==="Pendente"||(e.valor==="Positiva"&&!(e.sens&&e.sens.length))?`<div><button class="del" data-act="cfedit" data-id="${e.id}">registrar resultado</button></div>`:""):fmtNum(e.valor,k)} <span class="muted small">${EX[k].u||""}</span><div class="tags" style="margin-top:3px">${alt?`<span class="tag crit">alterado</span>`:""}${old?`<span class="tag warn">antigo</span>`:""}</div></td>
+      <td class="${EX[k].txt?"":"mono"}">${EX[k].txt?esc(cultTxt(e))+(e.valor==="Pendente"||(e.valor==="Positiva"&&!(e.sens&&e.sens.length))?`<div><button class="del" data-act="cfedit" data-id="${e.id}">registrar resultado</button></div>`:""):fmtNum(e.valor,k)} <span class="muted small">${e.normal?"":(EX[k].u||"")}</span><div class="tags" style="margin-top:3px">${alt?`<span class="tag crit">alterado</span>`:""}${old?`<span class="tag warn">antigo</span>`:""}</div></td>
       <td class="mono small">${fmtDT(e.coleta)}<div class="muted">há ${fmtDur(hrs(e.coleta))}</div><button class="del" data-act="delex" data-id="${e.id}">apagar</button></td></tr>`;}).join("");
   const sw=`<div class="seg" role="group" aria-label="Visão" style="margin-top:12px"><button data-act="exview" data-v="ult" aria-pressed="${S.exView!=="hist"}">Lançar e últimos</button><button data-act="exview" data-v="hist" aria-pressed="${S.exView==="hist"}">Histórico da internação</button></div>`;
   if(S.exView==="hist") return sw+historico(p);
   return sw+`<div class="block"><h3>Exames exigidos agora</h3><div class="note">Perfil: ${esc(pf.nome)}. Validade máxima ${pf.val} h.${pf.proposta?" Este perfil não está no protocolo; o intervalo é provisório.":""}</div><div class="tags">${req}</div></div>
-  <form class="block" id="fex"><h3>Lançar resultado</h3>
-    ${isTxt?cultForm():`<div class="row3">
-      <div class="field"><label for="x_tipo">Exame</label><select id="x_tipo">${EXORDER.map(k=>`<option value="${k}" ${S.exTipo===k?"selected":""}>${EX[k].n}</option>`).join("")}</select></div>
-      <div class="field"><label for="x_val">Valor ${EX[S.exTipo].u?"("+EX[S.exTipo].u+")":""}</label>${isTxt?`<select id="x_val"><option>Pendente</option><option>Negativa</option><option>Positiva</option></select>`:`<input id="x_val" inputmode="decimal" required autocomplete="off" placeholder="${S.exTipo==="leuc"?"17800":S.exTipo==="plaq"?"210000":""}">`}</div>
-      <div class="field span"><label for="x_dt">Coleta (data e hora)</label><input id="x_dt" type="datetime-local" required value="${toLocal(new Date().toISOString())}"></div>
-    </div>
-    <div class="inline"><button class="btn" type="submit">Lançar</button><span class="note">Use a hora da coleta, não a da digitação.</span></div>`}
+  <form class="block" id="fexb"><h3>Lançar exames</h3>
+    <div class="field"><label for="xb_dt">Coleta (data e hora, vale para todos)</label><input id="xb_dt" type="datetime-local" required value="${B.dt}"></div>
+    <div class="note">Escreva o valor só dos exames que precisam ser descritos. Se o exame veio normal, toque em "Normal". Deixe em branco o que não foi colhido.</div>
+    <div class="exb">${NUM_EX().map(k=>`<div class="exrow"><label for="xb_${k}">${EX[k].n}${EX[k].u?` <span class="muted small">${EX[k].u}</span>`:""}</label><input id="xb_${k}" data-xb="${k}" inputmode="decimal" autocomplete="off" value="${esc(B.v[k]||"")}" ${B.n[k]?"disabled placeholder='normal'":""}><button type="button" class="chip" data-act="xbn" data-v="${k}" aria-pressed="${!!B.n[k]}">Normal</button></div>`).join("")}</div>
+    <div class="inline" style="margin-top:10px"><button class="btn" type="submit">Lançar exames</button><span class="note">Use a hora da coleta, não a da digitação.</span></div>
   </form>
+  <form class="block" id="fex"><h3>Culturas</h3>${cultForm()}</form>
   <div class="block"><h3>Resultados</h3>${rows?`<div style="overflow-x:auto"><table class="extable"><thead><tr><th>Exame</th><th>Último</th><th>Coleta</th></tr></thead><tbody>${rows}</tbody></table></div>`:`<div class="note">Nenhum exame lançado.</div>`}</div>`;
 }
 
 function tAdm(p){
   const A_=ant(p);
-  return ANTCAT.map(([k,l,opts])=>{const extras=A_[k].filter(x=>!opts.includes(x));
-    return `<div class="block"><h3>${l}</h3><div class="chips">${[...opts,...extras].map(o=>`<button type="button" class="chip" data-act="anttog" data-k="${k}" data-v="${esc(o)}" aria-pressed="${A_[k].includes(o)}">${esc(o)}</button>`).join("")}<button type="button" class="chip" data-act="antout" data-k="${k}" aria-pressed="${S.antOut===k}">Outro</button></div>
+  return ANTCAT.map(([k,l,opts])=>{const sim=antSim(p,k), its=A_[k].filter(x=>!/^Nega /.test(x)), extras=its.filter(x=>!opts.includes(x));
+    return `<div class="block"><h3>${l}</h3><div class="chips"><button type="button" class="chip" data-act="antsn" data-k="${k}" data-v="nao" aria-pressed="${!sim}">${NEGK[k]}</button><button type="button" class="chip" data-act="antsn" data-k="${k}" data-v="sim" aria-pressed="${sim}">Sim</button></div>
+    ${sim?`<div class="chips" style="margin-top:8px">${[...opts.filter(o=>!/^Nega /.test(o)),...extras].map(o=>`<button type="button" class="chip" data-act="anttog" data-k="${k}" data-v="${esc(o)}" aria-pressed="${its.includes(o)}">${esc(o)}</button>`).join("")}<button type="button" class="chip" data-act="antout" data-k="${k}" aria-pressed="${S.antOut===k}">Outro</button></div>
     ${S.antOut===k?`<div class="inline" style="flex-wrap:nowrap"><input id="f_antout" placeholder="Digite e adicione" maxlength="60" autocomplete="off"><button type="button" class="btn sm" data-act="antadd" data-k="${k}">Adicionar</button></div>`:""}
-    ${k==="comorb"&&A_.comorb.includes("DRC")?`<div class="row2"><div class="field"><label for="f_crb">Creatinina basal (mg/dL)</label><input id="f_crb" data-f="ant.crBasal" inputmode="decimal" autocomplete="off" placeholder="Ex.: 1,8" value="${esc(A_.crBasal?fmtNum(A_.crBasal,"cr"):"")}"></div>
+    ${k==="comorb"&&its.includes("DRC")?`<div class="row2"><div class="field"><label for="f_crb">Creatinina basal (mg/dL)</label><input id="f_crb" data-f="ant.crBasal" inputmode="decimal" autocomplete="off" placeholder="Ex.: 1,8" value="${esc(A_.crBasal?fmtNum(A_.crBasal,"cr"):"")}"></div>
       <div class="field"><label for="f_crbd">De quando (opcional)</label><input id="f_crbd" data-f="ant.crBasalData" maxlength="20" placeholder="Ex.: ambulatório 08/2026" value="${esc(A_.crBasalData||"")}"></div></div>
       <div class="note">Com a basal preenchida, o app compara a creatinina com ela (alta ≥ 1,5× basal pelo KDIGO) em vez de usar o menor valor da internação.</div>`:""}
-    ${A_[k].length?"":`<div class="note">Nada marcado: aparece como "não informado" na evolução de admissão.</div>`}</div>`;}).join("")+
+    ${its.length?"":`<div class="note">Marque quais.</div>`}`:""}</div>`;}).join("")+
   `<div class="block"><h3>Resumo da admissão (opcional)</h3><textarea id="f_hda" data-f="ant.hda" rows="3" maxlength="400" placeholder="Ex.: dor lombar à direita há 3 dias, febre há 1 dia; TC com cálculo de 8 mm em ureter proximal direito">${esc(A_.hda)}</textarea>
   <div class="note">Entra só na evolução de admissão.</div></div>`;
 }
@@ -1099,7 +1151,7 @@ function registroAuditoria(p){
 function cultForm(){
   const c=S.cf, fungo=c.germe&&isFungo(c.germe), tsa=fungo?TSA_F:TSA_B;
   const ch=(k,opts,multi)=>`<div class="chips">${opts.map(o=>{const on=multi?c[k].includes(o):c[k]===o;return `<button type="button" class="chip" data-act="${multi?"cftog":"cf"}" data-k="${k}" data-v="${esc(o)}" aria-pressed="${on}">${esc(o)}</button>`;}).join("")}</div>`;
-  return `<div class="field"><label for="x_tipo">Exame</label><select id="x_tipo" ${c.editId?"disabled":""}>${EXORDER.map(k=>`<option value="${k}" ${S.exTipo===k?"selected":""}>${EX[k].n}</option>`).join("")}</select></div>
+  return `<div class="field"><label for="x_tipo">Exame</label><select id="x_tipo" ${c.editId?"disabled":""}>${CULT_EX().map(k=>`<option value="${k}" ${S.exTipo===k?"selected":""}>${EX[k].n}</option>`).join("")}</select></div>
     <div class="field"><label for="x_dt">Coleta (data e hora)</label><input id="x_dt" type="datetime-local" required value="${c.coleta}"></div>
     ${c.editId?`<div class="note">Registrando o resultado da ${EX[c.tipo].n.toLowerCase()} coletada em ${fmtDT(fromLocal(c.coleta))}.</div>`:""}
     <div class="field"><span class="flabel">Resultado</span>${ch("status",["Pendente","Negativa","Positiva"])}</div>
@@ -1140,26 +1192,24 @@ function vEquipe(){
 }
 function tEvo(p){
   const tipo=p.evoTipo||(p.admFeita?"dia":"adm");
-  const ev=evolucao(p,tipo), d=p.discutido&&hoje(p.discutido.em)?p.discutido.nome:null, extra=d&&!S.staff.includes(d)?[d]:[];
-  return `<div class="block"><h3>Caso discutido com</h3>
-    <div class="chips">${[...S.staff,...extra].map(n=>`<button type="button" class="chip" data-act="disc" data-v="${esc(n)}" aria-pressed="${d===n}">${esc(n)}</button>`).join("")}<button type="button" class="chip" data-act="disc" data-v="__nao" aria-pressed="${!d}">Não discutido</button></div>
-    <div class="inline" style="flex-wrap:nowrap"><input id="f_disc" placeholder="Outro nome" maxlength="40" autocomplete="off"><button type="button" class="btn sm ghost" data-act="discadd">Usar</button></div>
-    <div class="note">Vale só para hoje. Amanhã o campo volta a "Não discutido".</div></div>
-  <div class="block"><div class="seg" role="group" aria-label="Tipo de evolução"><button data-act="evotipo" data-v="adm" aria-pressed="${tipo==="adm"}">Admissão</button><button data-act="evotipo" data-v="dia" aria-pressed="${tipo==="dia"}">Diária</button></div>
+  const ev=evolucao(p,tipo);
+  return `  <div class="block"><div class="seg" role="group" aria-label="Tipo de evolução"><button data-act="evotipo" data-v="adm" aria-pressed="${tipo==="adm"}">Admissão</button><button data-act="evotipo" data-v="dia" aria-pressed="${tipo==="dia"}">Diária</button></div>
     <div class="note">${tipo==="adm"?"Admissão: inclui resumo, comorbidades, alergias, medicações e cirurgias prévias.":"Diária: não repete os antecedentes; mantém só a linha de alergias."}</div>
-    ${ev.antigos?`<div class="alert warn">${ev.antigos} exame${ev.antigos>1?"s":""} antigo${ev.antigos>1?"s":""} no texto, marcado${ev.antigos>1?"s":""} [ANTIGO]. Atualize ou mantenha a marcação ao colar.</div>`:""}
+    ${ev.antigos?`<div class="alert warn">Os exames mais recentes passaram da validade e saem marcados [ANTIGOS]. Atualize antes de colar.</div>`:""}
     ${ev.falt?`<div class="alert warn">${ev.falt} exame${ev.falt>1?"s":""} exigido${ev.falt>1?"s":""} sem resultado.</div>`:""}
     <div class="note">Sugestão gerada a partir das opções marcadas. Revise e ajuste antes de colar no MV; você pode editar aqui.</div>
-    ${S.evoDraft&&S.evoDraft.id===p.id&&S.evoDraft.tipo===tipo?`<div class="alert info">Você editou o texto à mão. Mudanças nas opções acima não entram no texto até tocar em "Gerar de novo" (que descarta a edição).</div>`:""}
+    ${S.evoDraft&&S.evoDraft.id===p.id&&S.evoDraft.tipo===tipo?`<div class="alert info">Você editou o texto à mão. Mudanças nas opções acima não entram no texto até tocar em "Gerar nova evolução" (que descarta a edição).</div>`:""}
     <textarea id="evo" class="evo" aria-label="Texto da evolução">${esc(S.evoDraft&&S.evoDraft.id===p.id&&S.evoDraft.tipo===tipo?S.evoDraft.texto:ev.texto)}</textarea>
-    <div class="inline"><button class="btn" data-act="copiar">Copiar e registrar evolução</button><button class="btn ghost" data-act="regen">Gerar de novo</button></div>
+    <div class="inline" style="justify-content:space-between;flex-wrap:nowrap"><button class="btn" data-act="gerar">Gerar nova evolução</button><button class="btn ghost" data-act="copiar">Copiar evolução</button></div>
+    <div class="note">"Gerar nova evolução" monta o texto e pede confirmação para registrar. "Copiar" leva o texto para colar no MV.</div>
   </div>`;
 }
 
 function tReg(p){
   const hist=(p.hist||[]).slice().reverse();
   return `<form class="block" id="fid"><h3>Identificação</h3>
-    <div class="row2"><div class="field"><label for="i_leito">Leito</label><input id="i_leito" value="${esc(p.leito)}"></div><div class="field"><label for="i_pront">Prontuário / SAME</label><input id="i_pront" value="${esc(p.pront)}"></div></div>
+    ${locForm("i",p)}
+    <div class="field"><label for="i_pront">Prontuário / SAME</label><input id="i_pront" value="${esc(p.pront)}"></div>
     <div class="field"><label for="i_nome">Primeiro nome + iniciais</label><input id="i_nome" value="${esc(p.nome)}"></div>
     <div class="field"><label for="i_dih">Internação</label><input id="i_dih" type="datetime-local" value="${toLocal(p.dih)}"></div>
     <button class="btn sm" type="submit">Salvar identificação</button></form>
@@ -1168,14 +1218,14 @@ function tReg(p){
     <div class="note">Esse registro vira o indicador de gestão: tempo decisão → sala por nível e motivo de atraso.</div></div>
   <div class="block"><h3>Log de evoluções</h3>${S.role!=="staff"?`<div class="note">Visível apenas para staffs.</div>`:(()=>{const lg=(p.logEvo||[]).slice().reverse();
     return lg.length?`<div class="log" style="display:flex;flex-direction:column;gap:8px">${lg.map(x=>`<details class="logevo"><summary><span class="mono">${fmtDT(x.em)}</span> · <b>${esc(x.por)}</b> (${x.perfil==="staff"?"staff":"residente"}) · evolução ${x.tipo==="adm"?"de admissão":"diária"}</summary><pre>${esc(x.texto)}</pre></details>`).join("")}</div>`:`<div class="note">Nenhuma evolução registrada ainda.</div>`;})()}
-    <div class="note">Uma entrada por evolução gerada (ao tocar em "Copiar e registrar evolução"), com hora, autor e o texto daquele momento.</div></div>
+    <div class="note">Uma entrada por evolução gerada (ao confirmar o registro), com hora, autor e o texto daquele momento.</div></div>
   <div class="block"><h3>Atualização e revisão</h3><div class="small">Atualizado: ${p.atualizado?`${esc(p.atualizado.por)} · ${fmtDT(p.atualizado.em)}`:"—"}<br>Revisado: ${p.revisado?`${esc(p.revisado.por)} · ${fmtDT(p.revisado.em)}${revisadoOk(p)?"":" (antes da última atualização)"}`:"—"}</div></div>
   <div class="block"><h3>Alta</h3><div class="note">Os dados deste paciente existem no app só até a alta. Na alta, nome, leito, exames, culturas e evoluções são apagados de forma definitiva. Fica só o SAME com os dados de auditoria (tempos, atrasos, complicações). O registro oficial é o prontuário.</div>
     ${S.confirmAlta?`<div class="field"><span class="flabel">Desfecho</span><div class="chips">${DESFECHO.map(o=>`<button type="button" class="chip" data-act="af" data-k="desfecho" data-v="${o}" aria-pressed="${S.af.desfecho===o}">${o}</button>`).join("")}</div></div>
       <div class="field"><span class="flabel">Complicações na internação</span><div class="chips">${COMPL.map(o=>`<button type="button" class="chip" data-act="aftog" data-v="${o}" aria-pressed="${S.af.compl.includes(o)}">${o}</button>`).join("")}</div></div>
       <div class="field"><span class="flabel">Clavien-Dindo (marque o maior grau ocorrido)</span><div class="cdlist">${CLAVIEN.map(o=>`<button type="button" class="chip cd" data-act="af" data-k="clavien" data-v="${o}" aria-pressed="${S.af.clavien===o}"><b>${o==="Sem complicação"?o:"Grau "+o}</b><span>${CLAVIEN_D[o]}</span></button>`).join("")}</div>
         <div class="note">Dindo, Demartines e Clavien, Ann Surg 2004. Se o paciente sair com sequela (ex.: perda de função renal), anote o sufixo "d" no prontuário.</div></div>
-      <div class="alert crit">Apagar definitivamente os dados do leito ${esc(p.leito)} (${esc(p.nome)})? Fica só o registro de auditoria com o SAME. Confira se a última evolução já está no MV.</div>
+      <div class="alert crit">Apagar definitivamente os dados de ${esc(locEvo(p))} (${esc(p.nome)})? Fica só o registro de auditoria com o SAME. Confira se a última evolução já está no MV.</div>
       <div class="inline"><button class="btn sm danger" data-act="altaok" ${S.af.desfecho?"":"disabled"}>Dar alta e apagar</button><button class="btn sm ghost" data-act="altacancel">Cancelar</button>${S.af.desfecho?"":`<span class="note">Escolha o desfecho.</span>`}</div>`:`<button class="btn sm ghost" data-act="alta">Dar alta e apagar dados</button>`}</div>`;
 }
 
@@ -1214,7 +1264,8 @@ document.addEventListener("click",ev=>{
     case "dkeep": S.askNext=null; break;
     case "dask": S.askNext=()=>{}; break;
     case "filter": S.filter=v; break;
-    case "open": S.sel=b.dataset.id; S.view="detail"; S.tab="resumo"; S.pendLv=null; S.confirmAlta=false; newBase(); window.scrollTo(0,0); break;
+    case "floc": S.floc=v; break;
+    case "open": S.sel=b.dataset.id; S.view="detail"; S.tab="resumo"; S.pendLv=null; S.confirmAlta=false; S.exB=null; S.askReg=null; newBase(); window.scrollTo(0,0); break;
     case "back": guard(()=>{S.view="list"; S.sel=null; S.base=null; window.scrollTo(0,0);}); break;
     case "tab": if(v===S.tab) break; guard(()=>{S.tab=v; newBase(); window.scrollTo(0,0);}); break;
     case "novo": guard(()=>{S.view="novo"; window.scrollTo(0,0);}); break;
@@ -1238,13 +1289,17 @@ document.addEventListener("click",ev=>{
     case "decagora": p.decisao=new Date().toISOString(); touch(p); save(); break;
     case "revisar": if(S.role!=="staff") return; p.revisado={por:S.user.nome,em:new Date().toISOString()}; commitDraft(); toast("Marcado como revisado e alterações salvas"); break;
     case "delex": p.exames=p.exames.filter(e=>e.id!==b.dataset.id); touch(p); save(); break;
-    case "copiar": { const ta=document.getElementById("evo"); const t=ta.value;
-      { const lg=(p.logEvo=p.logEvo||[]), u=lg[lg.length-1];
-        if(u&&u.por===S.user.nome&&u.texto===t){ toast("Texto igual ao já registrado: copiado sem novo registro"); }
-        else { lg.push({em:new Date().toISOString(),por:S.user.nome,perfil:S.user.perfil,tipo:(p.evoTipo||(p.admFeita?"dia":"adm")),texto:t}); } save(); }
-      S.evoDraft=null; commitDraft();
-      if((p.evoTipo||(p.admFeita?"dia":"adm"))==="adm"&&!p.admFeita){p.admFeita=true;p.evoTipo=null;commitDraft();}
-      const done=()=>toast("Texto copiado. Revise antes de assinar no MV.");
+    case "gerar": { const tipo=p.evoTipo||(p.admFeita?"dia":"adm"); S.evoDraft=null; S.askReg={id:p.id,tipo,texto:evolucao(p,tipo).texto}; break; }
+    case "regno": S.askReg=null; break;
+    case "regok": { const a=S.askReg; S.askReg=null; if(!a||a.id!==p.id) break;
+      const lg=(p.logEvo=p.logEvo||[]), u=lg[lg.length-1];
+      if(u&&u.por===S.user.nome&&u.texto===a.texto) toast("Texto igual ao já registrado: nada novo no log");
+      else { lg.push({em:new Date().toISOString(),por:S.user.nome,perfil:S.user.perfil,tipo:a.tipo,texto:a.texto}); toast(a.copied?"Texto registrado":"Evolução registrada. Toque em Copiar evolução para colar no MV."); }
+      if(a.tipo==="adm"&&!p.admFeita){p.admFeita=true;p.evoTipo=null;}
+      S.evoDraft=a.copied?S.evoDraft:null; commitDraft(); break; }
+    case "copiar": { const ta=document.getElementById("evo"); const t=ta.value, tipo=p.evoTipo||(p.admFeita?"dia":"adm");
+      const lg=p.logEvo||[], u=lg[lg.length-1], reg=u&&u.texto===t;
+      const done=()=>{ if(reg) toast("Texto copiado. Revise antes de assinar no MV."); else { S.askReg={id:p.id,tipo,texto:t,copied:true}; render(); } };
       const fallback=()=>{ta.focus();ta.select();toast("Selecionado: use Copiar do celular");};
       try{ navigator.clipboard.writeText(t).then(done,fallback);}catch(e){fallback();} return; }
     case "regen": S.evoDraft=null; break;
@@ -1260,8 +1315,8 @@ document.addEventListener("click",ev=>{
     case "atbtog": { const ab=atbs(p), i=ab.findIndex(x=>x.nome===v); i>=0?ab.splice(i,1):ab.push({nome:v,inicio:new Date().toISOString()}); touch(p); save(); break; }
     case "atbout": S.atbOut=!S.atbOut; break;
     case "atbadd": { const n=(document.getElementById("f_atbo").value||"").trim(); if(!n){toast("Digite o nome");return;} const ab=atbs(p); if(!ab.some(x=>x.nome.toLowerCase()===n.toLowerCase())) ab.push({nome:n,inicio:new Date().toISOString()}); S.atbOut=false; touch(p); save(); break; }
-    case "disc": { if(v==="__nao") p.discutido=null; else p.discutido={nome:v,em:new Date().toISOString(),por:roleName(S.role)}; touch(p); save(); break; }
-    case "discadd": { const n=(document.getElementById("f_disc").value||"").trim(); if(!n){toast("Digite o nome");return;} p.discutido={nome:n,em:new Date().toISOString(),por:roleName(S.role)}; touch(p); save(); break; }
+    case "disc": { if(v==="__nao") p.discutido=null; else { const d=discNomes(p).slice(), i=d.indexOf(v); i>=0?d.splice(i,1):d.push(v); p.discutido=d.length?{nomes:d,em:new Date().toISOString(),por:roleName(S.role)}:null; } touch(p); save(); break; }
+    case "discadd": { const n=(document.getElementById("f_disc").value||"").trim(); if(!n){toast("Digite o nome");return;} const d=discNomes(p).slice(); if(!d.includes(n)) d.push(n); p.discutido={nomes:d,em:new Date().toISOString(),por:roleName(S.role)}; touch(p); save(); break; }
     case "equipe": guard(()=>{S.view="equipe"; S.sel=null; S.base=null; window.scrollTo(0,0);}); break;
     case "stdel": { if(!isChefe()||v===S.chefe) return; const k=b.dataset.k||"staff"; if(!["staff","res","enf"].includes(k)) return; S[k]=S[k].filter(x=>x!==v); delete S.emails[v]; save(); toast("Usuário removido"); break; }
     case "uadd": { if(!isChefe()) return; const n=document.getElementById("u_nome").value.trim(), m=document.getElementById("u_mail").value.trim(), pf=document.getElementById("u_perfil").value;
@@ -1285,6 +1340,11 @@ document.addEventListener("click",ev=>{
     case "af": S.af[b.dataset.k]=S.af[b.dataset.k]===v?null:v; break;
     case "aftog": { const c=S.af.compl,i=c.indexOf(v); if(i>=0)c.splice(i,1); else { if(v==="Nenhuma") c.length=0; else {const j=c.indexOf("Nenhuma"); if(j>=0)c.splice(j,1);} c.push(v);} break; }
     case "anttog": { const arr=ant(p)[b.dataset.k], i=arr.indexOf(v); if(i>=0) arr.splice(i,1); else { if(/^Nega /.test(v)) arr.length=0; else {const j=arr.findIndex(x=>/^Nega /.test(x)); if(j>=0) arr.splice(j,1);} arr.push(v);} touch(p); save(); break; }
+    case "antsn": { const a=ant(p), k=b.dataset.k; if(!NEGK[k]) break; if(v==="sim"){ (a.sim=a.sim||{})[k]=true; a[k]=a[k].filter(x=>!/^Nega /.test(x)); } else { a[k]=[]; if(a.sim) delete a.sim[k]; if(S.antOut===k) S.antOut=null; } touch(p); save(); break; }
+    case "atbsn": { const cl=p.clinica||(p.clinica={}); if(v==="sim") cl.atbSim=true; else { cl.atbs=[]; delete cl.atbSim; S.atbOut=false; } touch(p); save(); break; }
+    case "orsn": p.orientAlta=v==="sim"?true:null; touch(p); save(); break;
+    case "orout": p.orientOutra=p.orientOutra!=null?null:""; touch(p); save(); break;
+    case "xbn": { const B=S.exB; if(!B) break; B.n[v]=!B.n[v]; if(B.n[v]) delete B.v[v]; break; }
     case "antout": S.antOut=S.antOut===b.dataset.k?null:b.dataset.k; break;
     case "antadd": { const n=(document.getElementById("f_antout").value||"").trim(); if(!n){toast("Digite o item");return;} const arr=ant(p)[b.dataset.k]; const j=arr.findIndex(x=>/^Nega /.test(x)); if(j>=0) arr.splice(j,1); if(!arr.includes(n)) arr.push(n); S.antOut=null; touch(p); save(); break; }
     case "exview": S.exView=v; break;
@@ -1301,9 +1361,14 @@ document.addEventListener("click",ev=>{
 
 document.addEventListener("change",ev=>{
   const t=ev.target, p=cur();
+  if(/^[ni]_(setor|cuid)$/.test(t.id)){const x=t.id[0], v=t.value;
+    if(t.id.endsWith("setor")){document.getElementById(x+"_wl").hidden=v==="ps"; document.getElementById(x+"_wp").hidden=v!=="ps"; document.getElementById(x+"_ll").textContent=/^UTI/.test(v)?"Leito (opcional)":"Leito";}
+    else document.getElementById(x+"_we").hidden=v!=="par"; return;}
+  if(t.id==="xb_dt"&&S.exB){S.exB.dt=t.value; return;}
   if(t.id==="x_tipo"){S.exTipo=t.value; S.cf=null; render(); return;}
   if(t.id==="x_dt"&&S.cf&&EX[S.exTipo].txt){S.cf.coleta=t.value; return;}
   if(p&&t.dataset.atbi!=null){ const ab=atbs(p), x=ab[+t.dataset.atbi]; if(x&&t.value){x.inicio=fromLocal(t.value+"T00:00"); touch(p); save(); render();} return; }
+  if(p&&t.dataset.atbf!=null){ const x=atbs(p)[+t.dataset.atbf]; if(x){x.fim=t.value?fromLocal(t.value+"T00:00"):null; touch(p); save(); render();} return; }
   if(p&&t.dataset.cmm!=null){ const k=calcs(p)[+t.dataset.cmm]; if(k){const x=num(t.value); k.mm=x>0?x:null; touch(p); save(); render();} return; }
   if(p&&t.dataset.drn!=null){ const d=((p.clinica||(p.clinica={})).drenos||[])[+t.dataset.drn]; if(d){ if(t.dataset.k==="deb"){const x=num(t.value); d.deb=t.value===""?null:(x>=0?Math.round(x):null);} else d.local=t.value.trim(); touch(p); save(); render(); } return; }
   if(p&&t.id==="f_eld"){ (p.elet=p.elet||{}).data=t.value; touch(p); save(); render(); return; }
@@ -1318,6 +1383,7 @@ document.addEventListener("change",ev=>{
   else if(false){}
   else if(f==="procFeito.nome"){ setPath(p,f,t.value); }
   else if(f==="obs"){ p.obs=t.value.trim(); }
+  else if(f==="orientOutra"){ p.orientOutra=t.value.trim(); }
   else if(f==="peso"){ const x=num(t.value); p.peso=x>0&&x<400?Math.round(x*10)/10:null; }
   else if(f==="clinica.debUr"){ const x=num(t.value); (p.clinica||(p.clinica={})).debUr=t.value===""?null:(x>=0?Math.round(x):null); }
   else if(f==="procOutro"){ p.procOutro=t.value.trim(); }
@@ -1331,6 +1397,8 @@ document.addEventListener("change",ev=>{
 
 document.addEventListener("input",ev=>{
   if(ev.target.id==="evo"){const p=cur(); if(p) S.evoDraft={id:p.id,tipo:p.evoTipo||(p.admFeita?"dia":"adm"),texto:ev.target.value}; return;}
+  if(ev.target.id==="n_leito"||ev.target.id==="i_leito"){ if(ev.target.value.includes(",")) ev.target.value=ev.target.value.replace(/,/g,"."); return; }
+  if(ev.target.dataset&&ev.target.dataset.xb&&S.exB){ S.exB.v[ev.target.dataset.xb]=ev.target.value; return; }
   if(ev.target.id==="cf_outro"&&S.cf){S.cf.germeOutro=ev.target.value;return;}
   if(ev.target.id==="n_nome"||ev.target.id==="i_nome"){
     const w=ev.target.value.trim().split(/\s+/).filter(x=>x.replace(/\./g,"").length>2);
@@ -1344,11 +1412,21 @@ document.addEventListener("submit",ev=>{
     const nome=document.getElementById("n_nome").value.trim();
     if(nome.split(/\s+/).filter(x=>x.replace(/\./g,"").length>2).length>1){toast("Use só o primeiro nome e as iniciais");return;}
     const cond=document.getElementById("n_cond").value, tipo=document.getElementById("n_tipo").value;
-    const np={id:uid(),leito:document.getElementById("n_leito").value.trim(),nome,pront:document.getElementById("n_pront").value.trim(),
+    const lc=readLoc("n"); if(lc.err){toast(lc.err);return;}
+    const np={id:uid(),setor:lc.setor,leito:lc.leito,parecer:lc.parecer,nome,pront:document.getElementById("n_pront").value.trim(),
       dih:fromLocal(document.getElementById("n_dih").value||toLocal(new Date().toISOString())),cond,lado:"—",flags:[],status:"aguardando",proc:null,decisao:null,
       nivel:COND[cond].base,tipo,elet:tipo==="eletivo"?{data:"",turno:null}:undefined,clinica:{},plano:[],obs:"",exames:[],estouros:[],hist:[{em:new Date().toISOString(),por:roleName(S.role),de:null,para:COND[cond].base,motivo:"Nível padrão da condição"}],revisado:null};
     touch(np); S.patients.push(np); S.sel=np.id; S.view="detail"; S.tab="adm"; newBase(); save(); render(); toast("Paciente internado"); return;
   }
+  if(f.id==="fexb"&&p){ const B=S.exB||{v:{},n:{}}; const dt=document.getElementById("xb_dt").value; if(!dt){toast("Informe a hora da coleta");return;}
+    if(new Date(fromLocal(dt))>new Date(Date.now()+5*60e3)){toast("A coleta está no futuro");return;}
+    const co=fromLocal(dt), add=[], bad=[];
+    NUM_EX().forEach(k=>{ if(B.n[k]){ add.push({id:uid(),tipo:k,valor:"normal",normal:true,coleta:co}); return; }
+      const val=((document.getElementById("xb_"+k)||{}).value||"").trim(); if(!val) return;
+      let x=num(val); if(isNaN(x)){bad.push(EX[k].n);return;} if(k==="leuc"&&x<200) x*=1000; if(k==="plaq"&&x<2000) x*=1000; add.push({id:uid(),tipo:k,valor:String(x),coleta:co}); });
+    if(bad.length){toast("Valor inválido: "+bad.join(", "));return;}
+    if(!add.length){toast("Preencha um valor ou marque Normal");return;}
+    p.exames.push(...add); S.exB=null; touch(p); save(); render(); toast(`${add.length} exame${add.length>1?"s":""} lançado${add.length>1?"s":""}`); return; }
   if(f.id==="fex"&&p){
     if(EX[S.exTipo].txt&&S.cf){const c=S.cf; const dt=document.getElementById("x_dt").value; if(!dt){toast("Informe a hora da coleta");return;}
       if(c.status==="Positiva"&&!c.germe){toast("Selecione o germe");return;}
@@ -1365,7 +1443,7 @@ document.addEventListener("submit",ev=>{
     p.exames.push({id:uid(),tipo,valor:val,coleta:fromLocal(dt)}); touch(p); save(); render(); toast(`${EX[tipo].n} lançado`); return;
   }
   if(f.id==="fid"&&p){
-    p.leito=document.getElementById("i_leito").value.trim()||p.leito; p.pront=document.getElementById("i_pront").value.trim()||p.pront;
+    {const lc=readLoc("i"); if(lc.err){toast(lc.err);return;} p.setor=lc.setor; p.leito=lc.leito; p.parecer=lc.parecer;} p.pront=document.getElementById("i_pront").value.trim()||p.pront;
     const n=document.getElementById("i_nome").value.trim(); if(n) p.nome=n; const d=document.getElementById("i_dih").value; if(d) p.dih=fromLocal(d);
     touch(p); save(); render(); toast("Identificação salva");
   }
