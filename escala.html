@@ -106,7 +106,7 @@ textarea{width:100%;min-height:120px;font:14px/1.4 ui-monospace,monospace;border
 .rotag{display:none}.ro .rotag{display:block}
 .meus[hidden]{display:none!important}.meus{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:6px 0 4px}.btn[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .so td.cell .chip:not(.mine){display:none}.so #sheet tbody tr:not(.mine){display:none}
-</style>
+td.cell.chg{background:#141210;color:#f4f1ec;border-color:#ffd400}td.chg .chip{background:#f4f1ec;color:#141210}td.empty.chg{background:transparent;border:2px solid #ffd400}</style>
 </head>
 <body>
 <header class="band">
@@ -128,7 +128,7 @@ textarea{width:100%;min-height:120px;font:14px/1.4 ui-monospace,monospace;border
 <div class="box"><h3>Apagar</h3><div class="trash" id="trash" data-cell="DEL">Solte aqui para apagar, ou selecione o nome e use "Apagar este nome"</div></div>
 </div>
 <div class="gridwrap"><table class="g" id="g"></table></div>
-<div class="legend"><span><i class="sw" style="background:#141210"></i>igual ao padrão</span><span><i class="sw" style="background:#ffd400"></i>alterada</span><span><i class="sw" style="border:2px solid var(--brick)"></i>PS abaixo da meta</span><span><i class="sw" style="border:2px solid #e8a200"></i>na média fecha, mas falta em alguma semana do rodízio</span><span><i class="sw" style="border:2px dashed #8a8580"></i>período eletivo: PS com meta 3 se ninguém estiver na linha Centro cirúrgico; com um nome lá, meta 2</span><span><b>Negrito</b> = estatutário</span><span>½ ¼ ¾ = fração das semanas em que a pessoa está naquela casa</span></div>
+<div class="legend"><span><i class="sw" style="background:#141210"></i>igual ao padrão</span><span><i class="sw" style="background:#141210;border:2px solid #ffd400"></i>alterada</span><span><i class="sw" style="border:2px solid var(--brick)"></i>PS abaixo da meta</span><span><i class="sw" style="border:2px solid #e8a200"></i>na média fecha, mas falta em alguma semana do rodízio</span><span><i class="sw" style="border:2px dashed #8a8580"></i>período eletivo: PS com meta 3 se ninguém estiver na linha Centro cirúrgico; com um nome lá, meta 2</span><span><b>Negrito</b> = estatutário</span><span>½ ¼ ¾ = fração das semanas em que a pessoa está naquela casa</span></div>
 <h2 style="margin-top:18px">Cumprimento da carga horária semanal</h2>
 <p class="mut" hidden>Atualiza a cada mudança. "Cumpriu" vale para diferença de até 1 h para mais ou para menos. Toque numa linha para destacar a pessoa na grade.</p>
 <div class="scroll"><table class="s" id="sheet"></table></div>
@@ -177,7 +177,7 @@ const cc=new Set(['Quarta|Manhã','Quarta|Tarde','Sexta|Manhã','Sexta|Tarde']);
 const fr=f=>f>=1?'':f===.5?'15/15 d':Math.abs(f-1/3)<.01?'a cada 3 sem':f===.25?'1×/mês':f===.75?'¾':String(f);
 const hrs=(c)=>{const[s,,t]=c.c.split('|');if(c.c==='POOL'||c.c==='DEL')return 0;if(c.hx)return c.hx;if(s==='Preceptoria')return c.h0;const r=ROWS.find(r=>r[0]===s&&r[1]===t);return r?r[2]:6};
 const origSet={};T.chips.forEach(c=>{(origSet[c.c]=origSet[c.c]||[]).push(String(c.id))});
-const save=()=>{try{localStorage.setItem('urobase-demo-escala-v3',JSON.stringify({s:state,n:nextId,t:[$('thuM').checked,$('thuT').checked]}))}catch(e){}};
+const save=()=>{try{localStorage.setItem('urobase-demo-escala-v4',JSON.stringify({s:state,n:nextId,t:[$('thuM').checked,$('thuT').checked]}))}catch(e){}};
 const push=()=>{hist.push(JSON.stringify(state));if(hist.length>80)hist.shift()};
 const isChanged=key=>{const L=state.filter(c=>c.c===key);const a=L.map(c=>String(c.id)).sort().join(),b=(origSet[key]||[]).slice().sort().join();return a!==b||L.some(c=>c.f0!==undefined&&c.f!==c.f0)};
 const chipHTML=c=>{const d=DOC[c.n]||{};return `<span class="chip ${EU&&c.n===EU?'mine':''} ${d.v==='SES'?'ses':''} ${c.id===selId?'sel':''} ${hot&&hot!==c.n?'dim':''}" tabindex="0" role="button" data-id="${c.id}" title="${esc(c.n+(d.v==='SES'?' · estatutário':' · celetista'))}">${esc(c.n)}${c.f<1?` <i>${fr(c.f)}</i>`:''}</span>`};
@@ -271,7 +271,7 @@ $('scen')&&$('scen').addEventListener('click',()=>{push();state=fresh();
  const b=find('Fábio','Cinderela|Quinta|Noite');if(b)b.c='POOL';
  selId=null;render()});
 $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('chg').value);$('copied').textContent='Copiado.'}catch(e){$('chg').select();$('copied').textContent='Selecionei o texto: use Ctrl+C.'}});
-try{const s=JSON.parse(localStorage.getItem('urobase-demo-escala-v3')||'null');if(s&&Array.isArray(s.s)){state=s.s;nextId=s.n||1000;$('thuM').checked=!!s.t?.[0];$('thuT').checked=!!s.t?.[1]}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('urobase-demo-escala-v4')||'null');if(s&&Array.isArray(s.s)){state=s.s;nextId=s.n||1000;$('thuM').checked=!!s.t?.[0];$('thuT').checked=!!s.t?.[1]}}catch(e){}
 render();
 }
 </script>
