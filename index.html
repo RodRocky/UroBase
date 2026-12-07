@@ -1259,10 +1259,11 @@ function mapaLinha(m){
       ${m.amb?"":`<div class="small muted">${[m.staff,m.res].filter(Boolean).map(esc).join(" · ")||"Staff a definir"}${m.dih?` · internação ${ddmm(m.dih)}`:""}</div>`}</div>
     <div style="text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:6px">${m.jud?`<span class="tag crit">⚖ Judicial</span>`:""}${tg}${editaMapa()?`<button class="del" data-act="mapaed" data-id="${esc(m.id)}">editar</button>`:""}</div></div>`;
 }
+const escUrl=()=>`escala.html?${isChefe()?"":"ro=1&"}eu=${encodeURIComponent(S.user.nome)}`;
 function vEscala(){
-  return `${banner()}<div class="dhead"><div class="r"><button class="back" data-act="back">‹ Quadro</button><h2 style="font-size:17px">Escala médica</h2></div></div>
-  <div class="block"><div class="note">${isChefe()?"Arraste os nomes entre os períodos.":"Só o chefe do serviço edita a escala; aqui você consulta."} O painel abaixo da grade recalcula o mínimo de 2 no PS e as horas de cada um contra o contrato. Nomes e cargas são fictícios.</div><a class="btn sm ghost" href="escala.html${isChefe()?"":"?ro=1"}" target="_blank" rel="noopener" style="margin-top:8px;display:inline-block">Abrir em tela cheia</a></div>
-  <iframe src="escala.html${isChefe()?"":"?ro=1"}" title="Escala interativa" style="width:min(1400px,calc(100vw - 16px));position:relative;left:50%;transform:translateX(-50%);height:calc(100vh - 150px);min-height:560px;border:1px solid var(--line);border-radius:8px;background:#fff"></iframe>`;
+  return `${banner()}<div class="dhead"><div class="r"><button class="back" data-act="back">‹ Quadro</button><h2 style="font-size:17px">Escala Urologia</h2></div></div>
+  <div style="text-align:right;margin:-4px 0 6px"><a class="del" href="${escUrl()}" target="_blank" rel="noopener">Abrir em tela cheia</a></div>
+  <iframe src="${escUrl()}" title="Escala Urologia" style="width:min(1400px,calc(100vw - 16px));position:relative;left:50%;transform:translateX(-50%);height:calc(100vh - 110px);min-height:560px;border:1px solid var(--line);border-radius:8px;background:#fff"></iframe>`;
 }
 function vMapa(){
   const sem=S.mapaVis!=="mes", ym=S.mapaMes||mesAtual(), sg=S.mapaSem||segDe(), fim=diaMais(sg,6);
