@@ -793,6 +793,7 @@ function render(){
   else if(S.view==="auditoria") app.innerHTML=isChefe()?vAudit():"";
   else if(S.view==="mapa") app.innerHTML=podeMapa()?vMapa():"";
   else if(S.view==="escala") app.innerHTML=vEscala();
+  else if(S.view==="dj") app.innerHTML=["staff","res"].includes(S.role)?vDJ():"";
   else app.innerHTML=vDetail();
   if(S.askReg&&S.view==="detail"&&S.askReg.id===S.sel&&!S.askNext) app.insertAdjacentHTML("beforeend",vReg());
   if(S.askNext) { if(isDirty()) app.insertAdjacentHTML("beforeend",vAsk()); else { const f=S.askNext; S.askNext=null; f(); render(); } }
@@ -876,7 +877,7 @@ function vList(){
   const qf=q.filter(flt), ff=f.filter(flt), ef=el.filter(flt);
   const now=new Date();
   return `${banner()}<header class="top">
-    <div class="toprow"><div><h1 class="brand">Uro<span>Base</span></h1><div class="small muted">${pad(now.getDate())}/${pad(now.getMonth()+1)} · ${S.patients.length} internados${podeMapa()?` · <button class="del" data-act="mapa">Mapa cirúrgico</button>`:""}${window.UROBASE_DEMO&&["staff","res"].includes(S.role)?` · <button class="del" data-act="escala">Escala</button>`:""}${S.role==="staff"?` · <button class="del" data-act="equipe">Usuários</button>${isChefe()?` · <button class="del" data-act="auditoria">Auditoria</button>`:""}`:""}</div></div>${roleSeg()}</div>
+    <div class="toprow"><div><h1 class="brand">Uro<span>Base</span></h1><div class="small muted">${pad(now.getDate())}/${pad(now.getMonth()+1)} · ${S.patients.length} internados${podeMapa()?` · <button class="del" data-act="mapa">Mapa cirúrgico</button>`:""}${window.UROBASE_DEMO&&["staff","res"].includes(S.role)?` · <button class="del" data-act="escala">Escala</button>`:""}${["staff","res"].includes(S.role)?(()=>{const d=djPend();return ` · <button class="del" data-act="djver">Duplo J${d.n?` (${d.n}${d.venc?`, ${d.venc} vencido${d.venc>1?"s":""}`:""})`:""}</button>`;})():""}${S.role==="staff"?` · <button class="del" data-act="equipe">Usuários</button>${isChefe()?` · <button class="del" data-act="auditoria">Auditoria</button>`:""}`:""}</div></div>${roleSeg()}</div>
     <div class="counts">${counts.map(([l,n])=>`<span class="count"><span class="pill ${l}">${l}</span><span class="mono">${n}</span></span>`).join("")}${el.length?`<span class="count"><span class="pill fora">ELET</span><span class="mono">${el.length}</span></span>`:""}${f.length?`<span class="count"><span class="pill fora">PÓS</span><span class="mono">${f.length}</span></span>`:""}</div>
     <div class="filters" role="group" aria-label="Local" style="flex-wrap:wrap;overflow:visible">${[["todos","Todos"],["ps","Pronto-Socorro"],["srpa","SRPA"],["enfuti","Enfermaria/UTI"],["parecer","Pareceres"]].map(([v,t])=>`<button data-act="floc" data-v="${v}" aria-pressed="${fl_===v}">${t} <span class="mono">${S.patients.filter(v==="ps"?isPS:v==="srpa"?isSRPA:v==="enfuti"?(p=>!isPS(p)&&!isSRPA(p)):v==="parecer"?(p=>!!p.parecer):(()=>true)).length}</span></button>`).join("")}</div>
     <div class="filters" role="group" aria-label="Filtro">${[["todos","Todos"],["alerta","Com pendência"],["naorev","Não revisados"]].map(([v,t])=>`<button data-act="filter" data-v="${v}" aria-pressed="${S.filter===v}">${t}</button>`).join("")}</div>
@@ -1260,8 +1261,8 @@ function mapaLinha(m){
 }
 function vEscala(){
   return `${banner()}<div class="dhead"><div class="r"><button class="back" data-act="back">‹ Quadro</button><h2 style="font-size:17px">Escala médica</h2></div></div>
-  <div class="block"><div class="note">Arraste os nomes entre os períodos. O painel abaixo da grade recalcula o mínimo de 2 no PS e as horas de cada um contra o contrato. Nomes e cargas são fictícios.</div><a class="btn sm ghost" href="escala.html" target="_blank" rel="noopener" style="margin-top:8px;display:inline-block">Abrir em tela cheia</a></div>
-  <iframe src="escala.html" title="Escala interativa" style="width:min(1400px,calc(100vw - 16px));position:relative;left:50%;transform:translateX(-50%);height:calc(100vh - 150px);min-height:560px;border:1px solid var(--line);border-radius:8px;background:#fff"></iframe>`;
+  <div class="block"><div class="note">${isChefe()?"Arraste os nomes entre os períodos.":"Só o chefe do serviço edita a escala; aqui você consulta."} O painel abaixo da grade recalcula o mínimo de 2 no PS e as horas de cada um contra o contrato. Nomes e cargas são fictícios.</div><a class="btn sm ghost" href="escala.html${isChefe()?"":"?ro=1"}" target="_blank" rel="noopener" style="margin-top:8px;display:inline-block">Abrir em tela cheia</a></div>
+  <iframe src="escala.html${isChefe()?"":"?ro=1"}" title="Escala interativa" style="width:min(1400px,calc(100vw - 16px));position:relative;left:50%;transform:translateX(-50%);height:calc(100vh - 150px);min-height:560px;border:1px solid var(--line);border-radius:8px;background:#fff"></iframe>`;
 }
 function vMapa(){
   const sem=S.mapaVis!=="mes", ym=S.mapaMes||mesAtual(), sg=S.mapaSem||segDe(), fim=diaMais(sg,6);
@@ -1338,6 +1339,20 @@ function prodBloco(){
     <div class="inline"><button class="btn sm" data-act="csvprod">Copiar produção (CSV)</button></div></div>`;
 }
 
+function djPend(){ const hj=new Date();hj.setHours(0,0,0,0); const L=(S.audit||[]).filter(r=>r.dj&&!r.dj.retirado); return {n:L.length, venc:L.filter(r=>!r.dj.data||new Date(r.dj.data+"T00:00")<hj).length}; }
+function djBloco(){ const A=S.audit||[];
+const hj=new Date();hj.setHours(0,0,0,0);const lst=A.filter(r=>r.dj&&!r.dj.retirado).sort((a,b)=>(a.dj.data||"0").localeCompare(b.dj.data||"0"));
+    const feitos=A.filter(r=>r.dj&&r.dj.retirado).length;
+    const st=r=>{if(!r.dj.data) return ["crit","sem data programada"];const d=new Date(r.dj.data+"T00:00");const dias=Math.round((d-hj)/864e5);return dias<0?["crit",`vencido há ${-dias} d`]:dias<=7?["warn",dias===0?"hoje":`em ${dias} d`]:["ok",`em ${dias} d`];};
+    return `<div class="block"><h3>Duplo J a retirar</h3>${lst.length?`<ul class="log">${lst.map(r=>{const [c,t]=st(r);return `<li><div class="inline" style="justify-content:space-between"><b class="mono">SAME ${esc(r.same)}</b><span class="tag ${c}">${t}</span></div>
+      <div class="small">${r.dj.data?r.dj.data.split("-").reverse().join("/"):"—"} · ${esc(r.dj.local||"local a definir")}${r.dj.fio?" · "+esc(r.dj.fio.toLowerCase()):""} · alta em ${fmtD(r.alta)}</div>
+      <button class="del" data-act="djok" data-id="${r.id}">marcar como retirado</button></li>`;}).join("")}</ul>`:`<div class="note">Nenhum duplo J pendente.</div>`}
+      <div class="note">${feitos} retirado${feitos===1?"":"s"} registrado${feitos===1?"":"s"}. Confirme a retirada no MV antes de marcar.</div></div>`;}
+function vDJ(){
+  return `${banner()}<div class="dhead"><div class="r"><button class="back" data-act="back">‹ Quadro</button><h2 style="font-size:17px">Duplo J</h2></div></div>
+  <div class="block"><div class="note">Pacientes que tiveram alta com duplo J. Entram aqui quando a retirada é programada na alta. Marque como retirado só depois de conferir no MV.</div></div>
+  ${djBloco()}`;
+}
 function vAudit(){
   const A=S.audit;
   const cir=A.flatMap(r=>r.cirurgias.filter(c=>c.esperaH!=null));
@@ -1348,13 +1363,6 @@ function vAudit(){
   const elA=A.filter(r=>r.tipo==="Eletiva"), elS=elA.filter(r=>r.suspensoes&&r.suspensoes.length).length;
   return `${banner()}<div class="dhead"><div class="r"><button class="back" data-act="back">‹ Quadro</button><h2 style="font-size:17px">Auditoria</h2></div></div>
   <div class="block"><div class="note">Na alta, o app apaga nome, leito, exames e evoluções. Fica só o SAME e os dados de processo abaixo. O SAME identifica o paciente para quem tem acesso ao hospital: pela LGPD isso é dado pseudonimizado, não anônimo, e entra na consulta ao DPO.</div></div>
-  ${(()=>{const hj=new Date();hj.setHours(0,0,0,0);const lst=A.filter(r=>r.dj&&!r.dj.retirado).sort((a,b)=>(a.dj.data||"0").localeCompare(b.dj.data||"0"));
-    const feitos=A.filter(r=>r.dj&&r.dj.retirado).length;
-    const st=r=>{if(!r.dj.data) return ["crit","sem data programada"];const d=new Date(r.dj.data+"T00:00");const dias=Math.round((d-hj)/864e5);return dias<0?["crit",`vencido há ${-dias} d`]:dias<=7?["warn",dias===0?"hoje":`em ${dias} d`]:["ok",`em ${dias} d`];};
-    return `<div class="block"><h3>Duplo J a retirar</h3>${lst.length?`<ul class="log">${lst.map(r=>{const [c,t]=st(r);return `<li><div class="inline" style="justify-content:space-between"><b class="mono">SAME ${esc(r.same)}</b><span class="tag ${c}">${t}</span></div>
-      <div class="small">${r.dj.data?r.dj.data.split("-").reverse().join("/"):"—"} · ${esc(r.dj.local||"local a definir")}${r.dj.fio?" · "+esc(r.dj.fio.toLowerCase()):""} · alta em ${fmtD(r.alta)}</div>
-      <button class="del" data-act="djok" data-id="${r.id}">marcar como retirado</button></li>`;}).join("")}</ul>`:`<div class="note">Nenhum duplo J pendente.</div>`}
-      <div class="note">${feitos} retirado${feitos===1?"":"s"} registrado${feitos===1?"":"s"}. Confirme a retirada no MV antes de marcar.</div></div>`;})()}
   ${audMapaBloco()}
   ${audAmbBloco()}
   ${prodBloco()}
@@ -1610,6 +1618,7 @@ document.addEventListener("click",ev=>{
     case "exview": S.exView=v; break;
     case "evotipo": p.evoTipo=v; save(); break;
     case "djok": { const r=S.audit.find(x=>x.id===b.dataset.id); if(r&&r.dj){ r.dj.retirado=new Date().toISOString(); save(); toast("Retirada registrada"); } break; }
+    case "djver": guard(()=>{S.view="dj"; S.sel=null; S.base=null; window.scrollTo(0,0);}); break;
     case "escala": guard(()=>{S.view="escala"; S.sel=null; S.base=null; window.scrollTo(0,0);}); break;
     case "mapa": guard(()=>{S.view="mapa"; S.sel=null; S.base=null; S.mapaEd=null; window.scrollTo(0,0);}); break;
     case "mapavis": S.mapaVis=v; S.mapaEd=null; break;

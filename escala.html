@@ -101,11 +101,16 @@ textarea{width:100%;min-height:120px;font:14px/1.4 ui-monospace,monospace;border
 .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mut);margin-top:8px}
 .sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:5px}
 @media(max-width:600px){.d{font-size:13px}.d th,.d td{padding:5px 3px}}
+/* RO_ESCALA: consulta (só o chefe edita) */
+.ro .bar,.ro #sel,.ro #act,.ro .tools,.ro #pool,.ro .pool{display:none!important}.ro .chip{pointer-events:none;cursor:default}
+.rotag{display:none}.ro .rotag{display:block}
 </style>
 </head>
 <body>
 <header class="band">
+<script>if(/[?&]ro=1/.test(location.search))document.documentElement.classList.add("ro");</script>
 <h1>Escala-padrão da Urologia, sem férias</h1>
+<p class="rotag"><b>Somente consulta:</b> só o chefe do serviço edita a escala.</p>
 <p class="mut"><b>Demonstração:</b> nomes e cargas horárias fictícios. As mudanças ficam só neste aparelho.</p>
 <p>Arraste um nome para outra casa. Esta é a semana-padrão com todos presentes e com as mudanças já combinadas (sem Cinderela nem horizontal, cenário só celetistas, eletiva quarta e sexta). A casa que mudou fica amarela; as que estão iguais ao padrão ficam pretas. No celular ou tablet, toque no nome e depois na casa de destino. Para acrescentar, use a lista "Acrescentar alguém"; para apagar, solte na lixeira ou selecione e use "Apagar". Tudo se recalcula a cada mudança.</p>
 <div class="bar">
