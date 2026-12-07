@@ -672,16 +672,16 @@ function seed(){
       plano:["Aguardar sala","Explicado ao paciente sobre o planejamento terapêutico bem como riscos e benefícios e esclarecido dúvidas. Paciente compreende as informações."],admFeita:false,
       exames:[E("hb",14.6,1),E("leuc",11200,1),E("cr",0.9,1),E("k",4.0,1)],
       atualizado:{por:"Residente",em:ago(0.7)},hist:[{em:ago(0.8),por:"Staff",de:null,para:"P1",motivo:"Decisão cirúrgica"}]},
-    {...base,id:uid(),setor:"UTI Cirúrgica",leito:"4",nome:"José C. F.",pront:"510334",dih:ago(96),cond:"fournier",lado:"—",flags:[],status:"operado",proc:"Revisão de desbridamento",procFeito:{nome:"Desbridamento",data:ago(40),res:"R3 Lucas",staff:"Dr. Paulo M."},residente:"R3 Lucas",decisao:ago(44),nivel:"P2",
+    {...base,id:uid(),setor:"UTI Cirúrgica",leito:"4",nome:"José C. F.",pront:"510334",dih:ago(96),cond:"fournier",lado:"—",flags:[],status:"operado",proc:"Revisão de desbridamento",procFeito:{nome:"Desbridamento",data:ago(40),res:"R3 Lucas",staff:"Dr. Rodrigo"},residente:"R3 Lucas",decisao:ago(44),nivel:"P2",
       clinica:{estado:"REG",dor:"Dor controlada",febre:"Afebril 24 h",hemo:"Estável hemodinamicamente",diurese:"Diurese adequada",urina:"Urina clara",disp:["SVD","CVC"],debUr:1450,drenos:[{local:"perineal (Penrose)",deb:80,asp:"Serossanguinolento"}],dieta:"Dieta liberada",atbs:[{nome:"Piperacilina-tazobactam",inicio:ago(96)},{nome:"Clindamicina",inicio:ago(96)}]},
       plano:["Manter ATB","Ajustar ATB pela cultura"],obs:"Revisão de desbridamento programada",
       ant:{comorb:["DM2","Obesidade","Tabagismo"],alerg:["Nega alergias"],meds:["Metformina","Insulina"],cir:["Herniorrafia"],hda:"Dor e edema escrotal há 4 dias, febre; necrose perineal à admissão."},
-      cirurgias:[{nome:"Desbridamento",outro:"",data:ago(40),decisao:ago(44),nivel:"P1",res:"R3 Lucas",staff:"Dr. Paulo M."}],
+      cirurgias:[{nome:"Desbridamento",outro:"",data:ago(40),decisao:ago(44),nivel:"P1",res:"R3 Lucas",staff:"Dr. Rodrigo"}],
       exames:[E("hb",11.2,90),E("leuc",24100,90),E("cr",2.1,90),E("k",4.8,90),E("lact",3.6,90),E("pcr",380,90),
         E("hb",10.4,66),E("leuc",19800,66),E("cr",1.6,66),E("k",4.4,66),E("lact",2.2,66),E("pcr",310,66),
         E("hb",9.9,34),E("leuc",17100,34),E("cr",1.3,34),E("k",4.2,34),E("lact",1.8,34),E("pcr",280,34),
         E("hb",9.8,10),E("leuc",15200,10),E("cr",1.1,10),E("k",4.1,10),E("lact",1.6,10),E("pcr",240,10),E("hemocult","Negativa",90),{id:uid(),tipo:"urocult",valor:"Positiva",coleta:ago(90),germe:"Escherichia coli",germeOutro:"",resist:["ESBL"],sens:["Ertapenem","Meropenem","Amicacina"]}],
-      atualizado:{por:"R3 Lucas",em:ago(9.5)},revisado:{por:"Dr. Paulo M.",em:ago(9)},
+      atualizado:{por:"R3 Lucas",em:ago(9.5)},revisado:{por:"Dr. Rodrigo",em:ago(9)},
       logEvo:[{em:ago(34),por:"R3 Lucas",perfil:"res",tipo:"dia",texto:"EVOLUÇÃO UROLOGIA (exemplo fictício)\nPO0 de desbridamento. Estável, afebril.\nP: Manter ATB. Revisão de desbridamento programada."},{em:ago(9.5),por:"R3 Lucas",perfil:"res",tipo:"dia",texto:"EVOLUÇÃO UROLOGIA (exemplo fictício)\nPO1 de desbridamento. Leucócitos em queda.\nP: Manter ATB. Ajustar ATB pela cultura."}],hist:[{em:ago(40),por:"Staff",de:"P1",para:"P2",motivo:"Decisão cirúrgica"}]},
     {...base,id:uid(),leito:"520",parecer:"Clínica Médica",nome:"Raimundo B. O.",pront:"298841",dih:ago(20),cond:"obstr_ira",lado:"Bil",causa:"Tumoral",residente:"R1 Bruno",flags:["bilateral"],status:"aguardando",proc:"Nefrostomia",decisao:ago(6),nivel:"P2",
       clinica:{estado:"REG",dor:"Sem dor",febre:"Afebril 24 h",hemo:"Estável hemodinamicamente",diurese:"Oligúria",urina:"Urina clara",disp:["SVD","AVP"],debUr:320,dieta:"Dieta zero"},
@@ -721,8 +721,8 @@ function seed(){
 /* ---------- estado ---------- */
 const RES0=["R1 Bruno","R2 Ana","R3 Lucas"];
 const ENF0=["Enf. Juliana S.","Enf. Roberto A."];
-const STAFF0=["Dr. Paulo M.","Dra. Helena R.","Dr. Sérgio T.","Dra. Camila V."];
-const CHEFE0="Dr. Paulo M.";
+const STAFF0=["Dr. Rodrigo","Dra. Helena R.","Dr. Sérgio T.","Dra. Camila V."];
+const CHEFE0="Dr. Rodrigo";
 const mail0=n=>n.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/^(dra?|r\d)\.?\s+/,"").replace(/[^a-z]+/g,".").replace(/^\.|\.$/g,"")+"@hospital.exemplo";
 let S={enf:ENF0.slice(),device:"cel",loginSel:null,loginPw:false,qrSeed:1,qrAt:Date.now(),lastAct:Date.now(),ti:{nome:"",tel:""},chefeLog:[],tiEdit:false,chefe:CHEFE0,emails:{},forgot:false,confirmChefe:null,res:RES0.slice(),audit:[],af:null,exView:"ult",antOut:null,staff:STAFF0.slice(),patients:[],role:"res",view:"list",sel:null,tab:"resumo",filter:"todos",pendLv:null,pendMot:null,confirmAlta:false,exTipo:"hb"};
 function load(){try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);if(d&&d.device)S.device=d.device;}}catch(e){} S.patients=[]; S.audit=[]; try{localStorage.setItem(KEY,JSON.stringify({device:S.device}));}catch(e){}}
@@ -1833,8 +1833,8 @@ function mkDb(F,fs){
 }
 
 /* ---- DEMONSTRAÇÃO: sem login, banco local no navegador (cada aparelho tem sua cópia) ---- */
-const DEMO_KEY="urobase-demo-db-v2";
-const DEMO_USERS={"chefe@demo.urobase":{nome:"Dr. Paulo M.",perfil:"staff",ativo:true},"staff@demo.urobase":{nome:"Dra. Carla T.",perfil:"staff",ativo:true},
+const DEMO_KEY="urobase-demo-db-v3";
+const DEMO_USERS={"chefe@demo.urobase":{nome:"Dr. Rodrigo",perfil:"staff",ativo:true},"staff@demo.urobase":{nome:"Dr. Fernando",perfil:"staff",ativo:true},
   "r3@demo.urobase":{nome:"R3 Lucas",perfil:"res",ativo:true},"r2@demo.urobase":{nome:"R2 Ana",perfil:"res",ativo:true},"r1@demo.urobase":{nome:"R1 Bruno",perfil:"res",ativo:true},
   "enf@demo.urobase":{nome:"Enf. Joana",perfil:"enf",ativo:true},"sec@demo.urobase":{nome:"Marta (secretaria)",perfil:"sec",ativo:true},"ti@demo.urobase":{nome:"Suporte TI",perfil:"ti",ativo:true,tel:"Ramal 0000"}};
 function mkDbLocal(){
@@ -1863,18 +1863,18 @@ function demoSeed(db){
   db.doc("config/chefia").set({chefe:"chefe@demo.urobase",log:[]});
   const P=seed();
   P.forEach(p=>{ p.setorInicial=p.setor||"enf"; p.setorDesde=p.dih; });
-  const cl=P.find(p=>p.cond==="colica"); if(cl) cl.judicial={em:ago(20),por:"Dr. Paulo M.",prazo:new Date(Date.now()+18*3600e3).toISOString()};
+  const cl=P.find(p=>p.cond==="colica"); if(cl) cl.judicial={em:ago(20),por:"Dr. Rodrigo",prazo:new Date(Date.now()+18*3600e3).toISOString()};
   const on=P.find(p=>p.cond==="onco"); if(on){ on.setor="SRPA"; on.leito=""; on.setorDesde=ago(30); }
   P.forEach(p=>{ db.doc("pacientes/"+p.id).set({j:JSON.stringify(p)}); db.doc("quadro_enf/"+p.id).set({j:JSON.stringify({id:p.id,setor:p.setor||null,leito:p.leito||"",nome:p.nome||"",residente:p.residente||null})}); });
   db.doc("config/auditoria").set({j:JSON.stringify(auditSeed())});
   const sg=segDe(), d=k=>diaMais(sg,k), exp=x=>new Date(new Date(x+"T00:00").getTime()+MAPA_DIAS*864e5);
-  const M=[["Luiz F. S.","401122","Ureterolitotripsia transureteroscópica","04.09.01.059-6",0,"07:30",-1,false,"Dr. Paulo M.","R3 Lucas","sim",""],
-    ["Maria J. S.","388410","Nefrolitotomia percutânea","04.09.01.023-5",0,"13:00",-1,false,"Dra. Carla T.","R2 Ana","nao","Falta de vaga na UTI"],
-    ["Carlos A. P.","512900","Prostatectomia radical em oncologia","04.16.01.013-0",2,"07:30",1,true,"Dr. Paulo M.","R3 Lucas",null,""],
-    ["Ana B. R.","233761","Nefrectomia parcial em oncologia","04.16.01.021-0",3,"07:30",2,false,"Dra. Carla T.","R2 Ana",null,""],
-    ["José R. M.","610044","Tratamento cirúrgico de hidrocele","04.09.04.021-5",4,"13:00",4,false,"Dra. Carla T.","",null,""],
-    ["Paulo H. T.","477310","Ressecção endoscópica de lesão vesical","04.09.01.038-3",9,"07:30",8,false,"Dr. Paulo M.","R1 Bruno",null,""]];
-  M.forEach(([nome,same,proc,sigtap,k,hora,kd,jud,staff,res,real,motivo],i)=>{ const m={id:"demo"+i,same,nome,proc,sigtap,data:d(k),hora,dih:d(kd),jud,staff,res,real,motivo,por:"Dr. Paulo M. (chefe)",em:new Date().toISOString()};
+  const M=[["Luiz F. S.","401122","Ureterolitotripsia transureteroscópica","04.09.01.059-6",0,"07:30",-1,false,"Dr. Rodrigo","R3 Lucas","sim",""],
+    ["Maria J. S.","388410","Nefrolitotomia percutânea","04.09.01.023-5",0,"13:00",-1,false,"Dr. Fernando","R2 Ana","nao","Falta de vaga na UTI"],
+    ["Carlos A. P.","512900","Prostatectomia radical em oncologia","04.16.01.013-0",2,"07:30",1,true,"Dr. Rodrigo","R3 Lucas",null,""],
+    ["Ana B. R.","233761","Nefrectomia parcial em oncologia","04.16.01.021-0",3,"07:30",2,false,"Dr. Fernando","R2 Ana",null,""],
+    ["José R. M.","610044","Tratamento cirúrgico de hidrocele","04.09.04.021-5",4,"13:00",4,false,"Dr. Fernando","",null,""],
+    ["Paulo H. T.","477310","Ressecção endoscópica de lesão vesical","04.09.01.038-3",9,"07:30",8,false,"Dr. Rodrigo","R1 Bruno",null,""]];
+  M.forEach(([nome,same,proc,sigtap,k,hora,kd,jud,staff,res,real,motivo],i)=>{ const m={id:"demo"+i,same,nome,proc,sigtap,data:d(k),hora,dih:d(kd),jud,staff,res,real,motivo,por:"Dr. Rodrigo (chefe)",em:new Date().toISOString()};
     db.doc("mapa/"+m.id).set({j:JSON.stringify(m),expira:exp(m.data)}); db.doc("auditoria_mapa/"+m.id).set({j:JSON.stringify(mapaAud(m))}); });
   const A=[["Rita C. L.","300112","02.01.01.041-0",0,"08:00","sim",""],["Jorge P. A.","300877","03.09.03.013-7",1,"09:00",null,""],["Sérgio M. D.","301020","02.01.01.041-0",1,"10:00",null,""],["Edson L. F.","301455","03.09.03.013-7",3,"08:30",null,""]];
   A.forEach(([nome,same,sig,k,hora,real,motivo],i)=>{ const m={amb:true,id:"demoamb"+i,same,nome,proc:AMB_OK[sig],sigtap:sig,data:d(k),hora,real,motivo,por:"Marta (secretaria)",em:new Date().toISOString()};
