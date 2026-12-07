@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escala-padrão Urologia</title>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a mesa da chefia montando a escala da semana
+   IDEA o quadro de escala de parede com fichas de nome que se movem; casa mexida fica amarela
+   PICTURE a própria grade semana × serviço, com fichas arrastáveis
+   COLOUR casas pretas, casas alteradas amarelas #ffd400, tijolo #c8371e para alerta, pedra no fundo
+   TYPE Schibsted Grotesk 700 + 400
+   LAYOUT grade larga em cima com rolagem lateral; painel de indicadores abaixo em duas colunas; celular empilha */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--pan:light-dark(#fff,#211e1b);--ink:light-dark(#141210,#eeebe6);--mut:light-dark(#5e5852,#a8a198);--rule:light-dark(#cfcac2,#3a3531);--brick:light-dark(#c8371e,#ff6a4d);--blue:light-dark(#2d5d8a,#7db3e6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:20px max(3vw,16px)}
+h1{font-size:clamp(26px,3.4vw,38px);line-height:1.06;letter-spacing:-.02em;margin:0 0 6px}
+h2{font-size:22px;margin:0 0 8px}
+p{margin:0 0 10px;max-width:80ch}
+.mut{color:var(--mut);font-size:14px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.btn{font:15px "Schibsted Grotesk",sans-serif;min-height:44px;padding:0 14px;border:1px solid var(--ink);background:var(--pan);color:var(--ink);border-radius:4px;cursor:pointer}
+.btn.pri{background:var(--ink);color:var(--bg)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn:focus-visible,.chip:focus-visible{outline:3px solid var(--brick);outline-offset:2px}
+label.ck{display:flex;align-items:center;gap:8px;font-size:15px;min-height:44px}
+label.ck input{width:20px;height:20px}
+.gridwrap{overflow-x:auto;border:1px solid var(--rule);background:var(--pan)}
+table.g{border-collapse:separate;border-spacing:3px;min-width:1100px;width:100%}
+.g th{font-size:13px;font-weight:600;color:var(--mut);text-align:left;padding:4px 6px;white-space:nowrap}
+.g th.row{position:sticky;left:0;background:var(--pan);z-index:2;width:132px;color:var(--ink)}
+.g th.row small{display:block;color:var(--mut);font-weight:400}
+.g th.row.ext{color:var(--brick)}
+td.cell{background:#141210;color:#f4f1ec;vertical-align:top;padding:4px;min-width:120px;height:48px;border-radius:4px;border:2px solid transparent}
+td.cell.chg{background:#ffd400;color:#141210}
+td.cell.low{border-color:var(--brick);box-shadow:inset 0 0 0 1px var(--brick)}
+td.cell.gap{border-color:#e8a200}
+td.cell.cc{border-style:dashed;border-color:#8a8580}
+td.cell.low.cc{border-color:var(--brick)}
+td.cell.hot{outline:3px solid var(--blue);outline-offset:1px}
+td.empty{background:transparent;border:1px dashed var(--rule)}
+td.empty.chg{background:#ffd400;border:2px solid transparent}
+.cnt{font-size:12px;opacity:.8;display:flex;justify-content:space-between;gap:4px;margin-bottom:2px;white-space:nowrap}
+.cnt b{font-weight:700}
+.chip{display:inline-flex;align-items:center;gap:4px;margin:2px 2px 0 0;padding:4px 8px;border-radius:3px;font-size:13px;line-height:1.2;background:#f4f1ec;color:#141210;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;border:1px solid transparent;min-height:30px}
+td.chg .chip{background:#141210;color:#ffd400}
+.chip i{font-style:normal;font-size:11px;opacity:.75}
+.chip.ses{font-weight:700}
+.chip.sel{outline:3px solid var(--blue)}
+.chip.flag{border-color:var(--brick);box-shadow:0 0 0 1px var(--brick)}
+.chip.dim{opacity:.25}
+.ghost{position:fixed;pointer-events:none;z-index:50;transform:translate(-50%,-60%) rotate(-3deg);box-shadow:0 6px 16px rgba(0,0,0,.35)}
+.pool{display:flex;flex-wrap:wrap;gap:4px;min-height:56px;padding:8px;border:2px dashed var(--rule);border-radius:6px;background:var(--pan)}
+.pool.chg{border-color:#c9a800;background:color-mix(in srgb,#ffd400 22%,var(--pan))}
+.pool .chip{background:var(--ink);color:var(--bg)}
+.tools{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px;margin:10px 0}
+@media(max-width:800px){.tools{grid-template-columns:minmax(0,1fr)}}
+.box{background:var(--pan);border:1px solid var(--rule);padding:10px;border-radius:6px}
+.box h3{font-size:15px;margin:0 0 6px}
+.palette{display:flex;flex-wrap:wrap;gap:2px}
+.palette .chip{background:var(--bg);color:var(--ink);border-color:var(--rule)}
+.trash{display:flex;align-items:center;justify-content:center;min-height:64px;border:2px dashed var(--brick);border-radius:6px;color:var(--brick);font-weight:600;text-align:center;padding:8px}
+.act{display:none;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.act.on{display:flex}
+.act .btn{min-height:40px;padding:0 10px}
+.btn.red{border-color:var(--brick);color:var(--brick)}
+.btn.on{background:var(--ink);color:var(--bg)}
+table.s{border-collapse:collapse;width:100%;font-size:14px;background:var(--pan)}
+.s th,.s td{border:1px solid var(--rule);padding:6px 8px;text-align:left}
+.s th{background:var(--bg);font-weight:600;font-size:13px;position:sticky;top:0}
+.s td.num,.s th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.s tr{cursor:pointer}
+.s tr.on td{background:color-mix(in srgb,var(--blue) 18%,var(--pan))}
+.st{font-weight:700;white-space:nowrap}
+.st.ok{color:light-dark(#1f7a3a,#6fd08f)}.st.no{color:var(--blue)}.st.ex{color:var(--brick)}
+tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:20px;margin-top:16px}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--pan);border:1px solid var(--rule);padding:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);margin-bottom:12px}
+.kpi{background:var(--pan);padding:10px 12px}
+.kpi b{display:block;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
+.kpi span{font-size:13px;color:var(--mut)}
+.kpi.r b{color:var(--brick)}
+.scroll{overflow-x:auto}
+table.d{border-collapse:collapse;width:100%;font-size:14px}
+.d th,.d td{border-bottom:1px solid var(--rule);padding:6px;text-align:left}
+.d th{color:var(--mut);font-weight:600;font-size:13px}
+.d td.num,.d th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.d tr{cursor:pointer}
+.d tr:hover td{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.d tr.on td{background:color-mix(in srgb,var(--blue) 18%,transparent)}
+.pos{color:var(--brick);font-weight:700}.neg{color:var(--blue);font-weight:700}
+.tag{display:inline-block;font-size:12px;padding:0 6px;border-radius:3px;border:1px solid var(--brick);color:var(--brick);white-space:nowrap;margin:1px 2px 1px 0}
+ul.lst{margin:4px 0;padding-left:18px;font-size:14px}
+ul.lst li{margin:2px 0}
+textarea{width:100%;min-height:120px;font:14px/1.4 ui-monospace,monospace;border:1px solid var(--rule);background:var(--bg);color:var(--ink);padding:8px;border-radius:4px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mut);margin-top:8px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:5px}
+@media(max-width:600px){.d{font-size:13px}.d th,.d td{padding:5px 3px}}
+</style>
+</head>
+<body>
+<header class="band">
+<h1>Escala-padrão da Urologia, sem férias</h1>
+<p class="mut"><b>Demonstração:</b> nomes e cargas horárias fictícios. As mudanças ficam só neste aparelho.</p>
+<p>Arraste um nome para outra casa. Esta é a semana-padrão com todos presentes e com as mudanças já combinadas (sem Cinderela nem horizontal, cenário só celetistas, eletiva quarta e sexta). A casa que mudou fica amarela; as que estão iguais ao padrão ficam pretas. No celular ou tablet, toque no nome e depois na casa de destino. Para acrescentar, use a lista "Acrescentar alguém"; para apagar, solte na lixeira ou selecione e use "Apagar". Tudo se recalcula a cada mudança.</p>
+<div class="bar">
+<button class="btn" id="undo" type="button">Desfazer</button>
+<button class="btn" id="reset" type="button">Voltar ao padrão</button>
+<label class="ck" for="thuM"><input type="checkbox" id="thuM">Eletiva extra quinta manhã</label>
+<label class="ck" for="thuT"><input type="checkbox" id="thuT">Eletiva extra quinta tarde</label>
+</div>
+<p class="mut" id="sel" aria-live="polite">Nenhum nome selecionado.</p>
+<div class="act" id="act"><span class="mut">Frequência:</span><button class="btn" type="button" data-f="1">Toda semana</button><button class="btn" type="button" data-f="0.5">A cada 15 dias</button><button class="btn" type="button" data-f="0.3333">A cada 3 semanas</button><button class="btn" type="button" data-f="0.25">1 vez por mês</button><button class="btn" type="button" id="shift" title="Passa o plantão para a semana seguinte do rodízio">Trocar a semana</button><button class="btn red" type="button" id="del">Apagar este nome</button></div>
+</header>
+<div class="band" style="padding-top:0">
+<div class="tools">
+<div class="box"><h3>Acrescentar alguém</h3><p class="mut" style="margin:0 0 6px">Arraste um nome daqui para qualquer casa, ou toque nele e depois na casa. Entra como "toda semana"; mude a frequência depois, se precisar.</p><div class="palette" id="pal"></div></div>
+<div class="box"><h3>Apagar</h3><div class="trash" id="trash" data-cell="DEL">Solte aqui para apagar, ou selecione o nome e use "Apagar este nome"</div></div>
+</div>
+<div class="gridwrap"><table class="g" id="g"></table></div>
+<div class="legend"><span><i class="sw" style="background:#141210"></i>igual ao padrão</span><span><i class="sw" style="background:#ffd400"></i>alterada</span><span><i class="sw" style="border:2px solid var(--brick)"></i>PS abaixo da meta</span><span><i class="sw" style="border:2px solid #e8a200"></i>na média fecha, mas falta em alguma semana do rodízio</span><span><i class="sw" style="border:2px dashed #8a8580"></i>período eletivo: PS com meta 3 se ninguém estiver na linha Centro cirúrgico; com um nome lá, meta 2</span><span><b>Negrito</b> = estatutário</span><span>½ ¼ ¾ = fração das semanas em que a pessoa está naquela casa</span></div>
+<h2 style="margin-top:18px">Cumprimento da carga horária semanal</h2>
+<p class="mut">Atualiza a cada mudança. "Cumpriu" vale para diferença de até 1 h para mais ou para menos. Toque numa linha para destacar a pessoa na grade.</p>
+<div class="scroll"><table class="s" id="sheet"></table></div>
+<h2 style="margin-top:16px">A alocar</h2>
+<p class="mut">Solte aqui quem sai de uma casa e ainda não tem destino. Horas aqui não contam na carga.</p>
+<div class="pool" id="pool" data-cell="POOL"></div>
+<div class="two">
+<div class="panel">
+<div class="kpis" id="kpis"></div>
+<h2>PS abaixo da meta</h2>
+<ul class="lst" id="low"></ul>
+<h2 style="margin-top:12px">Alertas de jornada</h2>
+<ul class="lst" id="alerts"></ul>
+<h2 style="margin-top:12px">Alterações</h2>
+<textarea id="chg" readonly aria-label="Lista de alterações"></textarea>
+<div class="bar"><button class="btn" id="copy" type="button">Copiar alterações</button><span class="mut" id="copied"></span></div>
+</div>
+<div class="panel">
+<h2>Como ler os números</h2>
+<ul class="lst"><li>Horas da semana = horas do turno × frequência. Turno de 6 h, noite do PS 12 h, LECO 4 h, Cinderela 6 h.</li><li>Quem faz ½ de um plantão de 12 h conta 6 h por semana, porque está lá em metade das semanas.</li><li>Nomes em "A alocar" ou apagados não contam horas.</li><li>Negrito na grade = estatutário.</li><li>Centro cirúrgico eletivo é opcional. Sem nome na linha, a página supõe que 1 sai do PS e exige 3 no PS. Com nome, o cirurgião conta à parte e o PS precisa de 2.</li><li>Pôr alguém no centro cirúrgico fora de quarta e sexta marca aquele período como extra, mas não muda a meta do PS. Para isso, use as caixas de quinta.</li></ul>
+</div>
+</div>
+<p class="mut" style="margin-top:14px">Base: escala de dezembro/2026 com as mudanças combinadas, sem férias, abonos ou feriados. Plantões alternados de verdade continuam como ½ ou ¼. Márcio: 12 h de escala + 12 h de gestão. Horas: turno de 6 h, noite do PS 12 h, Cinderela 6 h, LECO 4 h, preceptoria como no rodapé. Feriados não contam. As mudanças ficam salvas só neste navegador; para guardar ou enviar, use "Copiar alterações".</p>
+</div>
+<script>
+{
+const T={"chips": [{"id": 0, "n": "Zélia", "f": 1, "h0": 6, "c": "Ambulatório|Segunda|Manhã", "wk": [0, 1, 2, 3, 4]}, {"id": 1, "n": "Helena", "f": 1, "h0": 6, "c": "Ambulatório|Terça|Manhã", "wk": [0, 1, 2, 3, 4]}, {"id": 2, "n": "Xavier", "f": 1, "h0": 6, "c": "Ambulatório|Quinta|Manhã", "wk": [0, 1, 2, 3, 4]}, {"id": 3, "n": "Helena", "f": 1, "h0": 6, "c": "HMIB|Segunda|Manhã", "wk": [0, 1, 2, 3, 4]}, {"id": 4, "n": "Quirino", "f": 1, "h0": 6, "c": "Ambulatório|Terça|Manhã", "wk": [0, 1, 2, 3, 4]}, {"id": 5, "n": "Nádia", "f": 1, "h0": 6, "c": "Ambulatório|Quinta|Manhã", "wk": [0, 1, 2, 3, 4]}, {"id": 6, "n": "Júlia", "f": 1, "h0": 6, "c": "Ambulatório|Terça|Manhã", "wk": [0, 1, 2, 3, 4]}, {"id": 7, "n": "Beatriz", "f": 1, "h0": 6, "c": "Ambulatório|Segunda|Manhã", "wk": [0, 1, 2, 3, 4]}, {"id": 8, "n": "Fábio", "f": 1, "h0": 6, "c": "Ambulatório|Sexta|Manhã", "wk": [0, 1, 2, 3, 4]}, {"id": 9, "n": "Wagner", "f": 1, "h0": 6, "c": "Ambulatório|Segunda|Tarde", "wk": [0, 1, 2, 3, 4]}, {"id": 10, "n": "Otávio", "f": 1, "h0": 6, "c": "Ambulatório|Terça|Tarde", "wk": [0, 1, 2, 3, 4]}, {"id": 11, "n": "Márcio", "f": 1, "h0": 6, "c": "Ambulatório|Quinta|Tarde", "wk": [0, 1, 2, 3, 4]}, {"id": 12, "n": "Júlia", "f": 1, "h0": 6, "c": "Ambulatório|Terça|Tarde", "wk": [0, 1, 2, 3, 4]}, {"id": 13, "n": "Gustavo", "f": 1, "h0": 6, "c": "Ambulatório|Quinta|Tarde", "wk": [0, 1, 2, 3, 4]}, {"id": 14, "n": "Tiago", "f": 1, "h0": 6, "c": "Ambulatório|Segunda|Tarde", "wk": [0, 1, 2, 3, 4]}, {"id": 15, "n": "Igor", "f": 1, "h0": 6, "c": "Ambulatório|Quarta|Tarde", "wk": [0, 1, 2, 3, 4]}, {"id": 16, "n": "Ulisses", "f": 1, "h0": 6, "c": "Ambulatório|Quinta|Tarde", "wk": [0, 1, 2, 3, 4]}, {"id": 17, "n": "Daniela", "f": 1, "h0": 6, "c": "Ambulatório|Sexta|Tarde", "wk": [0, 1, 2, 3, 4]}, {"id": 18, "n": "Tiago", "f": 1, "h0": 6, "c": "Ambulatório|Quinta|Tarde", "wk": [0, 1, 2, 3, 4]}, {"id": 19, "n": "Lívia", "f": 1, "h0": 6, "c": "Biópsia|Segunda|Manhã", "wk": [0, 1, 2, 3, 4]}, {"id": 20, "n": "Zélia", "f": 1, "h0": 6, "c": "Biópsia|Sexta|Manhã", "wk": [0, 1, 2, 3, 4]}, {"id": 21, "n": "Lívia", "f": 1, "h0": 6, "c": "Biópsia|Segunda|Tarde", "wk": [0, 1, 2, 3, 4]}, {"id": 22, "n": "Daniela", "f": 1, "h0": 6, "c": "Procedimentos|Segunda|Tarde", "wk": [0, 1, 2, 3, 4]}, {"id": 23, "n": "Helena", "f": 1, "h0": 6, "c": "Procedimentos|Quarta|Tarde", "wk": [0, 1, 2, 3, 4]}, {"id": 24, "n": "Júlia", "f": 1, "h0": 6, "c": "Urodinâmica|Sexta|Tarde", "wk": [0, 1, 2, 3, 4]}, {"id": 25, "n": "Elias", "f": 1, "h0": 4, "c": "LECO|Segunda|Manhã", "wk": [0, 1, 2, 3, 4]}, {"id": 26, "n": "Elias", "f": 1, "h0": 4, "c": "LECO|Quinta|Manhã", "wk": [0, 1, 2, 3, 4]}, {"id": 27, "n": "Elias", "f": 1, "h0": 4, "c": "LECO|Segunda|Tarde", "wk": [0, 1, 2, 3, 4]}, {"id": 28, "n": "Elias", "f": 1, "h0": 4, "c": "LECO|Quinta|Tarde", "wk": [0, 1, 2, 3, 4]}, {"id": 29, "n": "Vinícius", "f": 1, "h0": 4, "c": "LECO|Segunda|Tarde", "wk": [0, 1, 2, 3, 4]}, {"id": 30, "n": "Júlia", "f": 1, "h0": 6, "c": "Visita|Segunda|Manhã", "wk": [0, 1, 2, 3, 4]}, {"id": 31, "n": "Júlia", "f": 1, "h0": 6, "c": "Visita|Quarta|Manhã", "wk": [0, 1, 2, 3, 4]}, {"id": 32, "n": "Nádia", "f": 0.5, "h0": 6, "c": "Visita|Sexta|Manhã", "wk": [0, 2, 4]}, {"id": 33, "n": "Otávio", "f": 1, "h0": 6, "c": "Visita|Quarta|Manhã", "wk": [0, 1, 2, 3, 4]}, {"id": 34, "n": "Gustavo", "f": 1, "h0": 6, "c": "PS|Quarta|Tarde", "wk": [0, 1, 2, 3, 4]}, {"id": 35, "n": "Raul", "f": 1, "h0": 6, "c": "PS|Terça|Manhã", "wk": [0, 1, 2, 3, 4]}, {"id": 36, "n": "Amanda", "f": 1, "h0": 6, "c": "PS|Quarta|Manhã", "wk": [0, 1, 2, 3, 4]}, {"id": 37, "n": "Zélia", "f": 1, "h0": 6, "c": "PS|Quinta|Manhã", "wk": [0, 1, 2, 3, 4]}, {"id": 38, "n": "Márcio", "f": 1, "h0": 6, "c": "PS|Sexta|Manhã", "wk": [0, 1, 2, 3, 4]}, {"id": 39, "n": "Tiago", "f": 0.5, "h0": 6, "c": "PS|Domingo|Manhã", "wk": [0, 2, 4]}, {"id": 40, "n": "Daniela", "f": 1, "h0": 6, "c": "PS|Segunda|Manhã", "wk": [0, 1, 2, 3, 4]}, {"id": 41, "n": "Yara", "f": 1, "h0": 6, "c": "PS|Terça|Manhã", "wk": [0, 1, 2, 3, 4]}, {"id": 42, "n": "Helena", "f": 1, "h0": 6, "c": "PS|Quarta|Manhã", "wk": [0, 1, 2, 3, 4]}, {"id": 43, "n": "Júlia", "f": 1, "h0": 6, "c": "PS|Quinta|Manhã", "wk": [0, 1, 2, 3, 4]}, {"id": 44, "n": "Kleber", "f": 1, "h0": 6, "c": "PS|Sexta|Manhã", "wk": [0, 1, 2, 3, 4]}, {"id": 45, "n": "Ulisses", "f": 0.5, "h0": 6, "c": "PS|Sábado|Manhã", "wk": [0, 2, 4]}, {"id": 46, "n": "Lívia", "f": 0.5, "h0": 6, "c": "PS|Domingo|Manhã", "wk": [0, 2, 4]}, {"id": 47, "n": "Sílvia", "f": 1, "h0": 6, "c": "PS|Segunda|Manhã", "wk": [0, 1, 2, 3, 4]}, {"id": 48, "n": "Kleber", "f": 1, "h0": 6, "c": "PS|Quarta|Noite", "wk": [0, 1, 2, 3, 4]}, {"id": 49, "n": "Daniela", "f": 1, "h0": 6, "c": "Centro cirúrgico|Quarta|Manhã", "wk": [0, 1, 2, 3, 4]}, {"id": 50, "n": "Patrícia", "f": 0.25, "h0": 6, "c": "PS|Sábado|Manhã", "wk": [0, 4]}, {"id": 51, "n": "Wagner", "f": 0.5, "h0": 6, "c": "PS|Domingo|Manhã", "wk": [1, 3]}, {"id": 52, "n": "Otávio", "f": 1, "h0": 6, "c": "PS|Terça|Manhã", "wk": [0, 1, 2, 3, 4]}, {"id": 53, "n": "Zélia", "f": 1, "h0": 6, "c": "PS|Quarta|Manhã", "wk": [0, 1, 2, 3, 4]}, {"id": 54, "n": "Júlia", "f": 1, "h0": 6, "c": "PS|Sexta|Manhã", "wk": [0, 1, 2, 3, 4]}, {"id": 55, "n": "Vinícius", "f": 0.5, "h0": 6, "c": "PS|Sábado|Manhã", "wk": [1, 3]}, {"id": 56, "n": "Sílvia", "f": 1, "h0": 6, "c": "PS|Domingo|Manhã", "wk": [0, 1, 2, 3, 4]}, {"id": 57, "n": "Patrícia", "f": 1, "h0": 6, "c": "PS|Terça|Manhã", "wk": [0, 1, 2, 3, 4]}, {"id": 58, "n": "Igor", "f": 1, "h0": 6, "c": "PS|Quarta|Manhã", "wk": [0, 1, 2, 3, 4]}, {"id": 59, "n": "Alberto", "f": 0.25, "h0": 6, "c": "PS|Sábado|Manhã", "wk": [0, 4]}, {"id": 60, "n": "Vinícius", "f": 1, "h0": 6, "c": "PS|Domingo|Noite", "wk": [0, 1, 2, 3, 4]}, {"id": 61, "n": "Alberto", "f": 1, "h0": 6, "c": "PS|Terça|Manhã", "wk": [0, 1, 2, 3, 4]}, {"id": 62, "n": "Fábio", "f": 1, "h0": 6, "c": "PS|Sábado|Manhã", "wk": [0, 1, 2, 3, 4]}, {"id": 63, "n": "Sílvia", "f": 1, "h0": 6, "c": "PS|Segunda|Tarde", "wk": [0, 1, 2, 3, 4]}, {"id": 64, "n": "Raul", "f": 1, "h0": 6, "c": "PS|Terça|Tarde", "wk": [0, 1, 2, 3, 4]}, {"id": 65, "n": "Raul", "f": 1, "h0": 6, "c": "PS|Quarta|Tarde", "wk": [0, 1, 2, 3, 4]}, {"id": 66, "n": "Zélia", "f": 1, "h0": 6, "c": "PS|Quinta|Tarde", "wk": [0, 1, 2, 3, 4]}, {"id": 67, "n": "Fábio", "f": 1, "h0": 6, "c": "PS|Sábado|Tarde", "wk": [0, 1, 2, 3, 4]}, {"id": 68, "n": "Ulisses", "f": 0.5, "h0": 6, "c": "PS|Sábado|Tarde", "wk": [0, 2, 4]}, {"id": 69, "n": "Lívia", "f": 0.5, "h0": 6, "c": "PS|Domingo|Tarde", "wk": [0, 2, 4]}, {"id": 70, "n": "Yara", "f": 1, "h0": 6, "c": "PS|Segunda|Tarde", "wk": [0, 1, 2, 3, 4]}, {"id": 71, "n": "Igor", "f": 1, "h0": 6, "c": "PS|Terça|Tarde", "wk": [0, 1, 2, 3, 4]}, {"id": 72, "n": "Amanda", "f": 1, "h0": 6, "c": "PS|Quarta|Tarde", "wk": [0, 1, 2, 3, 4]}, {"id": 73, "n": "Igor", "f": 1, "h0": 6, "c": "PS|Quinta|Tarde", "wk": [0, 1, 2, 3, 4]}, {"id": 74, "n": "Caio", "f": 1, "h0": 6, "c": "PS|Sexta|Tarde", "wk": [0, 1, 2, 3, 4]}, {"id": 75, "n": "Patrícia", "f": 0.25, "h0": 6, "c": "PS|Sábado|Tarde", "wk": [0, 4]}, {"id": 76, "n": "Wagner", "f": 0.5, "h0": 6, "c": "PS|Domingo|Tarde", "wk": [1, 3]}, {"id": 77, "n": "Quirino", "f": 1, "h0": 6, "c": "Centro cirúrgico|Sexta|Tarde", "wk": [0, 1, 2, 3, 4]}, {"id": 78, "n": "Kleber", "f": 1, "h0": 6, "c": "PS|Sexta|Tarde", "wk": [0, 1, 2, 3, 4]}, {"id": 79, "n": "Vinícius", "f": 0.5, "h0": 6, "c": "PS|Sábado|Tarde", "wk": [1, 3]}, {"id": 80, "n": "Sílvia", "f": 1, "h0": 6, "c": "PS|Domingo|Tarde", "wk": [0, 1, 2, 3, 4]}, {"id": 81, "n": "Tiago", "f": 1, "h0": 6, "c": "PS|Terça|Tarde", "wk": [0, 1, 2, 3, 4]}, {"id": 83, "n": "Helena", "f": 1, "h0": 6, "c": "PS|Quinta|Tarde", "wk": [0, 1, 2, 3, 4]}, {"id": 84, "n": "Xavier", "f": 1, "h0": 6, "c": "PS|Sexta|Tarde", "wk": [0, 1, 2, 3, 4]}, {"id": 85, "n": "Otávio", "f": 1, "h0": 6, "c": "PS|Quarta|Tarde", "wk": [0, 1, 2, 3, 4]}, {"id": 86, "n": "Wagner", "f": 1, "h0": 6, "c": "PS|Quinta|Tarde", "wk": [0, 1, 2, 3, 4]}, {"id": 87, "n": "Zélia", "f": 1, "h0": 12, "c": "PS|Segunda|Noite", "wk": [0, 1, 2, 3, 4]}, {"id": 88, "n": "Tiago", "f": 1, "h0": 12, "c": "PS|Terça|Noite", "wk": [0, 1, 2, 3, 4]}, {"id": 89, "n": "Amanda", "f": 0.5, "h0": 12, "c": "PS|Quinta|Noite", "wk": [0, 2, 4]}, {"id": 90, "n": "Caio", "f": 1, "h0": 12, "c": "PS|Sexta|Noite", "wk": [0, 1, 2, 3, 4]}, {"id": 91, "n": "Tiago", "f": 0.5, "h0": 12, "c": "PS|Sábado|Noite", "wk": [1, 3]}, {"id": 92, "n": "Beatriz", "f": 1, "h0": 12, "c": "PS|Domingo|Noite", "wk": [0, 1, 2, 3, 4]}, {"id": 93, "n": "Patrícia", "f": 1, "h0": 12, "c": "PS|Segunda|Noite", "wk": [0, 1, 2, 3, 4]}, {"id": 94, "n": "Quirino", "f": 0.5, "h0": 12, "c": "PS|Terça|Noite", "wk": [1, 3]}, {"id": 95, "n": "Raul", "f": 0.5, "h0": 12, "c": "PS|Quarta|Noite", "wk": [1, 3]}, {"id": 96, "n": "Otávio", "f": 0.5, "h0": 12, "c": "PS|Quinta|Noite", "wk": [1, 3]}, {"id": 97, "n": "Daniela", "f": 1, "h0": 12, "c": "PS|Sexta|Noite", "wk": [0, 1, 2, 3, 4]}, {"id": 98, "n": "Yara", "f": 0.5, "h0": 12, "c": "PS|Sábado|Noite", "wk": [0, 2, 4]}, {"id": 99, "n": "Fábio", "f": 1, "h0": 12, "c": "PS|Domingo|Noite", "wk": [0, 1, 2, 3, 4]}, {"id": 100, "n": "Yara", "f": 0.5, "h0": 12, "c": "PS|Terça|Noite", "wk": [0, 2, 4]}, {"id": 101, "n": "Wagner", "f": 0.5, "h0": 12, "c": "PS|Quarta|Noite", "wk": [0, 2, 4]}, {"id": 102, "n": "Helena", "f": 0.5, "h0": 12, "c": "PS|Quinta|Noite", "wk": [0, 2, 4]}, {"id": 103, "n": "Xavier", "f": 0.5, "h0": 12, "c": "PS|Quarta|Noite", "wk": [0, 2, 4]}, {"id": 104, "n": "Ulisses", "f": 0.5, "h0": 12, "c": "PS|Quinta|Noite", "wk": [0, 2, 4]}, {"id": 105, "n": "Ulisses", "f": 0.5, "h0": 12, "c": "PS|Quarta|Noite", "wk": [0, 2, 4]}, {"id": 106, "n": "Vinícius", "f": 0.25, "h0": 12, "c": "PS|Quinta|Noite", "wk": [0, 4]}, {"id": 107, "n": "Fábio", "f": 0.5, "h0": 12, "c": "PS|Quinta|Noite", "wk": [1, 3]}, {"id": 108, "n": "Lívia", "f": 1, "h0": 6, "c": "Biópsia|Terça|Manhã", "wk": [0, 1, 2, 3, 4]}, {"id": 109, "n": "Otávio", "f": 1, "h0": 4, "c": "Preceptoria|Sexta|Manhã", "wk": [0, 1, 2, 3, 4]}, {"id": 110, "n": "Júlia", "f": 1, "h0": 6, "c": "Preceptoria|Quarta|Manhã", "wk": [0, 1, 2, 3, 4]}, {"id": 111, "n": "Tiago", "f": 1, "h0": 4, "c": "Preceptoria|Quarta|Noite", "wk": [0, 1, 2, 3, 4]}, {"id": 112, "n": "Xavier", "f": 1, "h0": 6, "c": "Preceptoria|Segunda|Manhã", "wk": [0, 1, 2, 3, 4]}, {"id": 113, "n": "Gustavo", "f": 1, "h0": 6, "c": "PS|Sábado|Noite", "wk": [0, 1, 2, 3, 4]}], "docs": [{"n": "Júlia", "v": "SES", "c": 20, "a": 1}, {"n": "Otávio", "v": "SES", "c": 24, "a": 2}, {"n": "Elias", "v": "SES", "c": 18, "a": 3}, {"n": "Patrícia", "v": "SES", "c": 24, "a": 4}, {"n": "Alberto", "v": "SES", "c": 40, "a": 5}, {"n": "Tiago", "v": "SES", "c": 24, "a": 6}, {"n": "Helena", "v": "SES", "c": 40, "a": 7}, {"n": "Xavier", "v": "SES", "c": 40, "a": 8}, {"n": "Nádia", "v": "SES", "c": 36, "a": 9}, {"n": "Zélia", "v": "SES", "c": 24, "a": 10}, {"n": "Caio", "v": "CLT", "c": 60, "a": 1}, {"n": "Amanda", "v": "CLT", "c": 18, "a": 2}, {"n": "Quirino", "v": "CLT", "c": 20, "a": 3}, {"n": "Daniela", "v": "CLT", "c": 24, "a": 4}, {"n": "Beatriz", "v": "CLT", "c": 24, "a": 5}, {"n": "Fábio", "v": "CLT", "c": 20, "a": 6}, {"n": "Raul", "v": "CLT", "c": 24, "a": 7}, {"n": "Igor", "v": "CLT", "c": 36, "a": 8}, {"n": "Márcio", "v": "CLT", "c": 40, "a": 9, "g": 12}, {"n": "Gustavo", "v": "CLT", "c": 20, "a": 10}, {"n": "Ulisses", "v": "CLT", "c": 24, "a": 11}, {"n": "Wagner", "v": "CLT", "c": 24, "a": 12}, {"n": "Lívia", "v": "CLT", "c": 20, "a": 13}, {"n": "Sílvia", "v": "CLT", "c": 40, "a": 14}, {"n": "Yara", "v": "CLT", "c": 18, "a": 15}, {"n": "Kleber", "v": "CLT", "c": 24, "a": 16}, {"n": "Vinícius", "v": "CLT", "c": 12, "a": 17}]};
+const DAYS=['Segunda','Terça','Quarta','Quinta','Sexta','Sábado','Domingo'];
+const ROWS=[['PS','Manhã',6],['PS','Tarde',6],['PS','Noite',12],['Centro cirúrgico','Manhã',6],['Centro cirúrgico','Tarde',6],['Ambulatório','Manhã',6],['Ambulatório','Tarde',6],['Biópsia','Manhã',6],['Biópsia','Tarde',6],['Procedimentos','Manhã',6],['Procedimentos','Tarde',6],['Urodinâmica','Manhã',6],['Urodinâmica','Tarde',6],['LECO','Manhã',4],['LECO','Tarde',4],['Visita','Manhã',6],['Preceptoria','Manhã',6],['Preceptoria','Noite',4],['HMIB','Manhã',6],['Horizontal','Manhã',6],['Cinderela','Noite',6]];
+const EXT={Horizontal:1,Cinderela:1};
+const START={'Manhã':7,'Tarde':13,'Noite':19};
+const DOC={};T.docs.forEach(d=>DOC[d.n]=d);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const ORIG={};T.chips.forEach(c=>ORIG[c.id]=c.c);
+const fresh=()=>T.chips.map(c=>({id:c.id,n:c.n,f:c.f,f0:c.f,h0:c.h0,c:c.c,wk:c.wk.slice()}));
+let state=fresh();
+const ALLW=[0,1,2,3,4];const perDe=c=>c.f>=1?1:Math.max(1,Math.round(1/c.f));const wkDe=c=>{const p=perDe(c),o=c.off||0;return p===1?ALLW.slice():ALLW.filter(w=>w>=o&&(w-o)%p===0)};const inW=(c,w)=>(c.wk||ALLW).includes(w);
+let nextId=1000,hist=[],selId=null,selNew=null,hot=null;
+const cc=new Set(['Quarta|Manhã','Quarta|Tarde','Sexta|Manhã','Sexta|Tarde']);
+const fr=f=>f>=1?'':f===.5?'15/15 d':Math.abs(f-1/3)<.01?'a cada 3 sem':f===.25?'1×/mês':f===.75?'¾':String(f);
+const hrs=(c)=>{const[s,,t]=c.c.split('|');if(c.c==='POOL'||c.c==='DEL')return 0;if(s==='Preceptoria')return c.h0;const r=ROWS.find(r=>r[0]===s&&r[1]===t);return r?r[2]:6};
+const origSet={};T.chips.forEach(c=>{(origSet[c.c]=origSet[c.c]||[]).push(String(c.id))});
+const save=()=>{try{localStorage.setItem('urobase-demo-escala-v1',JSON.stringify({s:state,n:nextId,t:[$('thuM').checked,$('thuT').checked]}))}catch(e){}};
+const push=()=>{hist.push(JSON.stringify(state));if(hist.length>80)hist.shift()};
+const isChanged=key=>{const L=state.filter(c=>c.c===key);const a=L.map(c=>String(c.id)).sort().join(),b=(origSet[key]||[]).slice().sort().join();return a!==b||L.some(c=>c.f0!==undefined&&c.f!==c.f0)};
+const chipHTML=c=>{const d=DOC[c.n]||{};return `<span class="chip ${d.v==='SES'?'ses':''} ${c.id===selId?'sel':''} ${hot&&hot!==c.n?'dim':''}" tabindex="0" role="button" data-id="${c.id}" title="${esc(c.n+(d.v==='SES'?' · estatutário':' · celetista'))}">${esc(c.n)}${c.f<1?` <i>${fr(c.f)}</i>`:''}</span>`};
+const isEl=(d,t)=>cc.has(d+'|'+t)||(d==='Quinta'&&t==='Manhã'&&$('thuM').checked)||(d==='Quinta'&&t==='Tarde'&&$('thuT').checked);
+const ccN=(d,t)=>state.filter(c=>c.c===`Centro cirúrgico|${d}|${t}`).reduce((a,c)=>a+c.f,0);
+const meta=(d,t)=>2+(isEl(d,t)&&ccN(d,t)<1-1e-9?1:0);
+function render(){
+ let h='<thead><tr><th class="row">Serviço</th>'+DAYS.map(d=>`<th>${d}</th>`).join('')+'</tr></thead><tbody>';
+ ROWS.forEach(([s,t])=>{
+  const any=s==='PS'||s==='Centro cirúrgico'||state.some(c=>c.c.startsWith(s+'|')&&c.c.endsWith('|'+t))||T.chips.some(c=>c.c.startsWith(s+'|')&&c.c.endsWith('|'+t));
+  if(!any)return;
+  h+=`<tr><th class="row ${EXT[s]?'ext':''}">${s}<small>${t}${EXT[s]?' · extinto em janeiro':''}</small></th>`;
+  DAYS.forEach(d=>{const key=`${s}|${d}|${t}`;const L=state.filter(c=>c.c===key);const chg=isChanged(key);
+   let cls='cell',top='';
+   if(s==='PS'){const n=L.reduce((a,c)=>a+c.f,0),mn=Math.min(...ALLW.map(w=>L.filter(c=>inW(c,w)).length)),m=meta(d,t);if(n<m-1e-9)cls+=' low';else if(mn<m)cls+=' gap';if(m>2)cls+=' cc';top=`<div class="cnt"><span><b>${+n.toFixed(2)}</b> de ${m}${mn<m&&n>=m-1e-9?' · rodízio deixa '+mn+' em alguma semana':''}</span>${m>2?'<span>eletiva</span>':''}</div>`}
+   if(s==='Centro cirúrgico'){const el=isEl(d,t),n=L.reduce((a,c)=>a+c.f,0);if(el)cls+=' cc';top=el?`<div class="cnt"><span>eletiva</span><span>${n>=1-1e-9?'cirurgião separado':'sem nome: sai 1 do PS'}</span></div>`:(n?'<div class="cnt"><span>período extra</span></div>':'')}
+   if(!L.length&&s!=='PS'&&!(s==='Centro cirúrgico'&&isEl(d,t)))cls+=' empty';
+   if(chg)cls+=' chg';
+   if(hot&&L.some(c=>c.n===hot))cls+=' hot';
+   h+=`<td class="${cls}" data-cell="${esc(key)}">${top}${L.map(chipHTML).join('')}</td>`});
+  h+='</tr>'});
+ $('g').innerHTML=h+'</tbody>';
+ $('pal').innerHTML=T.docs.map(d=>`<span class="chip ${d.v==='SES'?'ses':''} ${selNew===d.n?'sel':''}" tabindex="0" role="button" data-new="${esc(d.n)}">${esc(d.n)}</span>`).join('');
+ const sc0=state.find(c=>c.id===selId);$('act').classList.toggle('on',!!sc0);if(sc0)$('act').querySelectorAll('[data-f]').forEach(b=>b.classList.toggle('on',Math.abs(+b.dataset.f-sc0.f)<.01));
+ const P=state.filter(c=>c.c==='POOL');$('pool').innerHTML=P.length?P.map(chipHTML).join(''):'<span class="mut">Vazio</span>';
+ $('pool').classList.toggle('chg',P.length>0);
+ calc();save();
+ $('undo').disabled=!hist.length;
+ const sc=state.find(c=>c.id===selId);$('sel').textContent=selNew?`Acrescentar: ${selNew}. Toque na casa de destino, ou no nome de novo para cancelar.`:sc?`Selecionado: ${sc.n} (${sc.c==='POOL'?'a alocar':sc.c.replaceAll('|',' · ')}). Toque na casa de destino, ou no nome de novo para cancelar.`:'Nenhum nome selecionado.';
+}
+function calc(){
+ const low=[];let nl=0,ng=0;
+ ['Manhã','Tarde','Noite'].forEach(t=>DAYS.forEach(d=>{const L=state.filter(c=>c.c===`PS|${d}|${t}`),n=L.reduce((a,c)=>a+c.f,0),mn=Math.min(...ALLW.map(w=>L.filter(c=>inW(c,w)).length)),m=meta(d,t);if(n<m-1e-9){nl++;low.push(`${d} ${t.toLowerCase()}: ${+n.toFixed(2)} de ${m} em média`)}else if(mn<m){ng++;low.push(`${d} ${t.toLowerCase()}: média fecha, mas alguma semana fica com ${mn}`)}}));
+ $('low').innerHTML=low.length?low.map(x=>`<li>${esc(x)}</li>`).join(''):'<li>Todos os turnos do PS na meta.</li>';
+ const W={};const BY={};state.forEach(c=>{if(c.c==='POOL'||c.c==='DEL')return;const h=c.f*hrs(c);W[c.n]=(W[c.n]||0)+h;const s=c.c.split('|')[0];const g=s==='PS'?'PS':s==='Ambulatório'?'Amb':s==='Centro cirúrgico'?'CC':'Out';BY[c.n]=BY[c.n]||{PS:0,Amb:0,CC:0,Out:0};BY[c.n][g]+=h});
+ const al=[];const flagN=new Set();
+ Object.keys(DOC).forEach(n=>{const mine=state.filter(c=>c.n===n&&c.c!=='POOL'&&c.c!=='DEL');
+  const ivw=w=>mine.filter(c=>inW(c,w)).map(c=>{const[,d,t]=c.c.split('|');const s=DAYS.indexOf(d)*24+START[t];return[s,s+hrs(c),c.c]}).sort((a,b)=>a[0]-b[0]);
+  ALLW.forEach(w=>{const iv=ivw(w);
+   for(let i=0;i<iv.length;i++)for(let j=i+1;j<iv.length;j++)if(iv[j][0]<iv[i][1]&&!(iv[i][2].startsWith('Preceptoria')||iv[j][2].startsWith('Preceptoria'))){al.push(`${n}: duas casas ao mesmo tempo (${iv[i][2].split('|').join(' ')} e ${iv[j][2].split('|')[0]})`);flagN.add(n)}
+   const ext=iv.concat(w<4?ivw(w+1).map(x=>[x[0]+168,x[1]+168,x[2]]):[]);let b=null;
+   const chk=()=>{if(b&&b[1]-b[0]>18&&b[0]<168){al.push(`${n}: ${b[1]-b[0]} h seguidas a partir de ${DAYS[Math.floor(b[0]/24)].toLowerCase()} ${b[0]%24}h`);flagN.add(n)}};
+   ext.forEach(x=>{if(b&&x[0]<=b[1])b[1]=Math.max(b[1],x[1]);else{chk();b=[x[0],x[1]]}});chk()});
+  const w=W[n]||0;if(DOC[n].v==='SES'&&w>44){al.push(`${n}: ${w.toFixed(0)} h na semana, acima de 44`);flagN.add(n)}
+ });
+ $('alerts').innerHTML=al.length?[...new Set(al)].map(x=>`<li>${esc(x)}</li>`).join(''):'<li>Nenhum alerta.</li>';
+ document.querySelectorAll('.chip').forEach(el=>{const c=state.find(x=>x.id==el.dataset.id);if(c&&flagN.has(c.n))el.classList.add('flag')});
+ let tot=0,ct=0,def=0;Object.values(DOC).forEach(d=>{const w=W[d.n]||0;tot+=w;ct+=d.c;if(w<d.c)def+=d.c-w});
+ const moved=state.filter(c=>ORIG[c.id]!==c.c).length;
+ $('kpis').innerHTML=`<div class="kpi ${nl?'r':''}"><b>${nl}</b><span>turnos do PS abaixo da meta na média</span></div><div class="kpi"><b>${ng}</b><span>turnos que furam em alguma semana do rodízio</span></div><div class="kpi"><b>${Math.round(tot)} h</b><span>na escala, de ${ct} h contratadas</span></div><div class="kpi ${def>1?'r':''}"><b>${Math.round(def)} h</b><span>faltando para fechar contratos</span></div><div class="kpi"><b>${moved}</b><span>fichas mexidas</span></div>`;
+ const rows=Object.values(DOC).map(d=>({...d,w:W[d.n]||0,b:BY[d.n]||{PS:0,Amb:0,CC:0,Out:0}})).sort((a,b)=>a.v===b.v?a.a-b.a:a.v==='SES'?-1:1);
+ let sc=0,sn=0,se=0,tw=0,tc=0;
+ $('sheet').innerHTML='<thead><tr><th>Médico</th><th>Vínculo</th><th class="num">PS</th><th class="num">Centro cirúrgico</th><th class="num">Ambulatório</th><th class="num">Outros</th><th class="num">Total semana</th><th class="num">Contrato</th><th class="num">Diferença</th><th>Situação</th></tr></thead><tbody>'+rows.map(d=>{const s=d.w-d.c;tw+=d.w;tc+=d.c;const st=s<-1?['no','Não cumpriu']:s>1?['ex','Excedeu']:['ok','Cumpriu'];st[0]==='ok'?sc++:st[0]==='no'?sn++:se++;const f=x=>x?x.toFixed(1):'·';
+  return `<tr data-n="${esc(d.n)}" class="${hot===d.n?'on':''}"><td>${d.v==='SES'?'<b>'+esc(d.n)+'</b>':esc(d.n)}${flagN.has(d.n)?' <span class="tag">alerta</span>':''}</td><td>${d.v==='SES'?'Estatutário':'Celetista '+d.a+'º'}</td><td class="num">${f(d.b.PS)}</td><td class="num">${f(d.b.CC)}</td><td class="num">${f(d.b.Amb)}</td><td class="num">${f(d.b.Out)}</td><td class="num"><b>${d.w.toFixed(1)}</b></td><td class="num">${d.c}${d.g?` <span class="mut">(+${d.g} gestão)</span>`:''}</td><td class="num">${s>0?'+':''}${s.toFixed(1)}</td><td class="st ${st[0]}">${st[1]}</td></tr>`}).join('')+`<tr class="tot"><td colspan="6">Total · ${sc} cumpriram, ${sn} não cumpriram, ${se} excederam</td><td class="num">${tw.toFixed(0)}</td><td class="num">${tc}</td><td class="num">${(tw-tc).toFixed(0)}</td><td></td></tr></tbody>`;
+ const ch=[];const fmt=k=>k==='POOL'?'a alocar':k==='DEL'?'apagado':k?k.split('|').join(' · '):'(novo)';state.forEach(c=>{const o=ORIG[c.id];if(o===c.c&&!(o&&c.f!==c.f0))return;if(!o&&c.c==='DEL')return;if(o===c.c){ch.push(`${c.n}: ${fmt(o)}, frequência ${fr(c.f0)||'toda semana'} → ${fr(c.f)||'toda semana'}`);return}ch.push(`${c.n}${c.f<1?' ('+fr(c.f)+')':''}: ${fmt(o)} → ${fmt(c.c)}`)});
+ $('chg').value=ch.length?ch.join('\n'):'Nenhuma alteração.';
+}
+function move(id,key){const c=state.find(x=>x.id==id);if(!c||c.c===key)return;push();c.c=key;if(key!=='DEL'&&key!=='POOL'&&!c.wk)c.wk=ALLW.slice();selId=null;render()}
+function add(n,key){if(key==='DEL'||key==='POOL'&&false)return;push();state.push({id:nextId++,n,f:1,h0:6,c:key,wk:ALLW.slice()});selNew=null;render()}
+/* arrastar com ponteiro: mouse, caneta e toque */
+let drag=null;
+document.addEventListener('pointerdown',e=>{const ch=e.target.closest('.chip');if(!ch||e.button>0)return;drag={id:ch.dataset.id,nw:ch.dataset.new,x:e.clientX,y:e.clientY,el:ch,g:null};});
+document.addEventListener('pointermove',e=>{if(!drag)return;if(!drag.g){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return;drag.g=drag.el.cloneNode(true);drag.g.classList.add('ghost');document.body.appendChild(drag.g);drag.el.style.opacity=.3}
+ e.preventDefault();drag.g.style.left=e.clientX+'px';drag.g.style.top=e.clientY+'px';});
+document.addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;
+ if(d.g){d.g.remove();d.el.style.opacity='';const t=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-cell]');if(t){d.nw?add(d.nw,t.dataset.cell):move(d.id,t.dataset.cell)}else render();return}
+ if(d.nw){selNew=selNew===d.nw?null:d.nw;selId=null}else{selId=(selId==d.id)?null:+d.id;selNew=null}render();});
+document.addEventListener('pointercancel',()=>{if(drag?.g){drag.g.remove();drag.el.style.opacity=''}drag=null});
+document.addEventListener('click',e=>{if(e.target.closest('.chip'))return;const t=e.target.closest('[data-cell]');if(t&&selNew)add(selNew,t.dataset.cell);else if(t&&selId!==null)move(selId,t.dataset.cell);
+ const r=e.target.closest('#sheet tr[data-n]');if(r){hot=hot===r.dataset.n?null:r.dataset.n;render()}});
+document.addEventListener('keydown',e=>{const ch=e.target.closest?.('.chip');if(ch&&(e.key==='Enter'||e.key===' ')){e.preventDefault();if(ch.dataset.new){selNew=selNew===ch.dataset.new?null:ch.dataset.new;selId=null;render()}else{selId=selId==ch.dataset.id?null:+ch.dataset.id;selNew=null;render();document.querySelector(`.chip[data-id="${ch.dataset.id}"]`)?.focus()}}
+ if((e.key==='Delete'||e.key==='Backspace')&&selId!==null&&!/INPUT|TEXTAREA/.test(e.target.tagName)){e.preventDefault();move(selId,'DEL')}
+ if(e.key==='Escape'&&(selId!==null||selNew)){selId=null;selNew=null;render()}});
+$('del').addEventListener('click',()=>{if(selId!==null)move(selId,'DEL')});
+$('act').querySelectorAll('[data-f]').forEach(b=>b.addEventListener('click',()=>{const c=state.find(x=>x.id===selId);if(!c)return;push();c.f=+b.dataset.f;if(Math.abs(c.f-1/3)<.01)c.f=1/3;c.off=0;c.wk=wkDe(c);render()}));
+$('shift').addEventListener('click',()=>{const c=state.find(x=>x.id===selId);if(!c||c.f>=1)return;push();const p=perDe(c);c.off=((c.off!=null?c.off:(c.wk&&c.wk.length?c.wk[0]:0))+1)%p;c.wk=wkDe(c);render()});
+$('undo').addEventListener('click',()=>{if(!hist.length)return;state=JSON.parse(hist.pop());selId=null;render()});
+$('reset').addEventListener('click',()=>{push();state=fresh();selId=null;render()});
+['thuM','thuT'].forEach(id=>$(id).addEventListener('change',render));
+const find=(n,k)=>state.find(c=>c.n===n&&c.c===k);
+$('scen')&&$('scen').addEventListener('click',()=>{push();state=fresh();
+ const mv=(n,k,to)=>{const c=find(n,k);if(c){c.c=to;if(to!=='POOL'){c.f=1;c.wk=ALLW.slice()}}};
+ mv('Gustavo','Horizontal|Quinta|Manhã','PS|Quarta|Tarde');
+ state.push({id:nextId++,n:'Gustavo',f:1,h0:6,c:'PS|Sábado|Noite',wk:ALLW.slice()});
+ mv('Kleber','PS|Quinta|Manhã','PS|Quarta|Noite');mv('Kleber','PS|Quinta|Tarde','POOL');
+ mv('Vinícius','PS|Domingo|Manhã','PS|Domingo|Noite');mv('Vinícius','PS|Domingo|Tarde','PS|Sexta|Manhã');
+ mv('Lívia','Cinderela|Terça|Noite','Biópsia|Terça|Manhã');
+ mv('Márcio','PS|Sexta|Tarde','POOL');mv('Márcio','PS|Sábado|Manhã','POOL');mv('Márcio','PS|Sábado|Tarde','POOL');
+ mv('Fábio','PS|Quinta|Tarde','PS|Sábado|Manhã');mv('Fábio','PS|Sexta|Tarde','PS|Sábado|Tarde');
+ mv('Daniela','PS|Sexta|Manhã','POOL');mv('Quirino','PS|Terça|Tarde','POOL');
+ const b=find('Fábio','Cinderela|Quinta|Noite');if(b)b.c='POOL';
+ selId=null;render()});
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('chg').value);$('copied').textContent='Copiado.'}catch(e){$('chg').select();$('copied').textContent='Selecionei o texto: use Ctrl+C.'}});
+try{const s=JSON.parse(localStorage.getItem('urobase-demo-escala-v1')||'null');if(s&&Array.isArray(s.s)){state=s.s;nextId=s.n||1000;$('thuM').checked=!!s.t?.[0];$('thuT').checked=!!s.t?.[1]}}catch(e){}
+render();
+}
+</script>
+</body>
+</html>

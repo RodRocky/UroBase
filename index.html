@@ -790,8 +790,9 @@ function render(){
   if(S.view==="list") app.innerHTML=vList();
   else if(S.view==="novo") app.innerHTML=vNovo();
   else if(S.view==="equipe") app.innerHTML=vEquipe();
-  else if(S.view==="auditoria") app.innerHTML=vAudit();
+  else if(S.view==="auditoria") app.innerHTML=isChefe()?vAudit():"";
   else if(S.view==="mapa") app.innerHTML=podeMapa()?vMapa():"";
+  else if(S.view==="escala") app.innerHTML=vEscala();
   else app.innerHTML=vDetail();
   if(S.askReg&&S.view==="detail"&&S.askReg.id===S.sel&&!S.askNext) app.insertAdjacentHTML("beforeend",vReg());
   if(S.askNext) { if(isDirty()) app.insertAdjacentHTML("beforeend",vAsk()); else { const f=S.askNext; S.askNext=null; f(); render(); } }
@@ -875,7 +876,7 @@ function vList(){
   const qf=q.filter(flt), ff=f.filter(flt), ef=el.filter(flt);
   const now=new Date();
   return `${banner()}<header class="top">
-    <div class="toprow"><div><h1 class="brand">Uro<span>Base</span></h1><div class="small muted">${pad(now.getDate())}/${pad(now.getMonth()+1)} · ${S.patients.length} internados${podeMapa()?` · <button class="del" data-act="mapa">Mapa cirúrgico</button>`:""}${S.role==="staff"?` · <button class="del" data-act="equipe">Usuários</button> · <button class="del" data-act="auditoria">Auditoria</button>`:""}</div></div>${roleSeg()}</div>
+    <div class="toprow"><div><h1 class="brand">Uro<span>Base</span></h1><div class="small muted">${pad(now.getDate())}/${pad(now.getMonth()+1)} · ${S.patients.length} internados${podeMapa()?` · <button class="del" data-act="mapa">Mapa cirúrgico</button>`:""}${window.UROBASE_DEMO&&["staff","res"].includes(S.role)?` · <button class="del" data-act="escala">Escala</button>`:""}${S.role==="staff"?` · <button class="del" data-act="equipe">Usuários</button>${isChefe()?` · <button class="del" data-act="auditoria">Auditoria</button>`:""}`:""}</div></div>${roleSeg()}</div>
     <div class="counts">${counts.map(([l,n])=>`<span class="count"><span class="pill ${l}">${l}</span><span class="mono">${n}</span></span>`).join("")}${el.length?`<span class="count"><span class="pill fora">ELET</span><span class="mono">${el.length}</span></span>`:""}${f.length?`<span class="count"><span class="pill fora">PÓS</span><span class="mono">${f.length}</span></span>`:""}</div>
     <div class="filters" role="group" aria-label="Local" style="flex-wrap:wrap;overflow:visible">${[["todos","Todos"],["ps","Pronto-Socorro"],["srpa","SRPA"],["enfuti","Enfermaria/UTI"],["parecer","Pareceres"]].map(([v,t])=>`<button data-act="floc" data-v="${v}" aria-pressed="${fl_===v}">${t} <span class="mono">${S.patients.filter(v==="ps"?isPS:v==="srpa"?isSRPA:v==="enfuti"?(p=>!isPS(p)&&!isSRPA(p)):v==="parecer"?(p=>!!p.parecer):(()=>true)).length}</span></button>`).join("")}</div>
     <div class="filters" role="group" aria-label="Filtro">${[["todos","Todos"],["alerta","Com pendência"],["naorev","Não revisados"]].map(([v,t])=>`<button data-act="filter" data-v="${v}" aria-pressed="${S.filter===v}">${t}</button>`).join("")}</div>
@@ -1257,6 +1258,11 @@ function mapaLinha(m){
       ${m.amb?"":`<div class="small muted">${[m.staff,m.res].filter(Boolean).map(esc).join(" · ")||"Staff a definir"}${m.dih?` · internação ${ddmm(m.dih)}`:""}</div>`}</div>
     <div style="text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:6px">${m.jud?`<span class="tag crit">⚖ Judicial</span>`:""}${tg}${editaMapa()?`<button class="del" data-act="mapaed" data-id="${esc(m.id)}">editar</button>`:""}</div></div>`;
 }
+function vEscala(){
+  return `${banner()}<div class="dhead"><div class="r"><button class="back" data-act="back">‹ Quadro</button><h2 style="font-size:17px">Escala médica</h2></div></div>
+  <div class="block"><div class="note">Arraste os nomes entre os períodos. O painel abaixo da grade recalcula o mínimo de 2 no PS e as horas de cada um contra o contrato. Nomes e cargas são fictícios.</div><a class="btn sm ghost" href="escala.html" target="_blank" rel="noopener" style="margin-top:8px;display:inline-block">Abrir em tela cheia</a></div>
+  <iframe src="escala.html" title="Escala interativa" style="width:min(1400px,calc(100vw - 16px));position:relative;left:50%;transform:translateX(-50%);height:calc(100vh - 150px);min-height:560px;border:1px solid var(--line);border-radius:8px;background:#fff"></iframe>`;
+}
 function vMapa(){
   const sem=S.mapaVis!=="mes", ym=S.mapaMes||mesAtual(), sg=S.mapaSem||segDe(), fim=diaMais(sg,6);
   const amb=ehAmb(), nome1=amb?"procedimento":"cirurgia", nomeN=amb?"procedimentos":"cirurgias";
@@ -1604,6 +1610,7 @@ document.addEventListener("click",ev=>{
     case "exview": S.exView=v; break;
     case "evotipo": p.evoTipo=v; save(); break;
     case "djok": { const r=S.audit.find(x=>x.id===b.dataset.id); if(r&&r.dj){ r.dj.retirado=new Date().toISOString(); save(); toast("Retirada registrada"); } break; }
+    case "escala": guard(()=>{S.view="escala"; S.sel=null; S.base=null; window.scrollTo(0,0);}); break;
     case "mapa": guard(()=>{S.view="mapa"; S.sel=null; S.base=null; S.mapaEd=null; window.scrollTo(0,0);}); break;
     case "mapavis": S.mapaVis=v; S.mapaEd=null; break;
     case "mapaag": S.mapaAg=v==="amb"?"amb":"cir"; S.mapaEd=null; S.mapaDia=null; break;
@@ -1623,7 +1630,7 @@ document.addEventListener("click",ev=>{
     case "csvamb": { const t=ambCSV(); try{navigator.clipboard.writeText(t).then(()=>toast("Tabela copiada"),()=>toast("O navegador bloqueou a cópia"));}catch(e){toast("O navegador bloqueou a cópia");} return; }
     case "csvmapa": { const t=mapaCSV(); try{navigator.clipboard.writeText(t).then(()=>toast("Tabela copiada"),()=>toast("O navegador bloqueou a cópia"));}catch(e){toast("O navegador bloqueou a cópia");} return; }
     case "csvprod": { if(!isChefe()) return; const t=prodCSV(); try{navigator.clipboard.writeText(t).then(()=>toast("Produção copiada"),()=>toast("O navegador bloqueou a cópia"));}catch(e){toast("O navegador bloqueou a cópia");} return; }
-    case "auditoria": guard(()=>{S.view="auditoria"; S.sel=null; S.base=null; window.scrollTo(0,0);}); break;
+    case "auditoria": if(!isChefe()) return; guard(()=>{S.view="auditoria"; S.sel=null; S.base=null; window.scrollTo(0,0);}); break;
     case "csv": { const t=auditCSV(); try{navigator.clipboard.writeText(t).then(()=>toast("Tabela copiada"),()=>toast("O navegador bloqueou a cópia"));}catch(e){toast("O navegador bloqueou a cópia");} return; }
     case "altacancel": S.confirmAlta=false; break;
     case "altaok": if(!S.af||!S.af.desfecho) return; { const ra=registroAuditoria(p); S.audit.push(ra); try{ if(SH.mode==="live"&&SH.db) (p.cirurgias||[]).forEach((c,i)=>{ SH.db.doc("producao/a_"+ra.id+"_"+i).set({j:JSON.stringify({fonte:"Alta",data:c.data,proc:procNome(c.nome,c.outro,c.via),sigtap:"",staff:c.staff||"",res:c.res||"",tipo:c.nivel==="ELET"?"Eletiva":"Urgência",jud:!!p.judicial,nivel:c.nivel})}).catch(e=>console.warn("producao",e)); }); }catch(e){} } S.patients=S.patients.filter(x=>x.id!==p.id); S.view="list"; S.sel=null; S.confirmAlta=false; save(); toast("Alta registrada. Dados apagados; auditoria guardada"); break;
