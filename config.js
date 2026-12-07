@@ -7,3 +7,6 @@ window.UROBASE_FIREBASE = {
   messagingSenderId: "633805610228",
   appId: "1:633805610228:web:6ef26d2a2df3786b2f92a1"
 };
+
+// Site de demonstração: sem login e com banco local no navegador (pacientes fictícios).
+window.UROBASE_DEMO = true;

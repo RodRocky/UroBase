@@ -13,8 +13,12 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icone.png">
 <link rel="apple-touch-icon" href="icone.png">
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>window.FBREADY=new Promise((ok,no)=>{window._fbOk=ok;window._fbNo=no;});</script>
+<script type="module">
+const V="https://www.gstatic.com/firebasejs/10.14.1/";
+try{ const [A,U,F]=await Promise.all([import(V+"firebase-app.js"),import(V+"firebase-auth.js"),import(V+"firebase-firestore.js")]); window.FBM={A,U,F}; window._fbOk(); }catch(e){ console.warn(e); window._fbNo(e); }
+</script>
+<script src="qrcode.js"></script>
 <script src="config.js"></script>
 </head>
 <body>
@@ -25,7 +29,7 @@
 :root{
   --bg:#eef2f4; --surface:#ffffff; --surface2:#f5f7f8; --line:#d5dde2; --fg:#16232b; --muted:#5a6b76;
   --accent:#0f5d73; --accent-fg:#ffffff; --accent-soft:#dcebf0;
-  --p0:#6d0f2c; --p1:#c42d25; --p2:#d06a12; --p3:#a8870a; --p4:#566778; --pfg:#ffffff;
+  --p0:#6d0f2c; --p1:#c42d25; --p2:#d06a12; --p3:#a8870a; --p4:#566778; --pj:#5b3fa8; --pfg:#ffffff;
   --crit:#b3261e; --crit-soft:#fbe4e1; --warn:#8a5a00; --warn-soft:#fdf0d4; --info:#0f5d73; --info-soft:#e1eef2; --ok:#1d7044; --ok-soft:#dff1e6;
   --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
@@ -33,13 +37,13 @@
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#0f1619; --surface:#172126; --surface2:#1d2a30; --line:#2c3c44; --fg:#e4ecef; --muted:#93a6b0;
   --accent:#5fb4cc; --accent-fg:#06222b; --accent-soft:#163541;
-  --p0:#d04a75; --p1:#ef5a50; --p2:#f0913f; --p3:#d9b838; --p4:#8a9bab; --pfg:#0b1215;
+  --p0:#d04a75; --p1:#ef5a50; --p2:#f0913f; --p3:#d9b838; --p4:#8a9bab; --pj:#a08cf0; --pfg:#0b1215;
   --crit:#ff8a80; --crit-soft:#3a1715; --warn:#f2c46b; --warn-soft:#33270d; --info:#7cc6da; --info-soft:#13303a; --ok:#7fd4a1; --ok-soft:#14301f;
   color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0f1619; --surface:#172126; --surface2:#1d2a30; --line:#2c3c44; --fg:#e4ecef; --muted:#93a6b0;
   --accent:#5fb4cc; --accent-fg:#06222b; --accent-soft:#163541;
-  --p0:#d04a75; --p1:#ef5a50; --p2:#f0913f; --p3:#d9b838; --p4:#8a9bab; --pfg:#0b1215;
+  --p0:#d04a75; --p1:#ef5a50; --p2:#f0913f; --p3:#d9b838; --p4:#8a9bab; --pj:#a08cf0; --pfg:#0b1215;
   --crit:#ff8a80; --crit-soft:#3a1715; --warn:#f2c46b; --warn-soft:#33270d; --info:#7cc6da; --info-soft:#13303a; --ok:#7fd4a1; --ok-soft:#14301f;
   color-scheme:dark}
 *{box-sizing:border-box}
@@ -69,6 +73,14 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 
 .pill{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:24px;padding:0 7px;border-radius:6px;font-family:var(--mono);font-weight:600;font-size:13px;color:var(--pfg)}
 .pill.P0{background:var(--p0)}.pill.P1{background:var(--p1)}.pill.P2{background:var(--p2)}.pill.P3{background:var(--p3)}.pill.P4{background:var(--p4)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:10px}
+.cal .dw{font-size:11px;font-weight:600;color:var(--muted);text-align:center;padding:2px 0}
+.cal .dc{min-height:54px;border:1px solid var(--line);border-radius:6px;background:var(--surface);padding:3px;display:flex;flex-direction:column;gap:2px;align-items:stretch;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.cal .dc.out{visibility:hidden}.cal .dc.hj{border-color:var(--accent)}.cal .dc[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+.cal .dn{font-size:12px;font-weight:600}.cal .dots{display:flex;flex-wrap:wrap;gap:2px}
+.cal .dt{display:inline-block;min-width:14px;height:14px;border-radius:7px;font-size:10px;line-height:14px;text-align:center;font-weight:700;color:#fff;padding:0 3px}
+.cal .dt.ag{background:var(--info)}.cal .dt.ok{background:var(--ok)}.cal .dt.no{background:var(--crit)}.cal .dt.j{background:var(--pj)}
+.pill.J{background:var(--pj)}
 .pill.fora{background:var(--surface2);color:var(--muted);border:1px solid var(--line)}
 .pill.big{height:34px;min-width:46px;font-size:17px;border-radius:8px}
 
@@ -186,7 +198,7 @@ h1.brand span{color:var(--accent)}
 (function(){
 "use strict";
 const H = 3600e3;
-const KEY = "urobase-site-local-v1";
+const KEY = "urobase-oficial-v1";
 const PCR_LIM = 10; // mg/L; ajustar ao laboratório do hospital
 
 const NIVEIS = {
@@ -314,10 +326,12 @@ const atbs=p=>{const c=p.clinica||(p.clinica={}); if(c.atb&&c.atb.nome){c.atbs=[
 const hoje=iso=>iso&&sod(iso)===sod(Date.now());
 const uid=()=>Math.random().toString(36).slice(2,10);
 const has=(p,f)=>p.flags.includes(f);
-const SETORES=[["enf","Enfermaria"],["ps","Pronto-Socorro (posto)"],["UTI Cirúrgica","UTI Cirúrgica"],["UTI Trauma","UTI Trauma"],["UTI Geral","UTI Geral"],["UTI Cardio","UTI Cardio"]];
+const SETORES=[["enf","Enfermaria"],["ps","Pronto-Socorro (posto)"],["SRPA","SRPA (recuperação anestésica)"],["UTI Cirúrgica","UTI Cirúrgica"],["UTI Trauma","UTI Trauma"],["UTI Geral","UTI Geral"],["UTI Cardio","UTI Cardio"]];
 const POSTOS=["P1","P2","P3"], SORD=SETORES.map(x=>x[0]);
 const setorDe=p=>p.setor||"enf";
 const isPS=p=>setorDe(p)==="ps";
+const isSRPA=p=>setorDe(p)==="SRPA";
+const leitoOpc=v=>/^UTI|^SRPA$/.test(v);
 const postoN=p=>String(p.leito||"").replace(/^P/i,"");
 function locTxt(p){const s=setorDe(p); if(s==="ps") return "PS · Posto "+postoN(p); if(s==="enf") return "Leito "+(p.leito||"—"); return s+(p.leito?" · leito "+p.leito:"");}
 function locEvo(p){const s=setorDe(p); if(s==="ps") return "Pronto-Socorro, Posto "+postoN(p); if(s==="enf") return "leito "+(p.leito||"não informado"); return s+(p.leito?", leito "+p.leito:"");}
@@ -476,8 +490,12 @@ const ASP_DRENO=["Seroso","Serossanguinolento","Hemático","Purulento","Citrino"
 const drenosTxt=cl=>(cl.drenos||[]).filter(d=>d.local||d.deb!=null||d.asp||d.fist).map(d=>`dreno ${d.local||"(local não informado)"}: ${d.deb!=null?d.deb+" mL/24 h":"débito não informado"}${d.asp?", "+d.asp.toLowerCase():""}${d.fist?", com suspeita de fístula urinária":""}`);
 const instavel=p=>has(p,"choque")||has(p,"qsofa")||lastNum(p,"lact")>2||Object.keys(FLAGS4).some(f=>has(p,f));
 
+const judPrazo=p=>p.judicial&&p.judicial.prazo?new Date(p.judicial.prazo).getTime()-Date.now():null;
+function judTxt(p){ if(!p.judicial) return ""; const r=judPrazo(p); return r==null?"Judicial":`Judicial · prazo ${fmtDT(p.judicial.prazo).slice(0,11)}${r<0?" (vencido)":""}`; }
 function alertas(p){
-  const a=[], s=sugerir(p);
+  const _ja=[]; if(p.judicial&&p.status==="aguardando"){ const r=judPrazo(p); _ja.push({n:r!=null&&r<24*3600e3?"crit":"warn",t:`Paciente judicializado (J)${r!=null?`: prazo da decisão ${fmtDT(p.judicial.prazo)}${r<0?" (vencido)":""}`:""}.`}); }
+  const a=[..._ja], s=sugerir(p);
+  if(srpaH(p)>24) a.push({n:"warn",t:`Na SRPA há ${fmtDur(srpaH(p))} (mais de 24 h): buscar leito de enfermaria ou UTI.`});
   const f4=Object.keys(FLAGS4).filter(f=>has(p,f));
   if(f4.length) a.push({n:"crit",t:`Gatilho clínico: ${f4.map(f=>FLAGS4[f]).join(", ")}. Reclassificação imediata pelo staff, sem esperar exame.`});
   if(!s.fora&&s.nivel&&LV.indexOf(s.nivel)<LV.indexOf(p.nivel)) a.push({n:"crit",t:`O app sugere ${s.nivel}; está registrado ${p.nivel}. ${s.motivos.slice(-1)[0]}`});
@@ -525,6 +543,10 @@ function alertas(p){
   if(!revisadoOk(p)) a.push({n:"info",t:"Aguardando revisão do staff."});
   const ord={crit:0,warn:1,info:2}; return a.sort((x,y)=>ord[x.n]-ord[y.n]);
 }
+const isJ=p=>!!p.judicial&&!fora(p)&&p.nivel!=="P0";
+const rk=p=>isJ(p)?0.5:LV.indexOf(p.nivel);
+const pillCls=p=>fora(p)?"fora":isJ(p)?"J":p.nivel, pillTxt=p=>fora(p)?foLbl(p):isJ(p)?"J":p.nivel;
+const srpaH=p=>isSRPA(p)?hrs(p.setorDesde||p.dih):0;
 const foLbl=p=>eletAg(p)?"ELET":p.status==="operado"?"PÓS":"CONS";
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const revisadoOk=p=>p.revisado&&(!p.atualizado||new Date(p.revisado.em)>=new Date(p.atualizado.em));
@@ -533,7 +555,7 @@ function ordenar(list){
   const q=list.filter(p=>!fora(p)), f=list.filter(p=>fora(p)&&!eletAg(p));
   const el=list.filter(eletAg).sort((a,b)=>{const ea=a.elet||{},eb=b.elet||{};return (ea.data||"9").localeCompare(eb.data||"9")||((ea.turno==="Tarde")-(eb.turno==="Tarde"))||String(a.leito).localeCompare(String(b.leito),"pt-BR",{numeric:true});});
   q.sort((a,b)=>{
-    const d=LV.indexOf(a.nivel)-LV.indexOf(b.nivel); if(d) return d;
+    const d=rk(a)-rk(b); if(d) return d;
     const ia=instavel(a)?0:1, ib=instavel(b)?0:1; if(ia!==ib) return ia-ib;
     const t6=p=>{const tt=torcaoT(p);return tt&&tt.h<6&&!tt.op?0:1;}; const ta=t6(a), tb=t6(b); if(ta!==tb) return ta-tb;
     const pa=prazo(a),pb=prazo(b); const ra=pa&&!pa.semDecisao?pa.rest:1e9, rb=pb&&!pb.semDecisao?pb.rest:1e9; if(ra!==rb) return ra-rb;
@@ -702,13 +724,15 @@ const ENF0=["Enf. Juliana S.","Enf. Roberto A."];
 const STAFF0=["Dr. Paulo M.","Dra. Helena R.","Dr. Sérgio T.","Dra. Camila V."];
 const CHEFE0="Dr. Paulo M.";
 const mail0=n=>n.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/^(dra?|r\d)\.?\s+/,"").replace(/[^a-z]+/g,".").replace(/^\.|\.$/g,"")+"@hospital.exemplo";
-let S={enf:ENF0.slice(),device:"cel",loginSel:null,loginPw:false,qrSeed:1,qrAt:Date.now(),lastAct:Date.now(),ti:{nome:"Marcelo F. (TI)",tel:"(00) 0000-0000, ramal 0000"},chefeLog:[],tiEdit:false,chefe:CHEFE0,emails:{},forgot:false,confirmChefe:null,res:RES0.slice(),audit:[],af:null,exView:"ult",antOut:null,staff:STAFF0.slice(),patients:[],role:"res",view:"list",sel:null,tab:"resumo",filter:"todos",pendLv:null,pendMot:null,confirmAlta:false,exTipo:"hb"};
-function load(){try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);if(Array.isArray(d.patients)){S.patients=d.patients;S.user=d.user||null;if(d.device)S.device=d.device;if(d.lastAct)S.lastAct=d.lastAct;if(S.user&&Date.now()-S.lastAct>IDLE_MS)S.user=null;S.role=S.user?S.user.perfil:"res";if(Array.isArray(d.staff))S.staff=d.staff;if(Array.isArray(d.res))S.res=d.res;if(Array.isArray(d.enf))S.enf=d.enf;if(d.chefe)S.chefe=d.chefe;if(d.ti)S.ti=d.ti;if(Array.isArray(d.chefeLog))S.chefeLog=d.chefeLog;if(d.emails)S.emails=d.emails;S.audit=Array.isArray(d.audit)?d.audit:auditSeed();return;}}}catch(e){} S.patients=seed(); S.audit=auditSeed();}
-function save(){syncNow();try{localStorage.setItem(KEY,JSON.stringify({patients:pSave(),user:S.user,device:S.device,lastAct:S.lastAct,chefe:S.chefe,ti:S.ti,chefeLog:S.chefeLog,emails:S.emails,staff:S.staff,res:S.res,enf:S.enf,audit:S.audit}));}catch(e){}}
+let S={enf:ENF0.slice(),device:"cel",loginSel:null,loginPw:false,qrSeed:1,qrAt:Date.now(),lastAct:Date.now(),ti:{nome:"",tel:""},chefeLog:[],tiEdit:false,chefe:CHEFE0,emails:{},forgot:false,confirmChefe:null,res:RES0.slice(),audit:[],af:null,exView:"ult",antOut:null,staff:STAFF0.slice(),patients:[],role:"res",view:"list",sel:null,tab:"resumo",filter:"todos",pendLv:null,pendMot:null,confirmAlta:false,exTipo:"hb"};
+function load(){try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);if(d&&d.device)S.device=d.device;}}catch(e){} S.patients=[]; S.audit=[]; try{localStorage.setItem(KEY,JSON.stringify({device:S.device}));}catch(e){}}
+function save(){syncNow();try{localStorage.setItem(KEY,JSON.stringify({device:S.device}));}catch(e){}}
 const IDLE_MS=5*60*1000;
 const isEnf=()=>S.user&&S.user.perfil==="enf";
 const isTI=()=>S.user&&S.user.perfil==="ti";
-const isChefe=()=>S.user&&S.user.perfil==="staff"&&S.user.nome===S.chefe;
+const isSec=()=>S.user&&S.user.perfil==="sec";
+const isAdmin=()=>!!(S.user&&S.user.email&&(window.UROBASE_ADMINS||[]).map(x=>String(x).toLowerCase()).includes(S.user.email));
+const isChefe=()=>S.user&&S.user.perfil==="staff"&&(S.user.nome===S.chefe||isAdmin());
 const emailDe=n=>S.emails[n]||mail0(n);
 const cur=()=>S.patients.find(p=>p.id===S.sel);
 /* ---------- rascunho: alterações só valem depois de salvas ---------- */
@@ -724,14 +748,14 @@ function pSave(){const d=dirtyId(); return d?S.patients.map(p=>p.id===d?JSON.par
 function commitDraft(){ newBase(); save(); }
 function discardDraft(){ if(!S.base) return; const id=S.base.id, src=(HOOK.src&&HOOK.src(id))||S.base.full, i=S.patients.findIndex(p=>p.id===id);
   if(i>=0){ try{S.patients[i]=JSON.parse(src);}catch(e){S.patients[i]=JSON.parse(S.base.full);} } S.evoDraft=null; newBase(); save(); }
-const DLBL={"clinica.dispConf":"Confirmação de dispositivos",compl:"Outros exames complementares","clinica.resp":"Respiratório","clinica.evac":"Evacuações","clinica.evacDias":"Dias sem evacuar","clinica.giord":"Giordano","clinica.exfis":"Exame físico",setor:"Local",parecer:"Parecer (especialidade responsável)",orientAlta:"Orientações na alta",orientOutra:"Outra orientação na alta","clinica.atbSim":"Antimicrobiano em uso","ant.sim":"Antecedentes (sim/não)",nivel:"Prioridade",residente:"Residente responsável",status:"Situação",proc:"Cirurgia indicada",procOutro:"Cirurgia indicada (outro)",procVia:"Via da cirurgia",cond:"Diagnóstico",lado:"Lado",flags:"Critérios clínicos",decisao:"Hora da decisão cirúrgica",exames:"Exames",plano:"Plano",obs:"Observações",ant:"Antecedentes",calcs:"Cálculos",calc:"Cálculo",hist:"Histórico de prioridade",estouros:"Motivo de atraso",discutido:"Caso discutido com",elet:"Data da cirurgia eletiva",tipo:"Tipo de internação",suspensoes:"Suspensão de cirurgia",procFeito:"Cirurgia realizada",cirurgias:"Cirurgias",ret:"Retirada de dispositivos",ambAlta:"Ambulatório de alta",peso:"Peso",leito:"Leito",nome:"Nome",pront:"Prontuário",dih:"Data da internação",inicioDor:"Início da dor",causa:"Causa da obstrução",causaOutro:"Causa da obstrução (outra)",evoTipo:"Tipo de evolução",admFeita:"Admissão registrada",logEvo:"Registro de evoluções",revisado:"Revisão do staff",cd:"Clavien-Dindo",
+const DLBL={"clinica.dispConf":"Confirmação de dispositivos",compl:"Outros exames complementares","clinica.resp":"Respiratório","clinica.evac":"Evacuações","clinica.evacDias":"Dias sem evacuar","clinica.giord":"Giordano","clinica.exfis":"Exame físico",setor:"Local",judicial:"Judicializado",parecer:"Parecer (especialidade responsável)",orientAlta:"Orientações na alta",orientOutra:"Outra orientação na alta","clinica.atbSim":"Antimicrobiano em uso","ant.sim":"Antecedentes (sim/não)",nivel:"Prioridade",residente:"Residente responsável",status:"Situação",proc:"Cirurgia indicada",procOutro:"Cirurgia indicada (outro)",procVia:"Via da cirurgia",cond:"Diagnóstico",lado:"Lado",flags:"Critérios clínicos",decisao:"Hora da decisão cirúrgica",exames:"Exames",plano:"Plano",obs:"Observações",ant:"Antecedentes",calcs:"Cálculos",calc:"Cálculo",hist:"Histórico de prioridade",estouros:"Motivo de atraso",discutido:"Caso discutido com",elet:"Data da cirurgia eletiva",tipo:"Tipo de internação",suspensoes:"Suspensão de cirurgia",procFeito:"Cirurgia realizada",cirurgias:"Cirurgias",ret:"Retirada de dispositivos",ambAlta:"Ambulatório de alta",peso:"Peso",leito:"Leito",nome:"Nome",pront:"Prontuário",dih:"Data da internação",inicioDor:"Início da dor",causa:"Causa da obstrução",causaOutro:"Causa da obstrução (outra)",evoTipo:"Tipo de evolução",admFeita:"Admissão registrada",logEvo:"Registro de evoluções",revisado:"Revisão do staff",cd:"Clavien-Dindo",
   "clinica.estado":"Estado geral","clinica.dor":"Dor","clinica.febre":"Febre","clinica.hemo":"Hemodinâmica","clinica.diurese":"Diurese","clinica.urina":"Aspecto da urina","clinica.disp":"Dispositivos","clinica.debUr":"Débito urinário","clinica.drenos":"Drenos","clinica.dieta":"Dieta","clinica.atb":"Antibióticos","clinica.atbs":"Antibióticos",
   "ant.comorb":"Comorbidades","ant.alerg":"Alergias","ant.meds":"Medicações em uso","ant.cir":"Cirurgias prévias","ant.hda":"História da doença atual","ant.crBasal":"Creatinina basal","ant.crBasalData":"Data da creatinina basal"};
 function dval(x){ if(x==null||x==="") return "vazio"; if(typeof x==="boolean") return x?"sim":"não"; if(typeof x==="number") return String(x);
   if(typeof x==="string") return /^\d{4}-\d\d-\d\dT/.test(x)?fmtDT(x):(x.length>40?x.slice(0,40)+"…":x); return null; }
 function diffList(){ const p=cur(); if(!p||!S.base) return []; const a=JSON.parse(S.base.full), out=[];
   const walk=(x,y,pre)=>{ const ks=new Set([...Object.keys(x||{}),...Object.keys(y||{})]);
-    ks.forEach(k=>{ if(k==="atualizado") return; const path=pre?pre+"."+k:k, u=(x||{})[k], v=(y||{})[k];
+    ks.forEach(k=>{ if(k==="atualizado"||k==="setorDesde"||k==="srpaAcum"||k==="setorInicial") return; const path=pre?pre+"."+k:k, u=(x||{})[k], v=(y||{})[k];
       if(cj(u)===cj(v)) return;
       if(!pre&&(k==="clinica"||k==="ant")&&(u==null||typeof u==="object")&&(v==null||typeof v==="object")&&!Array.isArray(u)&&!Array.isArray(v)){ walk(u,v,k); return; }
       const lb=DLBL[path]||path, du=dval(u), dv=dval(v);
@@ -762,16 +786,18 @@ function render(){
   if(!S.user) { app.innerHTML=vLogin(); return; }
   if(isTI()) { app.innerHTML=vTI(); return; }
   if(isEnf()) { app.innerHTML=vEnf(); return; }
+  if(isSec()) { S.view="mapa"; app.innerHTML=vMapa(); return; }
   if(S.view==="list") app.innerHTML=vList();
   else if(S.view==="novo") app.innerHTML=vNovo();
   else if(S.view==="equipe") app.innerHTML=vEquipe();
   else if(S.view==="auditoria") app.innerHTML=vAudit();
+  else if(S.view==="mapa") app.innerHTML=podeMapa()?vMapa():"";
   else app.innerHTML=vDetail();
   if(S.askReg&&S.view==="detail"&&S.askReg.id===S.sel&&!S.askNext) app.insertAdjacentHTML("beforeend",vReg());
   if(S.askNext) { if(isDirty()) app.insertAdjacentHTML("beforeend",vAsk()); else { const f=S.askNext; S.askNext=null; f(); render(); } }
 }
 function scrollMx(){const hs=app.querySelector(".hscroll"); if(hs) hs.scrollLeft=hs.scrollWidth;}
-function roleSeg(){return `<div class="userbox"><span class="small"><b>${esc(S.user.nome)}</b><br><span class="muted">${S.user.device==="pc"?"💻 ":""}${isEnf()?"Enfermagem":isTI()?"TI":S.user.perfil==="staff"?(isChefe()?"Staff · chefe":"Staff"):"Residente"}</span></span><button class="btn sm ghost" data-act="sair">Sair</button></div>`;}
+function roleSeg(){return `<div class="userbox"><span class="small"><b>${esc(S.user.nome)}</b><br><span class="muted">${S.user.device==="pc"?"💻 ":""}${isEnf()?"Enfermagem":isTI()?"TI":isSec()?"Secretaria":S.user.perfil==="staff"?(isChefe()?"Staff · chefe":"Staff"):"Residente"}</span></span><button class="btn sm ghost" data-act="sair">Sair</button></div>`;}
 function qrSvg(seed){
   let x=seed*9301+49297; const rnd=()=>{x=(x*9301+49297)%233280;return x/233280;};
   const N=25, fin=(r,c)=>{for(const [R0,C0] of [[0,0],[0,N-7],[N-7,0]]){const i=r-R0,j=c-C0;if(i>=0&&i<7&&j>=0&&j<7)return (i===0||i===6||j===0||j===6||(i>=2&&i<=4&&j>=2&&j<=4))?1:0;}return -1;};
@@ -841,17 +867,17 @@ function banner(){
   return `<div class="banner"><span>${st} ${msg}</span><button data-act="reset">${S.confirmReset?"Confirmar: apagar tudo e restaurar":"Restaurar exemplo"}</button></div>`;}
 
 function vList(){
-  if(SH.mode==="live"&&(!SH.ready||!S.patients.length)) return `${banner()}<header class="top"><div class="toprow"><div><h1 class="brand">Uro<span>Base</span></h1><div class="small muted">${!SH.ready?(SH.stale?"Não foi possível carregar os dados ainda. Verifique a conexão; a página continua tentando.":"Carregando o quadro compartilhado…"):"Quadro vazio. Toque em “Restaurar exemplo”, no topo, para carregar os pacientes fictícios."}</div></div>${roleSeg()}</div></header>`;
+  if(SH.mode==="live"&&!SH.ready) return `${banner()}<header class="top"><div class="toprow"><div><h1 class="brand">Uro<span>Base</span></h1><div class="small muted">${!SH.ready?(SH.stale?"Não foi possível carregar os dados ainda. Verifique a conexão; a página continua tentando.":"Carregando o quadro compartilhado…"):"Quadro vazio. Toque em “Restaurar exemplo”, no topo, para carregar os pacientes fictícios."}</div></div>${roleSeg()}</div></header>`;
   const {q,f,el}=ordenar(S.patients);
-  const counts=LV.map(l=>[l,q.filter(p=>p.nivel===l).length]).filter(x=>x[1]);
-  const fl_=S.floc||"todos", inLoc=p=>fl_==="ps"?isPS(p):fl_==="enfuti"?!isPS(p):fl_==="parecer"?!!p.parecer:true;
+  const counts=[...LV.slice(0,1),"J",...LV.slice(1)].map(l=>[l,q.filter(p=>l==="J"?isJ(p):!isJ(p)&&p.nivel===l).length]).filter(x=>x[1]);
+  const fl_=S.floc||"todos", inLoc=p=>fl_==="ps"?isPS(p):fl_==="srpa"?isSRPA(p):fl_==="enfuti"?!isPS(p)&&!isSRPA(p):fl_==="parecer"?!!p.parecer:true;
   const flt=p=>inLoc(p)&&(S.filter==="alerta"?alertas(p).some(a=>a.n!=="info"):S.filter==="naorev"?!revisadoOk(p):true);
   const qf=q.filter(flt), ff=f.filter(flt), ef=el.filter(flt);
   const now=new Date();
   return `${banner()}<header class="top">
-    <div class="toprow"><div><h1 class="brand">Uro<span>Base</span></h1><div class="small muted">${pad(now.getDate())}/${pad(now.getMonth()+1)} · ${S.patients.length} internados${S.device==="cel"?` · <button class="del" data-act="lerqr">Entrar no PC</button>`:""}${S.role==="staff"?` · <button class="del" data-act="equipe">Usuários</button> · <button class="del" data-act="auditoria">Auditoria</button>`:""}</div></div>${roleSeg()}</div>
+    <div class="toprow"><div><h1 class="brand">Uro<span>Base</span></h1><div class="small muted">${pad(now.getDate())}/${pad(now.getMonth()+1)} · ${S.patients.length} internados${podeMapa()?` · <button class="del" data-act="mapa">Mapa cirúrgico</button>`:""}${S.role==="staff"?` · <button class="del" data-act="equipe">Usuários</button> · <button class="del" data-act="auditoria">Auditoria</button>`:""}</div></div>${roleSeg()}</div>
     <div class="counts">${counts.map(([l,n])=>`<span class="count"><span class="pill ${l}">${l}</span><span class="mono">${n}</span></span>`).join("")}${el.length?`<span class="count"><span class="pill fora">ELET</span><span class="mono">${el.length}</span></span>`:""}${f.length?`<span class="count"><span class="pill fora">PÓS</span><span class="mono">${f.length}</span></span>`:""}</div>
-    <div class="filters" role="group" aria-label="Local" style="flex-wrap:wrap;overflow:visible">${[["todos","Todos"],["ps","Pronto-Socorro"],["enfuti","Enfermaria/UTI"],["parecer","Pareceres"]].map(([v,t])=>`<button data-act="floc" data-v="${v}" aria-pressed="${fl_===v}">${t} <span class="mono">${S.patients.filter(v==="ps"?isPS:v==="enfuti"?(p=>!isPS(p)):v==="parecer"?(p=>!!p.parecer):(()=>true)).length}</span></button>`).join("")}</div>
+    <div class="filters" role="group" aria-label="Local" style="flex-wrap:wrap;overflow:visible">${[["todos","Todos"],["ps","Pronto-Socorro"],["srpa","SRPA"],["enfuti","Enfermaria/UTI"],["parecer","Pareceres"]].map(([v,t])=>`<button data-act="floc" data-v="${v}" aria-pressed="${fl_===v}">${t} <span class="mono">${S.patients.filter(v==="ps"?isPS:v==="srpa"?isSRPA:v==="enfuti"?(p=>!isPS(p)&&!isSRPA(p)):v==="parecer"?(p=>!!p.parecer):(()=>true)).length}</span></button>`).join("")}</div>
     <div class="filters" role="group" aria-label="Filtro">${[["todos","Todos"],["alerta","Com pendência"],["naorev","Não revisados"]].map(([v,t])=>`<button data-act="filter" data-v="${v}" aria-pressed="${S.filter===v}">${t}</button>`).join("")}</div>
   </header>
   <div class="list">
@@ -864,7 +890,7 @@ function vList(){
 }
 function card(p){
   const c=COND[p.cond]||COND.outro, al=alertas(p), pz=prazo(p), fo=fora(p), s=sugerir(p);
-  const lvl=fo?"var(--line)":`var(--${p.nivel.toLowerCase()})`;
+  const lvl=fo?"var(--line)":isJ(p)?"var(--pj)":`var(--${p.nivel.toLowerCase()})`;
   const st=p.status==="operado"&&p.procFeito?`PO${dCal(p.procFeito.data)} ${procNome(p.procFeito.nome,p.procFeito.outro,p.procFeito.via)}`:p.status==="conservador"?"Conservador":eletAg(p)?`Eletiva: ${p.proc?procNome(p.proc,p.procOutro,p.procVia):"procedimento a definir"} · ${eletTxt(p)}`:`Aguarda: ${p.proc?procNome(p.proc,p.procOutro,p.procVia):"procedimento a definir"}`;
   let bar="";
   if(pz&&!pz.semDecisao){const cls=pz.frac>=1?"crit":pz.frac>=.75?"warn":"";
@@ -878,15 +904,18 @@ function card(p){
   if(exw) tags.push(`<span class="tag warn">${exw} exame${exw>1?"s":""} a cobrar</span>`);
   if(al.some(a=>a.t==="Quadro não atualizado hoje.")) tags.push(`<span class="tag warn">Não atualizado hoje</span>`);
   if(p.parecer) tags.unshift(`<span class="tag info">Parecer · ${esc(p.parecer)}</span>`);
+  if(isJ(p)) tags.unshift(`<span class="tag info">Nível clínico ${p.nivel}</span>`);
+  if(srpaH(p)>24) tags.unshift(`<span class="tag warn">SRPA há ${fmtDur(srpaH(p))}</span>`);
+  if(p.judicial){ const r=judPrazo(p), ag=p.status==="aguardando"; tags.unshift(`<span class="tag ${ag&&(r==null||r<24*3600e3)?"crit":ag?"warn":"info"}">⚖ ${esc(judTxt(p))}</span>`); }
   tags.push(revisadoOk(p)?`<span class="tag ok">Revisado ${fmtDT(p.revisado.em).slice(6)}</span>`:`<span class="tag info">Não revisado</span>`);
   return `<button class="card" style="--lvl:${lvl}" data-act="open" data-id="${p.id}" aria-label="Abrir ${esc(locTxt(p))}">
-    <div class="r1"><span class="pill big ${fo?"fora":p.nivel}">${fo?foLbl(p):p.nivel}</span>
+    <div class="r1"><span class="pill big ${pillCls(p)}">${pillTxt(p)}</span>
       <div class="who"><div><b>${esc(locTxt(p))}</b> · ${esc(p.nome)} <span class="mono small muted">${esc(p.pront)}</span></div>
       <div class="cond">${esc(c.nome)}${p.lado&&p.lado!=="—"?" ("+esc(p.lado)+")":""}${causaTxt(p,true)?" · "+esc(causaTxt(p,true)):""} · ${esc(st)}${p.residente?` · <span style="color:var(--fg)">${esc(p.residente)}</span>`:""}</div></div></div>
     ${bar}<div class="tags">${tags.join("")}</div></button>`;
 }
 
-function locForm(x,p){const st=p?setorDe(p):"enf", ps=st==="ps", uti=/^UTI/.test(st);
+function locForm(x,p){const st=p?setorDe(p):"enf", ps=st==="ps", uti=leitoOpc(st);
   return `<div class="row2"><div class="field"><label for="${x}_setor">Local</label><select id="${x}_setor">${SETORES.map(([v,t])=>`<option value="${esc(v)}" ${st===v?"selected":""}>${t}</option>`).join("")}</select></div>
     <div class="field" id="${x}_wl" ${ps?"hidden":""}><label for="${x}_leito" id="${x}_ll">${uti?"Leito (opcional)":"Leito"}</label><input id="${x}_leito" inputmode="text" autocomplete="off" placeholder="Ex.: 701 ou 702.1" value="${p&&!ps?esc(p.leito||""):""}"></div>
     <div class="field" id="${x}_wp" ${ps?"":"hidden"}><label for="${x}_posto">Posto</label><select id="${x}_posto">${POSTOS.map(o=>`<option value="${o}" ${p&&ps&&p.leito===o?"selected":""}>Posto ${o.slice(1)}</option>`).join("")}</select></div></div>
@@ -925,7 +954,7 @@ function vDetail(){
     ?`<div class="footer-act"><div class="in"><span class="st">${rv?`Revisado por ${esc(p.revisado.por)} às ${fmtDT(p.revisado.em)}`:`Atualizado ${p.atualizado?"por "+esc(p.atualizado.por)+" às "+fmtDT(p.atualizado.em):"—"}`}</span>${rv?`<span class="tag ok">Revisado</span>`:`<button class="btn" data-act="revisar">Marcar revisado</button>`}</div></div>`
     :`<div class="footer-act"><div class="in"><span class="st">${p.atualizado?`Salvo automaticamente · ${fmtDT(p.atualizado.em)}`:"Sem atualização"}</span><span class="tag ${rv?"ok":"info"}">${rv?"Revisado pelo staff":"Aguarda staff"}</span></div></div>`;
   return `${banner()}<div class="dhead">
-    <div class="r"><button class="back" data-act="back">‹ Quadro</button><span class="pill big ${fo?"fora":p.nivel}">${fo?foLbl(p):p.nivel}</span>
+    <div class="r"><button class="back" data-act="back">‹ Quadro</button><span class="pill big ${pillCls(p)}">${pillTxt(p)}</span>
       <div style="min-width:0;flex:1"><b>${esc(locTxt(p))}</b> · ${esc(p.nome)}</div></div>
     <div class="inline" style="justify-content:space-between"><span class="small muted mono">Pront. ${esc(p.pront)} · D${dCal(p.dih)+1} de internação</span>${roleSeg()}</div>
     <div class="tabs" role="tablist">${tabs.map(([v,t])=>`<button role="tab" data-act="tab" data-v="${v}" aria-selected="${S.tab===v}">${t}</button>`).join("")}</div>
@@ -1144,6 +1173,165 @@ function historico(p){
     <div class="note">Mais recentes à direita. Em vermelho, valor alterado. Coluna em destaque: dia de cirurgia.</div>`:`<div class="note">Nenhum exame numérico lançado.</div>`}</div>
   ${cult.length?`<div class="block"><h3>Culturas</h3><ul class="log">${cult.map(e=>`<li><span class="mono">${fmtDT(e.coleta)}</span> · ${EX[e.tipo].n}: ${esc(cultTxt(e))}</li>`).join("")}</ul></div>`:""}`;
 }
+
+/* ---- Mapa cirúrgico eletivo (cada linha é apagada 45 dias após a data da cirurgia) ---- */
+const MAPA_DIAS=45;
+const MOT_MAPA=[...MOTIVO_SUSP,"Paciente faltou"];
+const MESES=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"], DSEM=["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
+const isoD=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const mesAtual=()=>isoD(new Date()).slice(0,7);
+const mesNome=ym=>{const [y,m]=ym.split("-").map(Number);return MESES[m-1]+" "+y;};
+const mesMove=(ym,k)=>{const [y,m]=ym.split("-").map(Number);return isoD(new Date(y,m-1+k,1)).slice(0,7);};
+const segDe=iso=>{const d=iso?new Date(iso+"T12:00"):new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));return isoD(d);};
+const diaMais=(iso,k)=>{const d=new Date(iso+"T12:00");d.setDate(d.getDate()+k);return isoD(d);};
+const ddmm=iso=>iso.split("-").reverse().slice(0,2).join("/");
+const mapaVivo=m=>m&&m.data&&new Date(m.data+"T00:00").getTime()+MAPA_DIAS*864e5>Date.now();
+const turnoDe=m=>m.hora?(m.hora<"13:00"?"Manhã":"Tarde"):(m.turno||"");
+const sigtapFmt=v=>{const d=String(v||"").replace(/\D/g,""); return d.length===10?`${d.slice(0,2)}.${d.slice(2,4)}.${d.slice(4,6)}.${d.slice(6,9)}-${d[9]}`:null;};
+const PROC_TODOS=()=>[...new Set(Object.values(COND).flatMap(c=>c.procs||[]))].filter(x=>x!=="Outro").sort((a,b)=>a.localeCompare(b,"pt-BR"));
+const podeMapa=()=>!!S.user&&["staff","res","sec"].includes(S.user.perfil);
+const mapaAg=()=>S.mapaAg||(isSec()?"amb":"cir");
+const ehAmb=()=>mapaAg()==="amb";
+const editaMapa=()=>ehAmb()?(isChefe()||isSec()):isChefe();
+const mapaLst=()=>(ehAmb()?S.amb:S.mapa)||[];
+const AMB_OK={"02.01.01.041-0":"Biópsia de próstata","03.09.03.013-7":"Litotripsia extracorpórea (LECO)"};
+const ambLista=()=>Object.entries(AMB_OK).map(([c,n])=>({c,n}));
+function lstAmb(sn){ const L=[]; sn.docs.forEach(d=>{ try{ const x=d.data(), o=JSON.parse(x.j); if(x.sig){ o.sigtap=x.sig; o.proc=AMB_OK[x.sig]||o.proc; } L.push(o); }catch(e){} }); return L; }
+function ambAud(m){ return {id:m.id,data:m.data,hora:m.hora||"",same:m.same,proc:m.proc,sigtap:m.sigtap,sit:mapaSit(m),motivo:m.real==="nao"?(m.motivo||""):"",em:new Date().toISOString()}; }
+const mapaSit=m=>m.real==="sim"?"Realizada":m.real==="nao"?"Não realizada":"Agendada";
+let SIGT=null, _sigtLoad=false;
+function loadSigtap(){ if(SIGT||_sigtLoad) return; _sigtLoad=true;
+  fetch("sigtap_uro.json",{cache:"no-cache"}).then(r=>r.json()).then(d=>{ SIGT=d; if(S.view==="mapa"&&S.mapaEd&&!S.mapaEd.confirm) liveRender(); }).catch(e=>{ _sigtLoad=false; console.warn("sigtap",e); }); }
+const nomeProc=n=>{const t=String(n||"").toLowerCase().replace(/\s+/g," ").trim(); return t.charAt(0).toUpperCase()+t.slice(1);};
+const SIGRE=/^(\d{2}\.\d{2}\.\d{2}\.\d{3}-\d)\s+[·-]?\s*(.+)$/;
+function procSplit(v){ const m=String(v||"").trim().match(SIGRE); return m?{sigtap:m[1],proc:m[2].trim()}:null; }
+function procConhecidos(){ const M={}; [...(S.mapa||[]),...(S.audMapa||[])].forEach(m=>{ if(m.proc&&m.sigtap) M[m.proc]=m.sigtap; }); return M; }
+function mapaAud(m){return {id:m.id,data:m.data,hora:m.hora||"",dih:m.dih||"",same:m.same,proc:m.proc,sigtap:m.sigtap||"",jud:!!m.jud,sit:mapaSit(m),motivo:m.real==="nao"?(m.motivo||""):"",em:new Date().toISOString()};}
+function mapaProd(m){return {fonte:"Mapa",data:m.data,proc:m.proc,sigtap:m.sigtap||"",staff:m.staff||"",res:m.res||"",tipo:"Eletiva",jud:!!m.jud,real:m.real||null};}
+function mapaSalvar(m){ const db=SH.db; if(SH.mode!=="live"||!db) return Promise.reject(new Error("offline"));
+  const exp=new Date(new Date(m.data+"T00:00").getTime()+MAPA_DIAS*864e5);
+  if(m.amb) return Promise.all([db.doc("agenda_amb/"+m.id).set({j:JSON.stringify(m),expira:exp,sig:m.sigtap}),db.doc("auditoria_amb/"+m.id).set({j:JSON.stringify(ambAud(m))})]);
+  return Promise.all([db.doc("mapa/"+m.id).set({j:JSON.stringify(m),expira:exp}),db.doc("auditoria_mapa/"+m.id).set({j:JSON.stringify(mapaAud(m))}),db.doc("producao/m_"+m.id).set({j:JSON.stringify(mapaProd(m))})]); }
+function mapaApagar(id,amb){ const db=SH.db; if(amb) return Promise.all([db.doc("agenda_amb/"+id).delete(),db.doc("auditoria_amb/"+id).delete()]); return Promise.all([db.doc("mapa/"+id).delete(),db.doc("auditoria_mapa/"+id).delete(),db.doc("producao/m_"+id).delete()]); }
+function mapaForm(f){
+  const sel=(id,opts,val,vazio)=>`<select id="${id}">${vazio!=null?`<option value="">${vazio}</option>`:""}${opts.map(o=>`<option value="${esc(o)}" ${o===val?"selected":""}>${esc(o)}</option>`).join("")}</select>`;
+  if((f.confirm||f.del)&&f.amb) return `<div class="block"><h3>${f.del?"Excluir da agenda?":"Salvar na agenda?"}</h3>
+    <div class="alert ${f.del?"crit":"info"}">${esc(f.nome)} (SAME ${esc(f.same)}) · ${esc(f.proc)} (SIGTAP ${esc(f.sigtap)}) · ${dataBR_(f.data)} às ${esc(f.hora)} · ${esc(mapaSit(f))}${f.real==="nao"&&f.motivo?": "+esc(f.motivo):""}${f.del?". A linha sai da agenda de LECO e biópsia.":""}</div>
+    <div class="inline" style="margin-top:8px"><button type="button" class="btn sm" data-act="${f.del?"mapadelok":"mapaok"}">${f.del?"Excluir":"Confirmar e salvar"}</button><button type="button" class="btn sm ghost" data-act="mapavolta">Voltar</button></div></div>`;
+  if(f.confirm||f.del) return `<div class="block"><h3>${f.del?"Excluir do mapa?":"Salvar no mapa?"}</h3>
+    <div class="alert ${f.del?"crit":"info"}">${esc(f.nome)} (SAME ${esc(f.same)}) · ${esc(f.proc)} (SIGTAP ${esc(f.sigtap)}) · ${dataBR_(f.data)} às ${esc(f.hora)} · internação ${dataBR_(f.dih)} · ${esc(f.staff)}${f.res?" e "+esc(f.res):""}${f.jud?" · judicializado":""} · ${esc(mapaSit(f))}${f.real==="nao"&&f.motivo?": "+esc(f.motivo):""}${f.del?". A linha sai do mapa, da auditoria e da produção.":""}</div>
+    <div class="inline" style="margin-top:8px"><button type="button" class="btn sm" data-act="${f.del?"mapadelok":"mapaok"}">${f.del?"Excluir":"Confirmar e salvar"}</button><button type="button" class="btn sm ghost" data-act="mapavolta">Voltar</button></div></div>`;
+  const K=procConhecidos(); loadSigtap();
+  if(f.amb){ const AL=ambLista(), real=f.novo?"":`<div class="row2"><div class="field"><label for="mp_real">Procedimento realizado?</label>${sel("mp_real",["Aguardando","Sim","Não"],f.real==="sim"?"Sim":f.real==="nao"?"Não":"Aguardando")}</div>
+      <div class="field" id="mp_wm" ${f.real==="nao"?"":"hidden"}><label for="mp_mot">Motivo</label>${sel("mp_mot",MOT_MAPA,f.motivo,"Selecione")}</div></div>`;
+    return `<form class="block" id="fmapa"><h3>${f.novo?"Agendar LECO ou biópsia":"Editar agendamento"}</h3>
+    <div class="row2"><div class="field"><label for="mp_same">SAME</label><input id="mp_same" required inputmode="numeric" autocomplete="off" value="${esc(f.same)}"></div>
+      <div class="field"><label for="mp_nome">Primeiro nome + iniciais</label><input id="mp_nome" required autocomplete="off" placeholder="Ex.: Maria J. S." value="${esc(f.nome)}"></div></div>
+    <div class="field"><label for="mp_amb">Procedimento</label>${AL.length?`<select id="mp_amb" required><option value="">Selecione</option>${AL.map(x=>`<option value="${esc(x.c)}" ${x.c===f.sigtap?"selected":""}>${esc(x.c+" "+x.n)}</option>`).join("")}</select>`:`<div class="note">Carregando a tabela SIGTAP…</div>`}
+      <span class="note">Só LECO (03.09.03.013-7) e biópsia de próstata (02.01.01.041-0).</span></div>
+    <div class="row2"><div class="field"><label for="mp_data">Data</label><input id="mp_data" type="date" required value="${esc(f.data)}"></div>
+      <div class="field"><label for="mp_hora">Horário</label><input id="mp_hora" type="time" required value="${esc(f.hora)}"></div></div>
+    ${real}
+    <div class="inline" style="justify-content:space-between;margin-top:6px"><div class="inline"><button class="btn sm" type="submit">Salvar</button><button type="button" class="btn sm ghost" data-act="mapacancel">Cancelar</button></div>${f.novo?"":`<button type="button" class="del" data-act="mapadel">Excluir da agenda</button>`}</div></form>`; }
+  return `<form class="block" id="fmapa"><h3>${f.novo?"Agendar cirurgia":"Editar cirurgia"}</h3>
+    <div class="row2"><div class="field"><label for="mp_same">SAME</label><input id="mp_same" required inputmode="numeric" autocomplete="off" value="${esc(f.same)}"></div>
+      <div class="field"><label for="mp_nome">Primeiro nome + iniciais</label><input id="mp_nome" required autocomplete="off" placeholder="Ex.: Maria J. S." value="${esc(f.nome)}"></div></div>
+    <div class="field"><label for="mp_proc">Procedimento</label><input id="mp_proc" required list="mp_procs" autocomplete="off" placeholder="Digite parte do nome ou do código" value="${esc(f.proc)}"><datalist id="mp_procs">${(()=>{const T=SIGT?SIGT.procedimentos.map(x=>[x.c,nomeProc(x.n)]):[], tem=new Set(T.map(x=>x[0])); Object.entries(K).forEach(([n,c])=>{ if(!tem.has(c)) T.push([c,n]); }); return T.map(([c,n])=>`<option value="${esc(c+" "+n)}"></option>`).join("");})()}</datalist>
+      <span class="note">${SIGT?`Lista oficial do SIGTAP (DATASUS), competência ${esc(SIGT.competencia)}: ${SIGT.procedimentos.length} procedimentos urológicos. Ao escolher, o código é preenchido sozinho.`:"Carregando a tabela SIGTAP…"}</span></div>
+    <div class="field"><label for="mp_sigtap">Código SIGTAP</label><input id="mp_sigtap" required inputmode="numeric" autocomplete="off" placeholder="00.00.00.000-0" value="${esc(f.sigtap)}"></div>
+    <div class="row2"><div class="field"><label for="mp_data">Data da cirurgia</label><input id="mp_data" type="date" required value="${esc(f.data)}"></div>
+      <div class="field"><label for="mp_hora">Horário</label><input id="mp_hora" type="time" required value="${esc(f.hora)}"></div></div>
+    <div class="row2"><div class="field"><label for="mp_dih">Dia da internação</label><input id="mp_dih" type="date" required value="${esc(f.dih)}"></div>
+      <div class="field"><label for="mp_jud">Judicializado</label>${sel("mp_jud",["Não","Sim"],f.jud?"Sim":"Não")}</div></div>
+    <div class="row2"><div class="field"><label for="mp_staff">Staff escalado</label>${sel("mp_staff",S.staff,f.staff,"Selecione")}</div>
+      <div class="field"><label for="mp_res">Residente (opcional)</label>${sel("mp_res",S.res,f.res,"Nenhum")}</div></div>
+    ${f.novo?"":`<div class="row2"><div class="field"><label for="mp_real">Cirurgia realizada?</label>${sel("mp_real",["Aguardando","Sim","Não"],f.real==="sim"?"Sim":f.real==="nao"?"Não":"Aguardando")}</div>
+      <div class="field" id="mp_wm" ${f.real==="nao"?"":"hidden"}><label for="mp_mot">Motivo</label>${sel("mp_mot",MOT_MAPA,f.motivo,"Selecione")}</div></div>`}
+    <div class="inline" style="justify-content:space-between;margin-top:6px"><div class="inline"><button class="btn sm" type="submit">Salvar</button><button type="button" class="btn sm ghost" data-act="mapacancel">Cancelar</button></div>${f.novo?"":`<button type="button" class="del" data-act="mapadel">Excluir do mapa</button>`}</div></form>`;
+}
+function mapaLinha(m){
+  const tg=`<span class="tag ${m.real==="sim"?"ok":m.real==="nao"?"crit":"info"}">${esc(mapaSit(m))}${m.real==="nao"&&m.motivo?": "+esc(m.motivo):""}</span>`;
+  return `<div style="display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line)">
+    <div><span class="mono">${esc(m.hora||turnoDe(m))}</span> · <b>${esc(m.nome)}</b> <span class="mono small muted">${esc(m.same)}</span>
+      <div class="small">${esc(m.proc)}${m.sigtap?` <span class="mono muted">${esc(m.sigtap)}</span>`:""}</div>
+      ${m.amb?"":`<div class="small muted">${[m.staff,m.res].filter(Boolean).map(esc).join(" · ")||"Staff a definir"}${m.dih?` · internação ${ddmm(m.dih)}`:""}</div>`}</div>
+    <div style="text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:6px">${m.jud?`<span class="tag crit">⚖ Judicial</span>`:""}${tg}${editaMapa()?`<button class="del" data-act="mapaed" data-id="${esc(m.id)}">editar</button>`:""}</div></div>`;
+}
+function vMapa(){
+  const sem=S.mapaVis!=="mes", ym=S.mapaMes||mesAtual(), sg=S.mapaSem||segDe(), fim=diaMais(sg,6);
+  const amb=ehAmb(), nome1=amb?"procedimento":"cirurgia", nomeN=amb?"procedimentos":"cirurgias";
+  const L=mapaLst().filter(m=>mapaVivo(m)&&(sem?m.data>=sg&&m.data<=fim:m.data.slice(0,7)===ym)).sort((a,b)=>a.data.localeCompare(b.data)||String(a.hora||turnoDe(a)).localeCompare(String(b.hora||turnoDe(b))));
+  const n=x=>L.filter(m=>mapaSit(m)===x).length, per=new Set(L.map(m=>m.data+turnoDe(m))).size, f=S.mapaEd;
+  const dsel=!sem&&S.mapaDia&&S.mapaDia.slice(0,7)===ym?S.mapaDia:null;
+  const dias=sem?[0,1,2,3,4,5,6].map(k=>diaMais(sg,k)).filter((d,k)=>k<5||L.some(m=>m.data===d)):(dsel?[dsel]:[]);
+  const cal=sem?"":(()=>{ const d1=ym+"-01", ini=segDe(d1), hj=isoD(new Date()); let h=["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"].map(x=>`<div class="dw">${x}</div>`).join("");
+    const nd=new Date(+ym.slice(0,4),+ym.slice(5,7),0).getDate(), off=(new Date(d1+"T12:00").getDay()+6)%7, tot=Math.ceil((off+nd)/7)*7;
+    for(let k=0;k<tot;k++){ const d=diaMais(ini,k);
+      if(d.slice(0,7)!==ym){ h+=`<div class="dc out"></div>`; continue; }
+      const ms=L.filter(m=>m.data===d), c=x=>ms.filter(m=>mapaSit(m)===x).length, nj=ms.filter(m=>m.jud).length;
+      const dots=[[c("Agendada"),"ag"],[c("Realizada"),"ok"],[c("Não realizada"),"no"],[nj,"j"]].filter(x=>x[0]).map(([n,cl])=>`<span class="dt ${cl}">${cl==="j"?"J":n}</span>`).join("");
+      h+=`<button class="dc${d===hj?" hj":""}" data-act="mapadia" data-v="${d}" aria-pressed="${d===dsel}" aria-label="${ddmm(d)}: ${ms.length} ${ms.length===1?nome1:nomeN}"><span class="dn">${+d.slice(8)}</span><span class="dots">${dots}</span></button>`; }
+    return `<div class="cal">${h}</div><div class="small muted" style="margin-top:8px"><span class="tag info">azul agendada</span> <span class="tag ok">verde realizada</span> <span class="tag crit">vermelho não realizada</span> <span class="tag" style="background:var(--pj);color:#fff">J judicial</span></div>`; })();
+  const titulo=sem?`${ddmm(sg)} a ${ddmm(fim)}`:mesNome(ym);
+  return `${banner()}${isSec()?`<div class="toprow"><div><h1 class="brand">Uro<span>Base</span></h1><div class="small muted">Mapa cirúrgico</div></div>${roleSeg()}</div>`:`<div class="dhead"><div class="r"><button class="back" data-act="back">‹ Quadro</button><h2 style="font-size:17px">Mapa cirúrgico</h2></div></div>`}
+  <div class="block"><div class="filters" role="group" aria-label="Agenda" style="margin-bottom:8px"><button data-act="mapaag" data-v="cir" aria-pressed="${!amb}">Cirurgias eletivas</button><button data-act="mapaag" data-v="amb" aria-pressed="${amb}">LECO e biópsia</button></div>
+    <div class="filters" role="group" aria-label="Visão" style="margin-bottom:10px"><button data-act="mapavis" data-v="sem" aria-pressed="${sem}">Semana</button><button data-act="mapavis" data-v="mes" aria-pressed="${!sem}">Mês</button></div>
+    <div class="inline" style="justify-content:space-between;flex-wrap:nowrap"><button class="btn sm ghost" data-act="mapanav" data-v="-1" aria-label="Anterior">‹</button><b>${titulo}</b><button class="btn sm ghost" data-act="mapanav" data-v="1" aria-label="Próximo">›</button></div>
+    <div class="small muted" style="margin-top:8px">${L.length} ${L.length===1?nome1:nomeN}${amb?"":` em ${per} período${per===1?"":"s"}`} · ${n("Realizada")} realizad${amb?"o":"a"}${n("Realizada")===1?"":"s"} · ${n("Não realizada")} não realizad${amb?"o":"a"}${n("Não realizada")===1?"":"s"} · ${n("Agendada")} aguardando</div>
+    <div class="note">${amb?"Agenda separada de LECO e biópsia de próstata: a secretaria e o chefe do serviço editam.":"Só o chefe do serviço edita."} Cada ${nome1} some ${MAPA_DIAS} dias depois da data, apagado automaticamente pelo banco.</div>
+    ${f||!editaMapa()?"":`<button class="btn" style="width:100%;margin-top:10px" data-act="mapanovo">${amb?"+ Agendar LECO ou biópsia":"+ Agendar cirurgia"}</button>`}</div>
+  ${f&&editaMapa()?mapaForm(f):""}
+  ${sem?"":`<div class="block">${cal}${dsel?"":`<div class="note" style="margin-top:8px">Toque num dia para ver ${amb?"os procedimentos":"as cirurgias"}.</div>`}</div>`}
+  ${dias.length?dias.map(d=>{const ms=L.filter(m=>m.data===d), dt=new Date(d+"T12:00");
+    return `<div class="block"><h3>${DSEM[dt.getDay()]} ${ddmm(d)}</h3>${ms.length?ms.map(mapaLinha).join(""):`<div class="note">${amb?"Nenhum procedimento.":"Nenhuma cirurgia."}</div>`}</div>`;}).join(""):(sem?`<div class="empty">${amb?"Nenhum procedimento":"Nenhuma cirurgia"} neste período.</div>`:"")}`;
+}
+function mapaCSV(){
+  const q=v=>`"${String(v??"").replace(/"/g,'""')}"`, L=["data_cirurgia;horario;dia_internacao;same;procedimento;sigtap;judicializado;situacao;motivo_nao_realizada"];
+  (S.audMapa||[]).slice().sort((a,b)=>a.data.localeCompare(b.data)).forEach(r=>L.push([dataBR_(r.data),r.hora||r.turno||"",r.dih?dataBR_(r.dih):"",r.same,r.proc,r.sigtap||"",r.jud?"Sim":"Não",r.sit,r.motivo].map(q).join(";")));
+  return L.join("\n");
+}
+function ambCSV(){
+  const q=v=>`"${String(v??"").replace(/"/g,'""')}"`, L=["data;horario;same;procedimento;sigtap;situacao;motivo_nao_realizado"];
+  (S.audAmb||[]).slice().sort((a,b)=>a.data.localeCompare(b.data)).forEach(r=>L.push([dataBR_(r.data),r.hora,r.same,r.proc,r.sigtap,r.sit,r.motivo].map(q).join(";")));
+  return L.join("\n");
+}
+function audAmbBloco(){
+  const A=S.audAmb||[]; if(!A.length) return `<div class="block"><h3>LECO e biópsia de próstata</h3><div class="note">Nenhum procedimento registrado ainda.</div></div>`;
+  const ms=[...new Set(A.map(r=>r.data.slice(0,7)))].sort().reverse().slice(0,6);
+  const lin=ms.map(ym=>{ const R_=A.filter(r=>r.data.slice(0,7)===ym), cnt=c=>{const X=R_.filter(r=>r.sigtap===c), k=X.filter(r=>r.sit==="Realizada").length; return `${X.length} (${k} realizad${k===1?"o":"os"})`;}, nr=R_.filter(r=>r.sit==="Não realizada").length, re=R_.filter(r=>r.sit==="Realizada").length;
+    return `<li><b>${mesNome(ym)}</b>: LECO ${cnt("03.09.03.013-7")} · biópsia ${cnt("02.01.01.041-0")} · ${nr} não realizado${nr===1?"":"s"}${re+nr?` (${Math.round(nr/(re+nr)*100)}%)`:""}</li>`; }).join("");
+  const mot={}; A.filter(r=>r.motivo).forEach(r=>{mot[r.motivo]=(mot[r.motivo]||0)+1;});
+  return `<div class="block"><h3>LECO e biópsia de próstata</h3><ul class="log">${lin}</ul>
+    ${Object.keys(mot).length?`<div class="field"><span class="flabel">Motivos de não realização</span><div class="tags">${Object.entries(mot).sort((a,b)=>b[1]-a[1]).map(([m,n])=>`<span class="tag warn">${esc(m)}: ${n}</span>`).join("")}</div></div>`:""}
+    <div class="inline"><button class="btn sm" data-act="csvamb">Copiar LECO e biópsia (CSV)</button><span class="note">Uma linha por procedimento agendado.</span></div></div>`;
+}
+function audMapaBloco(){
+  const A=S.audMapa||[]; if(!A.length) return `<div class="block"><h3>Mapa cirúrgico (eletivas)</h3><div class="note">Nenhuma cirurgia registrada no mapa ainda.</div></div>`;
+  const ms=[...new Set(A.map(r=>r.data.slice(0,7)))].sort().reverse().slice(0,6), tdi=r=>r.hora?(r.hora<"13:00"?"M":"T"):(r.turno||"");
+  const lin=ms.map(ym=>{const R_=A.filter(r=>r.data.slice(0,7)===ym), re=R_.filter(r=>r.sit==="Realizada").length, nr=R_.filter(r=>r.sit==="Não realizada"||r.sit==="Suspensa").length, per=new Set(R_.filter(r=>r.sit==="Realizada").map(r=>r.data+tdi(r))).size;
+    return `<li><b>${mesNome(ym)}</b>: ${R_.length} no mapa · ${re} realizada${re===1?"":"s"} em ${per} período${per===1?"":"s"} · ${nr} não realizada${nr===1?"":"s"}${re+nr?` (${Math.round(nr/(re+nr)*100)}%)`:""}</li>`;}).join("");
+  const mot={}; A.filter(r=>r.motivo).forEach(r=>{mot[r.motivo]=(mot[r.motivo]||0)+1;});
+  return `<div class="block"><h3>Mapa cirúrgico (eletivas)</h3><ul class="log">${lin}</ul>
+    ${Object.keys(mot).length?`<div class="field"><span class="flabel">Motivos de não realização</span><div class="tags">${Object.entries(mot).sort((a,b)=>b[1]-a[1]).map(([m,n])=>`<span class="tag warn">${esc(m)}: ${n}</span>`).join("")}</div></div>`:""}
+    <div class="inline"><button class="btn sm" data-act="csvmapa">Copiar mapa (CSV)</button><span class="note">Uma linha por cirurgia do mapa.</span></div></div>`;
+}
+/* ---- Produção individual: só o chefe lê (regra no banco) ---- */
+function prodCSV(){
+  const q=v=>`"${String(v??"").replace(/"/g,'""')}"`, L=["data;fonte;tipo;procedimento;sigtap;staff;residente;judicializado"];
+  (S.prod||[]).filter(r=>r.fonte!=="Mapa"||r.real==="sim").slice().sort((a,b)=>String(a.data).localeCompare(String(b.data))).forEach(r=>L.push([dataBR_(String(r.data).slice(0,10)),r.fonte,r.tipo,r.proc,r.sigtap||"",r.staff,r.res,r.jud?"Sim":"Não"].map(q).join(";")));
+  return L.join("\n");
+}
+function prodBloco(){
+  if(!isChefe()) return "";
+  const P=(S.prod||[]).filter(r=>r.fonte!=="Mapa"||r.real==="sim");
+  const cont=k=>{const c={}; P.forEach(r=>{const n=r[k]||"Não informado"; c[n]=(c[n]||0)+1;}); return Object.entries(c).sort((a,b)=>b[1]-a[1]);};
+  const lst=k=>{const c=cont(k); return c.length?`<div class="tags">${c.map(([n,x])=>`<span class="tag info">${esc(n)}: ${x}</span>`).join("")}</div>`:`<div class="note">Sem registros.</div>`;};
+  return `<div class="block" style="border:1px solid var(--line)"><h3>Produção individual (só o chefe vê)</h3>
+    <div class="note">Cirurgias realizadas: as de urgência entram na alta do paciente; as eletivas, quando marcadas como realizadas no mapa. Esta planilha não é enviada por e-mail.</div>
+    <div class="field"><span class="flabel">Por staff</span>${lst("staff")}</div><div class="field"><span class="flabel">Por residente</span>${lst("res")}</div>
+    <div class="inline"><button class="btn sm" data-act="csvprod">Copiar produção (CSV)</button></div></div>`;
+}
+
 function vAudit(){
   const A=S.audit;
   const cir=A.flatMap(r=>r.cirurgias.filter(c=>c.esperaH!=null));
@@ -1161,6 +1349,9 @@ function vAudit(){
       <div class="small">${r.dj.data?r.dj.data.split("-").reverse().join("/"):"—"} · ${esc(r.dj.local||"local a definir")}${r.dj.fio?" · "+esc(r.dj.fio.toLowerCase()):""} · alta em ${fmtD(r.alta)}</div>
       <button class="del" data-act="djok" data-id="${r.id}">marcar como retirado</button></li>`;}).join("")}</ul>`:`<div class="note">Nenhum duplo J pendente.</div>`}
       <div class="note">${feitos} retirado${feitos===1?"":"s"} registrado${feitos===1?"":"s"}. Confirme a retirada no MV antes de marcar.</div></div>`;})()}
+  ${audMapaBloco()}
+  ${audAmbBloco()}
+  ${prodBloco()}
   <div class="block"><h3>${A.length} alta${A.length===1?"":"s"} registrada${A.length===1?"":"s"}</h3><div class="kpis">${porNivel||`<div class="note">Sem cirurgias registradas.</div>`}${elA.length?`<div class="kpi"><span class="pill fora">ELET</span> <span class="small muted">${elA.length} internação${elA.length>1?"ões":""} eletiva${elA.length>1?"s":""}</span><b>${Math.round(elS/elA.length*100)}%</b><span class="small muted">com pelo menos uma suspensão</span></div>`:""}</div>
     ${Object.keys(mot).length?`<div class="field"><span class="flabel">Motivos de atraso</span><div class="tags">${Object.entries(mot).sort((a,b)=>b[1]-a[1]).map(([m,n])=>`<span class="tag warn">${esc(m)}: ${n}</span>`).join("")}</div></div>`:""}
     <div class="inline"><button class="btn sm" data-act="csv">Copiar tabela (CSV)</button><span class="note">Cola no Excel ou no Google Planilhas.</span></div></div>
@@ -1173,10 +1364,11 @@ function vAudit(){
     <div class="tags">${r.complicacoes.map(x=>`<span class="tag ${x==="Nenhuma"?"ok":"crit"}">${esc(x)}</span>`).join("")}${r.clavien?`<span class="tag info">Clavien-Dindo ${esc(r.clavien)}</span>`:""}${r.estouros.map(e=>`<span class="tag warn">Estouro ${e.nivel}: ${esc(e.motivo)}</span>`).join("")}${r.culturas.map(c=>`<span class="tag info">${esc(c)}</span>`).join("")}</div></div>`).join("")}`;
 }
 function auditCSV(){
-  const h=["same","condicao","internacao","alta","internacao_h","nivel_inicial","nivel_mais_urgente","desfecho","procedimento","nivel_cirurgia","espera_h","prazo_h","atraso_h","saiu_sem_cirurgia_h","estouros","complicacoes","clavien","culturas_positivas","torcao_dor_ate_cirurgia_h","torcao_faixa","duplo_j_retirada_prevista","duplo_j_local","duplo_j_fio","duplo_j_retirado_em","tipo_internacao","suspensoes"];
+  const reint=r=>S.audit.some(o=>o!==r&&o.same&&o.same===r.same&&new Date(o.alta)<=new Date(r.dih)&&new Date(r.dih)-new Date(o.alta)<=30*864e5);
+  const h=["same","condicao","internacao","alta","internacao_h","nivel_inicial","nivel_mais_urgente","desfecho","procedimento","nivel_cirurgia","espera_h","prazo_h","atraso_h","saiu_sem_cirurgia_h","estouros","complicacoes","clavien","culturas_positivas","torcao_dor_ate_cirurgia_h","torcao_faixa","duplo_j_retirada_prevista","duplo_j_local","duplo_j_fio","duplo_j_retirado_em","tipo_internacao","suspensoes","srpa_h","judicializado","internacao_ate_decisao_h","origem","parecer_especialidade","po_ate_alta_dias","prazo_judicial_cumprido","reinternacao_30d"];
   const q=v=>`"${String(v??"").replace(/"/g,'""')}"`, n=v=>v==null?"":(Math.round(v*10)/10).toString().replace(".",",");
   const L=[h.join(";")];
-  S.audit.forEach(r=>{const cs=r.cirurgias.length?r.cirurgias:[null];cs.forEach(c=>L.push([r.same,r.cond,fmtDT(r.dih),fmtDT(r.alta),n(r.internacaoH),r.nivelInicial,r.nivelMax,r.desfecho,c?c.proc:"",c?c.nivel:"",n(c&&c.esperaH),n(c&&c.prazoH),n(c&&c.atrasoH),n(r.semCirurgiaH),r.estouros.map(e=>e.nivel+": "+e.motivo).join(" | "),r.complicacoes.join(" | "),r.clavien||"",r.culturas.join(" | "),n(r.torcao&&r.torcao.h),r.torcao?r.torcao.faixa:"",r.dj?(r.dj.data?r.dj.data.split("-").reverse().join("/"):"sem data"):"",r.dj&&r.dj.local||"",r.dj&&r.dj.fio||"",r.dj&&r.dj.retirado?fmtD(r.dj.retirado):"",r.tipo||"Urgência",(r.suspensoes||[]).map(x=>dataBR_(x.data)+" "+(x.turno||"")+": "+x.motivo).join(" | ")].map(q).join(";")));});
+  S.audit.forEach(r=>{const cs=r.cirurgias.length?r.cirurgias:[null];cs.forEach(c=>L.push([r.same,r.cond,fmtDT(r.dih),fmtDT(r.alta),n(r.internacaoH),r.nivelInicial,r.nivelMax,r.desfecho,c?c.proc:"",c?c.nivel:"",n(c&&c.esperaH),n(c&&c.prazoH),n(c&&c.atrasoH),n(r.semCirurgiaH),r.estouros.map(e=>e.nivel+": "+e.motivo).join(" | "),r.complicacoes.join(" | "),r.clavien||"",r.culturas.join(" | "),n(r.torcao&&r.torcao.h),r.torcao?r.torcao.faixa:"",r.dj?(r.dj.data?r.dj.data.split("-").reverse().join("/"):"sem data"):"",r.dj&&r.dj.local||"",r.dj&&r.dj.fio||"",r.dj&&r.dj.retirado?fmtD(r.dj.retirado):"",r.tipo||"Urgência",(r.suspensoes||[]).map(x=>dataBR_(x.data)+" "+(x.turno||"")+": "+x.motivo).join(" | "),n(r.srpaH),r.judicial?"Sim":"Não",n(r.decisaoH),r.origem||"",r.parecer||"",r.poDias??"",r.judPrazoOk==null?"":r.judPrazoOk?"Sim":"Não",reint(r)?"Sim":"Não"].map(q).join(";")));});
   return L.join("\n");
 }
 function registroAuditoria(p){
@@ -1188,6 +1380,11 @@ function registroAuditoria(p){
   return {id:uid(),same:p.pront,cond:(COND[p.cond]||COND.outro).nome+(causaTxt(p,true)?" – "+causaTxt(p,true):""),dih:p.dih,alta:now,internacaoH:hrs(p.dih),
     nivelInicial:hl.length?hl[0].para:p.nivel,nivelMax,cirurgias:cir,
     semCirurgiaH:!eletivo(p)&&p.status==="aguardando"&&p.decisao?hrs(p.decisao):null,
+    srpaH:(p.srpaAcum||0)+srpaH(p)||null, judicial:!!p.judicial,
+    decisaoH:p.decisao?(new Date(p.decisao)-new Date(p.dih))/H:null,
+    origem:(SETORES.find(x=>x[0]===(p.setorInicial||setorDe(p)))||[0,"Enfermaria"])[1], parecer:p.parecer||"",
+    poDias:p.procFeito&&p.procFeito.data?Math.floor((Date.now()-new Date(p.procFeito.data))/864e5):null,
+    judPrazoOk:p.judicial&&p.judicial.prazo&&(p.cirurgias||[]).length?new Date(p.cirurgias[0].data)<=new Date(p.judicial.prazo):null,
     tipo:eletivo(p)?"Eletiva":"Urgência", suspensoes:(p.suspensoes||[]).map(x=>({data:x.data,turno:x.turno,motivo:x.motivo})),
     dj:(()=>{const r=(p.ret||{}).dj, tem=((p.clinica&&p.clinica.disp)||[]).includes("Duplo J")||(p.cirurgias||[]).some(c=>/duplo j/i.test(procNome(c.nome,c.outro)));
       return (r||tem)?{data:r&&r.data||null,local:r&&r.local||null,fio:r&&r.fio||null,retirado:null}:null;})(),
@@ -1224,15 +1421,18 @@ function vEquipe(){
   const row=(n,perfil)=>`<li class="inline" style="justify-content:space-between;flex-wrap:nowrap"><span style="min-width:0"><b>${esc(n)}</b>${n===S.chefe?` <span class="tag info">chefe</span>`:""}<br><span class="small muted">${esc(emailDe(n))}</span></span>${ch&&n!==S.chefe?`<button class="del" data-act="stdel" data-k="${perfil}" data-v="${esc(n)}">remover</button>`:""}</li>`;
   const outros=S.staff.filter(n=>n!==S.chefe);
   return `${banner()}<div class="dhead"><div class="r"><button class="back" data-act="back">‹ Quadro</button><h2 style="font-size:17px">Usuários</h2></div></div>
-  <div class="block"><div class="note">${ch?"Você é o chefe do serviço: só você adiciona, remove usuários e transfere a chefia.":`Somente o chefe do serviço (${esc(S.chefe)}) adiciona ou remove usuários.`} Nomes e e-mails de exemplo são fictícios.</div></div>
+  <div class="block"><div class="note">${ch?"Você é o chefe do serviço: só você adiciona, remove usuários e transfere a chefia.":`Somente o chefe do serviço (${esc(S.chefe)}) adiciona ou remove usuários.`} Depois de cadastrar, a pessoa entra em "Primeiro acesso" com o mesmo e-mail.</div></div>
+  ${adminBloco()}
   <div class="block">${tiContato()}<div class="note">A TI pode trocar a chefia se o chefe não puder, mas não vê pacientes.</div></div>
   <div class="block"><h3>Staffs</h3><ul class="log">${S.staff.map(n=>row(n,"staff")).join("")}</ul></div>
   <div class="block"><h3>Residentes</h3><ul class="log">${S.res.map(n=>row(n,"res")).join("")}</ul></div>
   <div class="block"><h3>Enfermagem</h3><ul class="log">${S.enf.map(n=>row(n,"enf")).join("")}</ul></div>
+  ${(S.sec||[]).length?`<div class="block"><h3>Secretaria</h3><ul class="log">${S.sec.map(n=>row(n,"sec")).join("")}</ul></div>`:""}
+  ${S.ti&&S.ti.email?`<div class="block"><h3>TI</h3><ul class="log">${row(S.ti.nome,"ti")}</ul></div>`:""}
   ${ch?`<div class="block"><h3>Adicionar usuário</h3>
     <div class="field"><label for="u_nome">Nome</label><input id="u_nome" maxlength="40" autocomplete="off" placeholder="Ex.: Dra. Fulana S. ou R2 Fulano"></div>
     <div class="field"><label for="u_mail">E-mail (para recuperar a senha)</label><input id="u_mail" type="email" maxlength="80" autocomplete="off"></div>
-    <div class="field"><label for="u_perfil">Perfil</label><select id="u_perfil"><option value="res">Residente</option><option value="staff">Staff</option><option value="enf">Enfermagem (só residente responsável)</option></select></div>
+    <div class="field"><label for="u_perfil">Perfil</label><select id="u_perfil"><option value="res">Residente</option><option value="staff">Staff</option><option value="enf">Enfermagem (só residente responsável)</option><option value="sec">Secretaria (vê o mapa; agenda só LECO e biópsia)</option><option value="ti">TI (só troca a chefia)</option></select></div>
     <button class="btn sm" data-act="uadd">Adicionar</button></div>
   <div class="block"><h3>Transferir chefia</h3>${outros.length?(S.confirmChefe?`<div class="alert crit">Transferir a chefia para ${esc(S.confirmChefe)}? Você continua como staff, mas perde a gestão de usuários.</div>
       <div class="inline"><button class="btn sm danger" data-act="chefeok">Transferir</button><button class="btn sm ghost" data-act="chefecancel">Cancelar</button></div>`
@@ -1260,6 +1460,8 @@ function tReg(p){
     <div class="field"><label for="i_pront">Prontuário / SAME</label><input id="i_pront" value="${esc(p.pront)}"></div>
     <div class="field"><label for="i_nome">Primeiro nome + iniciais</label><input id="i_nome" value="${esc(p.nome)}"></div>
     <div class="field"><label for="i_dih">Internação</label><input id="i_dih" type="datetime-local" value="${toLocal(p.dih)}"></div>
+    <div class="row2"><div class="field"><label for="i_jud">Judicializado</label><select id="i_jud"><option value="nao">Não</option><option value="sim" ${p.judicial?"selected":""}>Sim (decisão judicial)</option></select></div>
+    <div class="field" id="i_wj" ${p.judicial?"":"hidden"}><label for="i_jprazo">Prazo da decisão (opcional)</label><input id="i_jprazo" type="datetime-local" value="${p.judicial&&p.judicial.prazo?toLocal(p.judicial.prazo):""}"></div></div>
     <button class="btn sm" type="submit">Salvar identificação</button></form>
   <div class="block"><h3>Mudanças de nível</h3>${hist.length?`<ul class="log">${hist.map(h=>`<li><span class="mono">${fmtDT(h.em)}</span> · ${esc(h.por)}: ${h.de?esc(h.de)+" → ":""}<b>${esc(h.para)}</b><div class="muted small">${esc(h.motivo||"")}</div></li>`).join("")}</ul>`:`<div class="note">Nenhuma mudança registrada.</div>`}</div>
   <div class="block"><h3>Prazos estourados</h3>${(p.estouros||[]).length?`<ul class="log">${p.estouros.map(x=>`<li><span class="mono">${fmtDT(x.em)}</span> · ${esc(x.motivo)} <span class="muted small">(${esc(x.por)})</span></li>`).join("")}</ul>`:`<div class="note">Nenhum.</div>`}
@@ -1286,7 +1488,7 @@ let _actSave=0;
 ["click","input","keydown","touchstart","scroll"].forEach(t=>document.addEventListener(t,()=>{S.lastAct=Date.now(); if(S.lastAct-_actSave>10000){_actSave=S.lastAct;save();} S._warned=false;},{capture:true,passive:true}));
 setInterval(()=>{
   if(S.user){const ina=Date.now()-S.lastAct;
-    if(ina>IDLE_MS){if(isDirty()){discardDraft();S._lost=true;} S.askNext=null; S.user=null;S.view="list";S.sel=null;save();render();toast(S._lost?"Sessão encerrada após 5 min sem uso. Alterações não salvas foram descartadas.":"Sessão encerrada após 5 min sem uso");S._lost=false;}
+    if(ina>IDLE_MS&&!window.UROBASE_DEMO){if(isDirty()){discardDraft();S._lost=true;} S.askNext=null; S.user=null; let _tv=false; try{_tv=!!(AU.fbu&&travaOk(AU.fbu.email)); idleOut();}catch(e){} S.view="list";S.sel=null;save();render();toast(S._lost?(_tv?"Bloqueado após 5 min sem uso. Alterações não salvas foram descartadas.":"Sessão encerrada após 5 min sem uso. Alterações não salvas foram descartadas."):(_tv?"Bloqueado após 5 min sem uso":"Sessão encerrada após 5 min sem uso"));S._lost=false;}
     else if(ina>IDLE_MS-30000&&!S._warned){S._warned=true;toast(isDirty()?"Sem uso: a sessão fecha em 30 s e as alterações não salvas serão descartadas":"Sem uso: a sessão fecha em 30 s");}}
   else if(S.device==="pc"&&Date.now()-S.qrAt>60000){S.qrSeed=Math.floor(Math.random()*1e6);S.qrAt=Date.now();render();}
 },5000);
@@ -1402,10 +1604,29 @@ document.addEventListener("click",ev=>{
     case "exview": S.exView=v; break;
     case "evotipo": p.evoTipo=v; save(); break;
     case "djok": { const r=S.audit.find(x=>x.id===b.dataset.id); if(r&&r.dj){ r.dj.retirado=new Date().toISOString(); save(); toast("Retirada registrada"); } break; }
+    case "mapa": guard(()=>{S.view="mapa"; S.sel=null; S.base=null; S.mapaEd=null; window.scrollTo(0,0);}); break;
+    case "mapavis": S.mapaVis=v; S.mapaEd=null; break;
+    case "mapaag": S.mapaAg=v==="amb"?"amb":"cir"; S.mapaEd=null; S.mapaDia=null; break;
+    case "mapadia": S.mapaDia=S.mapaDia===v?null:v; break;
+    case "mapanav": if(S.mapaVis!=="mes") S.mapaSem=diaMais(S.mapaSem||segDe(),7*(+v)); else S.mapaMes=mesMove(S.mapaMes||mesAtual(),+v); S.mapaEd=null; break;
+    case "mapanovo": if(!editaMapa()) return; S.mapaEd={novo:true,amb:ehAmb(),id:uid()+uid(),same:"",nome:"",proc:"",sigtap:"",data:S.mapaVis==="mes"&&S.mapaDia||"",hora:"",dih:"",jud:false,staff:"",res:"",real:null,motivo:""}; break;
+    case "mapaed": { if(!editaMapa()) return; const m=mapaLst().find(x=>x.id===b.dataset.id); if(m){ S.mapaEd=Object.assign({},m); window.scrollTo(0,0);} } break;
+    case "mapacancel": S.mapaEd=null; break;
+    case "mapavolta": if(S.mapaEd){ S.mapaEd.confirm=false; S.mapaEd.del=false; } break;
+    case "mapadel": if(S.mapaEd) S.mapaEd.del=true; break;
+    case "mapaok": { const f=S.mapaEd; if(!f||!editaMapa()) return;
+      if(f.amb){ const m={amb:true,id:f.id,same:f.same,nome:f.nome,proc:f.proc,sigtap:f.sigtap,data:f.data,hora:f.hora,real:f.real||null,motivo:f.real==="nao"?f.motivo:"",por:S.user.nome,em:new Date().toISOString()};
+        b.disabled=true; mapaSalvar(m).then(()=>{ S.mapaEd=null; toast("Agenda atualizada"); render(); },e=>{ console.warn(e); b.disabled=false; toast("Não foi possível salvar na agenda."); }); return; }
+      const m={id:f.id,same:f.same,nome:f.nome,proc:f.proc,sigtap:f.sigtap,data:f.data,hora:f.hora,dih:f.dih,jud:!!f.jud,staff:f.staff,res:f.res,real:f.real||null,motivo:f.real==="nao"?f.motivo:"",por:roleName(S.role),em:new Date().toISOString()};
+      b.disabled=true; mapaSalvar(m).then(()=>{ S.mapaEd=null; toast("Mapa atualizado"); render(); },e=>{ console.warn(e); b.disabled=false; toast("Não foi possível salvar no mapa. Só o chefe do serviço edita."); }); return; }
+    case "mapadelok": { const id=S.mapaEd&&S.mapaEd.id; if(!id||!editaMapa()) return; b.disabled=true; mapaApagar(id,!!S.mapaEd.amb).then(()=>{ S.mapaEd=null; toast("Removido do mapa"); render(); },()=>{ b.disabled=false; toast("Não foi possível remover"); }); return; }
+    case "csvamb": { const t=ambCSV(); try{navigator.clipboard.writeText(t).then(()=>toast("Tabela copiada"),()=>toast("O navegador bloqueou a cópia"));}catch(e){toast("O navegador bloqueou a cópia");} return; }
+    case "csvmapa": { const t=mapaCSV(); try{navigator.clipboard.writeText(t).then(()=>toast("Tabela copiada"),()=>toast("O navegador bloqueou a cópia"));}catch(e){toast("O navegador bloqueou a cópia");} return; }
+    case "csvprod": { if(!isChefe()) return; const t=prodCSV(); try{navigator.clipboard.writeText(t).then(()=>toast("Produção copiada"),()=>toast("O navegador bloqueou a cópia"));}catch(e){toast("O navegador bloqueou a cópia");} return; }
     case "auditoria": guard(()=>{S.view="auditoria"; S.sel=null; S.base=null; window.scrollTo(0,0);}); break;
     case "csv": { const t=auditCSV(); try{navigator.clipboard.writeText(t).then(()=>toast("Tabela copiada"),()=>toast("O navegador bloqueou a cópia"));}catch(e){toast("O navegador bloqueou a cópia");} return; }
     case "altacancel": S.confirmAlta=false; break;
-    case "altaok": if(!S.af||!S.af.desfecho) return; S.audit.push(registroAuditoria(p)); S.patients=S.patients.filter(x=>x.id!==p.id); S.view="list"; S.sel=null; S.confirmAlta=false; save(); toast("Alta registrada. Dados apagados; auditoria guardada"); break;
+    case "altaok": if(!S.af||!S.af.desfecho) return; { const ra=registroAuditoria(p); S.audit.push(ra); try{ if(SH.mode==="live"&&SH.db) (p.cirurgias||[]).forEach((c,i)=>{ SH.db.doc("producao/a_"+ra.id+"_"+i).set({j:JSON.stringify({fonte:"Alta",data:c.data,proc:procNome(c.nome,c.outro,c.via),sigtap:"",staff:c.staff||"",res:c.res||"",tipo:c.nivel==="ELET"?"Eletiva":"Urgência",jud:!!p.judicial,nivel:c.nivel})}).catch(e=>console.warn("producao",e)); }); }catch(e){} } S.patients=S.patients.filter(x=>x.id!==p.id); S.view="list"; S.sel=null; S.confirmAlta=false; save(); toast("Alta registrada. Dados apagados; auditoria guardada"); break;
     default: return;
   }
   render();
@@ -1414,8 +1635,11 @@ document.addEventListener("click",ev=>{
 document.addEventListener("change",ev=>{
   const t=ev.target, p=cur();
   if(/^[ni]_(setor|cuid)$/.test(t.id)){const x=t.id[0], v=t.value;
-    if(t.id.endsWith("setor")){document.getElementById(x+"_wl").hidden=v==="ps"; document.getElementById(x+"_wp").hidden=v!=="ps"; document.getElementById(x+"_ll").textContent=/^UTI/.test(v)?"Leito (opcional)":"Leito";}
+    if(t.id.endsWith("setor")){document.getElementById(x+"_wl").hidden=v==="ps"; document.getElementById(x+"_wp").hidden=v!=="ps"; document.getElementById(x+"_ll").textContent=leitoOpc(v)?"Leito (opcional)":"Leito";}
     else document.getElementById(x+"_we").hidden=v!=="par"; return;}
+  if(t.id==="mp_real"){document.getElementById("mp_wm").hidden=t.value!=="Não"; return;}
+  if(t.id==="mp_proc"){const sp=procSplit(t.value), el=document.getElementById("mp_sigtap"); if(sp){ t.value=sp.proc; if(el) el.value=sp.sigtap; return; } const c=procConhecidos()[t.value.trim()]; if(c&&el&&!el.value) el.value=c; return;}
+  if(t.id==="i_jud"){document.getElementById("i_wj").hidden=t.value!=="sim"; return;}
   if(t.id==="xb_dt"&&S.exB){S.exB.dt=t.value; return;}
   if(t.id==="x_tipo"){S.exTipo=t.value; S.cf=null; render(); return;}
   if(t.id==="x_dt"&&S.cf&&EX[S.exTipo].txt){S.cf.coleta=t.value; return;}
@@ -1464,12 +1688,35 @@ document.addEventListener("input",ev=>{
 
 document.addEventListener("submit",ev=>{
   ev.preventDefault(); const f=ev.target, p=cur();
+  if(f.id==="fmapa"&&S.mapaEd&&S.mapaEd.amb){ const g=id=>(document.getElementById(id)||{value:""}).value.trim(), m=S.mapaEd;
+    const x=ambLista().find(y=>y.c===g("mp_amb"));
+    Object.assign(m,{same:g("mp_same"),nome:g("mp_nome"),data:g("mp_data"),hora:g("mp_hora")});
+    if(!m.novo){ const r=g("mp_real"); m.real=r==="Sim"?"sim":r==="Não"?"nao":null; m.motivo=m.real==="nao"?g("mp_mot"):""; }
+    if(!m.same||!m.nome){toast("Preencha SAME e nome");return;}
+    if(!x){toast("Escolha o procedimento (LECO ou biópsia de próstata)");return;} m.proc=x.n; m.sigtap=x.c;
+    if(m.nome.split(/\s+/).filter(z=>z.replace(/\./g,"").length>2).length>1){toast("Use só o primeiro nome e as iniciais");return;}
+    if(!m.data||!m.hora){toast("Informe data e horário");return;}
+    if(m.real==="nao"&&!m.motivo){toast("Informe o motivo");return;}
+    m.confirm=true; render(); window.scrollTo(0,0); return; }
+  if(f.id==="fmapa"&&S.mapaEd){ const g=id=>(document.getElementById(id)||{value:""}).value.trim(), m=S.mapaEd;
+    { const sp=procSplit(g("mp_proc")); if(sp){ document.getElementById("mp_proc").value=sp.proc; document.getElementById("mp_sigtap").value=sp.sigtap; } }
+    Object.assign(m,{same:g("mp_same"),nome:g("mp_nome"),proc:g("mp_proc"),data:g("mp_data"),hora:g("mp_hora"),dih:g("mp_dih"),jud:g("mp_jud")==="Sim",staff:g("mp_staff"),res:g("mp_res")});
+    if(!m.novo){ const r=g("mp_real"); m.real=r==="Sim"?"sim":r==="Não"?"nao":null; m.motivo=m.real==="nao"?g("mp_mot"):""; }
+    const sg=sigtapFmt(g("mp_sigtap"));
+    if(!m.same||!m.nome||!m.proc){toast("Preencha SAME, nome e procedimento");return;}
+    if(!sg){toast("O código SIGTAP precisa ter 10 dígitos");return;} m.sigtap=sg;
+    if(m.nome.split(/\s+/).filter(x=>x.replace(/\./g,"").length>2).length>1){toast("Use só o primeiro nome e as iniciais");return;}
+    if(!m.data||!m.hora||!m.dih){toast("Informe data, horário e dia da internação");return;}
+    if(m.dih>m.data){toast("A internação não pode ser depois da cirurgia");return;}
+    if(!m.staff){toast("Selecione o staff escalado");return;}
+    if(m.real==="nao"&&!m.motivo){toast("Informe o motivo da não realização");return;}
+    m.confirm=true; render(); return; }
   if(f.id==="fnovo"){
     const nome=document.getElementById("n_nome").value.trim();
     if(nome.split(/\s+/).filter(x=>x.replace(/\./g,"").length>2).length>1){toast("Use só o primeiro nome e as iniciais");return;}
     const cond=document.getElementById("n_cond").value, tipo=document.getElementById("n_tipo").value;
     const lc=readLoc("n"); if(lc.err){toast(lc.err);return;}
-    const np={id:uid(),setor:lc.setor,leito:lc.leito,parecer:lc.parecer,nome,pront:document.getElementById("n_pront").value.trim(),
+    const np={id:uid(),setor:lc.setor,setorInicial:lc.setor,setorDesde:new Date().toISOString(),leito:lc.leito,parecer:lc.parecer,nome,pront:document.getElementById("n_pront").value.trim(),
       dih:fromLocal(document.getElementById("n_dih").value||toLocal(new Date().toISOString())),cond,lado:"—",flags:[],status:"aguardando",proc:null,decisao:null,
       nivel:COND[cond].base,tipo,elet:tipo==="eletivo"?{data:"",turno:null}:undefined,clinica:{},plano:[],obs:"",exames:[],estouros:[],hist:[{em:new Date().toISOString(),por:roleName(S.role),de:null,para:COND[cond].base,motivo:"Nível padrão da condição"}],revisado:null};
     touch(np); S.patients.push(np); S.sel=np.id; S.view="detail"; S.tab="adm"; newBase(); save(); render(); toast("Paciente internado"); return;
@@ -1504,7 +1751,10 @@ document.addEventListener("submit",ev=>{
     p.exames.push({id:uid(),tipo,valor:val,coleta:fromLocal(dt)}); touch(p); save(); render(); toast(`${EX[tipo].n} lançado`); return;
   }
   if(f.id==="fid"&&p){
-    {const lc=readLoc("i"); if(lc.err){toast(lc.err);return;} p.setor=lc.setor; p.leito=lc.leito; p.parecer=lc.parecer;} p.pront=document.getElementById("i_pront").value.trim()||p.pront;
+    {const lc=readLoc("i"); if(lc.err){toast(lc.err);return;} if(lc.setor!==setorDe(p)){ if(isSRPA(p)) p.srpaAcum=(p.srpaAcum||0)+srpaH(p); p.setorDesde=new Date().toISOString(); } p.setor=lc.setor; p.leito=lc.leito; p.parecer=lc.parecer;} p.pront=document.getElementById("i_pront").value.trim()||p.pront;
+    {const js=document.getElementById("i_jud").value==="sim", jp=document.getElementById("i_jprazo").value;
+      if(js){ const pr=jp?fromLocal(jp):null; if(!p.judicial||p.judicial.prazo!==pr) p.judicial={em:(p.judicial&&p.judicial.em)||new Date().toISOString(),por:(p.judicial&&p.judicial.por)||roleName(S.role),prazo:pr}; }
+      else if(p.judicial) delete p.judicial; }
     const n=document.getElementById("i_nome").value.trim(); if(n) p.nome=n; const d=document.getElementById("i_dih").value; if(d) p.dih=fromLocal(d);
     touch(p); save(); render(); toast("Identificação salva");
   }
@@ -1514,11 +1764,10 @@ const SH={remote:{},pend:{},db:null,mode:"local",ready:false,gotP:false,gotC:fal
 function cfgOf(){return {staff:S.staff,res:S.res,enf:S.enf,emails:S.emails,chefe:S.chefe,ti:S.ti,chefeLog:S.chefeLog};}
 function wq(key,fn){SH.pend[key]=(SH.pend[key]||0)+1;const prev=SH.q[key]||Promise.resolve();const n=prev.then(fn).finally(()=>{SH.pend[key]--;}).catch(e=>{const c=e&&e.code; if(c==="invalid_argument"||c==="permission-denied"){if(!SH.ro){SH.ro=true;toast("Seu acesso a esta página é só de leitura");liveRender();}} else if(c==="quota_exceeded"||c==="resource-exhausted") toast("Limite do banco de dados atingido"); else if(c==="unavailable") setTimeout(()=>{SH.q[key]=Promise.resolve();syncNow();},800+Math.random()*800); else console.warn("db",e);});SH.q[key]=n;return n;}
 function syncNow(){
-  if(SH.mode!=="live"||!SH.ready||SH.ro) return; const db=SH.db, cur={};
+  if(SH.mode!=="live"||!SH.ready||SH.ro||!S.user||!["staff","res"].includes(S.user.perfil)) return; const db=SH.db, cur={};
   const dId=dirtyId(); S.patients.forEach(p=>{cur[p.id]=p.id===dId?S.base.full:JSON.stringify(p);});
-  Object.keys(cur).forEach(id=>{ if(cur[id]!==SH.synced[id]){ const j=cur[id]; SH.synced[id]=j; wq("p:"+id,()=>db.doc("pacientes/"+id).set({j})); } });
-  Object.keys(SH.synced).forEach(id=>{ if(!(id in cur)){ delete SH.synced[id]; wq("p:"+id,()=>db.doc("pacientes/"+id).delete()); } });
-  const c=JSON.stringify(cfgOf()); if(c!==SH.cfgSynced){SH.cfgSynced=c; wq("cfg",()=>db.doc("config/geral").set({j:c}));}
+  Object.keys(cur).forEach(id=>{ if(cur[id]!==SH.synced[id]){ const j=cur[id]; SH.synced[id]=j; wq("p:"+id,()=>db.doc("pacientes/"+id).set({j})); try{const x=JSON.parse(j); wq("e:"+id,()=>db.doc("quadro_enf/"+id).set({j:JSON.stringify({id:x.id,setor:x.setor||null,leito:x.leito||"",nome:x.nome||"",residente:x.residente||null})}));}catch(e){} } });
+  Object.keys(SH.synced).forEach(id=>{ if(!(id in cur)){ delete SH.synced[id]; wq("p:"+id,()=>db.doc("pacientes/"+id).delete()); wq("e:"+id,()=>db.doc("quadro_enf/"+id).delete()); } });
   const a=JSON.stringify(S.audit); if(a!==SH.audSynced){SH.audSynced=a; wq("aud",()=>db.doc("config/auditoria").set({j:a}));}
 }
 function liveRender(){const a=document.activeElement; if(a&&a.closest&&a.closest("#app")&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)){SH.needRender=true;return;} render();}
@@ -1548,21 +1797,376 @@ HOOK.src=id=>SH.mode==="live"?SH.remote[id]:null;
 HOOK.conflict=id=>{ if(SH.mode!=="live"||!S.base||id!==S.base.id) return null; const r=SH.remote[id]; if(!r||cj(JSON.parse(r))===cj(JSON.parse(S.base.full))) return null;
   let por=""; try{const a=JSON.parse(r).atualizado; por=a&&a.por?a.por:"";}catch(e){} return `${por||"Outra pessoa"} também alterou este paciente enquanto você editava. Se salvar, a sua versão substitui a que foi salva; se descartar, você passa a ver a versão salva.`; };
 function subErr(e){ if(e&&e.code==="revoked"){SH.mode="local";} else {SH.stale=true;} liveRender(); }
-async function startLive(){
-  try{
-    const cfg=window.UROBASE_FIREBASE;
-    if(!(window.firebase&&cfg&&cfg.projectId&&cfg.projectId.indexOf("COLE_")!==0)) return;
-    if(!firebase.apps.length) firebase.initializeApp(cfg);
-    const db=firebase.firestore();
-    SH.db=db; SH.mode="live"; S.patients=[]; S.audit=[];
-    SH.loadT=setTimeout(()=>{ if(!SH.ready){SH.stale=true;liveRender();} },10000);
-    render();
-    db.collection("pacientes").onSnapshot(applyPatients,subErr);
-    db.doc("config/geral").onSnapshot(applyCfg,subErr);
-    db.doc("config/auditoria").onSnapshot(applyAud,subErr);
-  }catch(e){ console.warn(e); }
+/* ---------- acesso real (Firebase Authentication) ---------- */
+const AU={fb:null,auth:null,db:null,res:null,totp:null,view:"login",msg:"",err:"",busy:false,fbu:null,users:{},chefia:{},unsub:[],meUnsub:null,gotU:false,gotCh:false};
+const lc=x=>String(x||"").trim().toLowerCase();
+const isAdminEmail=e=>(window.UROBASE_ADMINS||[]).map(lc).includes(lc(e));
+const AERR={"auth/invalid-credential":"E-mail ou senha incorretos.","auth/wrong-password":"E-mail ou senha incorretos.","auth/user-not-found":"E-mail ou senha incorretos.","auth/invalid-login-credentials":"E-mail ou senha incorretos.",
+  "auth/too-many-requests":"Muitas tentativas. Aguarde alguns minutos e tente de novo.","auth/email-already-in-use":"Este e-mail já tem acesso. Use Entrar ou Esqueci minha senha.",
+  "auth/weak-password":"Senha fraca. Use pelo menos 8 caracteres.","auth/invalid-email":"E-mail inválido.","auth/network-request-failed":"Sem conexão. Verifique a internet.",
+  "auth/operation-not-allowed":"Este tipo de login ainda não foi ativado no Firebase.","auth/missing-email":"Informe o e-mail.",
+  "auth/invalid-verification-code":"Código incorreto ou vencido. Confira o código atual no Authenticator.","auth/missing-code":"Digite o código de 6 dígitos.",
+  "auth/totp-challenge-timeout":"O tempo para digitar o código acabou. Entre de novo.","auth/requires-recent-login":"Por segurança, entre de novo para continuar.",
+  "auth/user-token-expired":"Sessão vencida. Entre de novo.","auth/invalid-multi-factor-session":"O tempo acabou. Entre de novo."};
+const aerr=e=>AERR[e&&e.code]||("Não foi possível concluir ("+((e&&e.code)||"erro")+").");
+function mkDb(F,fs){
+  const w=x=>({id:x.id,exists:x.exists(),data:()=>x.data()});
+  return {doc:p=>{const r=F.doc(fs,p);return{get:()=>F.getDoc(r).then(w),set:d=>F.setDoc(r,d),delete:()=>F.deleteDoc(r),update:d=>F.updateDoc(r,d),onSnapshot:(n,e)=>F.onSnapshot(r,x=>n(w(x)),e)};},
+    collection:p=>{const r=F.collection(fs,p);return{onSnapshot:(n,e)=>F.onSnapshot(r,x=>n({docs:x.docs.map(w)}),e)};}};
 }
-load(); render(); startLive();
+
+/* ---- DEMONSTRAÇÃO: sem login, banco local no navegador (cada aparelho tem sua cópia) ---- */
+const DEMO_KEY="urobase-demo-db-v2";
+const DEMO_USERS={"chefe@demo.urobase":{nome:"Dr. Paulo M.",perfil:"staff",ativo:true},"staff@demo.urobase":{nome:"Dra. Carla T.",perfil:"staff",ativo:true},
+  "r3@demo.urobase":{nome:"R3 Lucas",perfil:"res",ativo:true},"r2@demo.urobase":{nome:"R2 Ana",perfil:"res",ativo:true},"r1@demo.urobase":{nome:"R1 Bruno",perfil:"res",ativo:true},
+  "enf@demo.urobase":{nome:"Enf. Joana",perfil:"enf",ativo:true},"sec@demo.urobase":{nome:"Marta (secretaria)",perfil:"sec",ativo:true},"ti@demo.urobase":{nome:"Suporte TI",perfil:"ti",ativo:true,tel:"Ramal 0000"}};
+function mkDbLocal(){
+  let D=null; try{ D=JSON.parse(localStorage.getItem(DEMO_KEY)||"null"); }catch(e){} if(!D||typeof D!=="object") D={};
+  const L=[], save=()=>{ try{ localStorage.setItem(DEMO_KEY,JSON.stringify(D)); }catch(e){} };
+  const cp=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));
+  const sd=p=>({id:p.split("/").pop(),exists:p in D,data:()=>cp(D[p])});
+  const inCol=(k,c)=>k.startsWith(c+"/")&&k.split("/").length===c.split("/").length+1;
+  const sc=c=>({docs:Object.keys(D).filter(k=>inCol(k,c)).map(sd)});
+  const fire=p=>setTimeout(()=>L.slice().forEach(l=>{ if(l.k==="d"&&l.p===p) l.n(sd(p)); else if(l.k==="c"&&inCol(p,l.p)) l.n(sc(l.p)); }),0);
+  const sub=(l,first)=>{ L.push(l); setTimeout(first,0); return ()=>{ const i=L.indexOf(l); if(i>=0) L.splice(i,1); }; };
+  return {
+    doc:p=>({get:()=>Promise.resolve(sd(p)),
+      set:d=>{ D[p]=cp(d); save(); fire(p); return Promise.resolve(); },
+      update:d=>{ if(!(p in D)) return Promise.reject(Object.assign(new Error("not-found"),{code:"not-found"})); Object.assign(D[p],cp(d)); save(); fire(p); return Promise.resolve(); },
+      delete:()=>{ delete D[p]; save(); fire(p); return Promise.resolve(); },
+      onSnapshot:(n)=>{ const l={k:"d",p,n}; return sub(l,()=>n(sd(p))); }}),
+    collection:c=>({onSnapshot:(n)=>{ const l={k:"c",p:c,n}; return sub(l,()=>n(sc(c))); }}),
+    _vazio:()=>!Object.keys(D).length,
+    _limpar:()=>{ const ks=Object.keys(D); D={}; save(); ks.forEach(fire); },
+    _usuarios:()=>Object.keys(D).filter(k=>inCol(k,"usuarios")).map(k=>[k.split("/")[1],D[k]])
+  };
+}
+function demoSeed(db){
+  Object.entries(DEMO_USERS).forEach(([e,u])=>db.doc("usuarios/"+e).set(Object.assign({em:new Date().toISOString(),por:"demonstração"},u)));
+  db.doc("config/chefia").set({chefe:"chefe@demo.urobase",log:[]});
+  const P=seed();
+  P.forEach(p=>{ p.setorInicial=p.setor||"enf"; p.setorDesde=p.dih; });
+  const cl=P.find(p=>p.cond==="colica"); if(cl) cl.judicial={em:ago(20),por:"Dr. Paulo M.",prazo:new Date(Date.now()+18*3600e3).toISOString()};
+  const on=P.find(p=>p.cond==="onco"); if(on){ on.setor="SRPA"; on.leito=""; on.setorDesde=ago(30); }
+  P.forEach(p=>{ db.doc("pacientes/"+p.id).set({j:JSON.stringify(p)}); db.doc("quadro_enf/"+p.id).set({j:JSON.stringify({id:p.id,setor:p.setor||null,leito:p.leito||"",nome:p.nome||"",residente:p.residente||null})}); });
+  db.doc("config/auditoria").set({j:JSON.stringify(auditSeed())});
+  const sg=segDe(), d=k=>diaMais(sg,k), exp=x=>new Date(new Date(x+"T00:00").getTime()+MAPA_DIAS*864e5);
+  const M=[["Luiz F. S.","401122","Ureterolitotripsia transureteroscópica","04.09.01.059-6",0,"07:30",-1,false,"Dr. Paulo M.","R3 Lucas","sim",""],
+    ["Maria J. S.","388410","Nefrolitotomia percutânea","04.09.01.023-5",0,"13:00",-1,false,"Dra. Carla T.","R2 Ana","nao","Falta de vaga na UTI"],
+    ["Carlos A. P.","512900","Prostatectomia radical em oncologia","04.16.01.013-0",2,"07:30",1,true,"Dr. Paulo M.","R3 Lucas",null,""],
+    ["Ana B. R.","233761","Nefrectomia parcial em oncologia","04.16.01.021-0",3,"07:30",2,false,"Dra. Carla T.","R2 Ana",null,""],
+    ["José R. M.","610044","Tratamento cirúrgico de hidrocele","04.09.04.021-5",4,"13:00",4,false,"Dra. Carla T.","",null,""],
+    ["Paulo H. T.","477310","Ressecção endoscópica de lesão vesical","04.09.01.038-3",9,"07:30",8,false,"Dr. Paulo M.","R1 Bruno",null,""]];
+  M.forEach(([nome,same,proc,sigtap,k,hora,kd,jud,staff,res,real,motivo],i)=>{ const m={id:"demo"+i,same,nome,proc,sigtap,data:d(k),hora,dih:d(kd),jud,staff,res,real,motivo,por:"Dr. Paulo M. (chefe)",em:new Date().toISOString()};
+    db.doc("mapa/"+m.id).set({j:JSON.stringify(m),expira:exp(m.data)}); db.doc("auditoria_mapa/"+m.id).set({j:JSON.stringify(mapaAud(m))}); });
+  const A=[["Rita C. L.","300112","02.01.01.041-0",0,"08:00","sim",""],["Jorge P. A.","300877","03.09.03.013-7",1,"09:00",null,""],["Sérgio M. D.","301020","02.01.01.041-0",1,"10:00",null,""],["Edson L. F.","301455","03.09.03.013-7",3,"08:30",null,""]];
+  A.forEach(([nome,same,sig,k,hora,real,motivo],i)=>{ const m={amb:true,id:"demoamb"+i,same,nome,proc:AMB_OK[sig],sigtap:sig,data:d(k),hora,real,motivo,por:"Marta (secretaria)",em:new Date().toISOString()};
+    db.doc("agenda_amb/"+m.id).set({j:JSON.stringify(m),expira:exp(m.data),sig}); db.doc("auditoria_amb/"+m.id).set({j:JSON.stringify(ambAud(m))}); });
+}
+function demoStart(){ AU.db=mkDbLocal(); if(AU.db._vazio()) demoSeed(AU.db); AU.view="demo"; render(); }
+function demoLogin(){
+  const U=AU.db?AU.db._usuarios().filter(([e,u])=>u&&u.ativo!==false):[];
+  const grp=(t,pf)=>{ const L=U.filter(([e,u])=>u.perfil===pf); return L.length?`<div class="field"><span class="flabel">${t}</span><div class="chips">${L.map(([e,u])=>`<button type="button" class="chip" data-act="demopick" data-v="${esc(e)}">${esc(u.nome)}${e==="chefe@demo.urobase"?" (chefe)":""}</button>`).join("")}</div></div>`:""; };
+  return `<div class="block"><h3>Demonstração do UroBase</h3><div class="note">Escolha quem você quer ser. Não há senha: na versão oficial cada pessoa entra com e-mail, senha e código do Authenticator. Os pacientes são fictícios e o que você mudar fica só neste aparelho.</div></div>
+  <div class="block">${grp("Staffs","staff")}${grp("Residentes","res")}${grp("Enfermagem","enf")}${grp("Secretaria","sec")}${grp("TI","ti")}</div>
+  <div class="block"><button class="btn sm ghost" data-act="demoreset">Restaurar o exemplo</button><div class="note">Apaga o que foi feito neste aparelho e volta aos pacientes, ao mapa e à agenda de exemplo.</div></div>`;
+}
+document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-act=demopick],[data-act=demoreset]"); if(!b||!window.UROBASE_DEMO) return;
+  e.stopPropagation(); e.preventDefault();
+  if(b.dataset.act==="demopick"){ const em=b.dataset.v; AU.fbu={email:em,emailVerified:true}; AU.lastEmail=em; watchMe({email:em}); return; }
+  if(!S.confirmDemoReset){ S.confirmDemoReset=true; b.textContent="Toque de novo para confirmar"; setTimeout(()=>{S.confirmDemoReset=false;},5000); return; }
+  S.confirmDemoReset=false; if(AU.meUnsub){AU.meUnsub();AU.meUnsub=null;} S.user=null; stopData(); AU.db._limpar(); demoSeed(AU.db); AU.view="demo"; S.view="list"; S.sel=null; S.base=null; S.mapaEd=null; render(); toast("Exemplo restaurado");
+},true);
+function auOut(){ if(window.UROBASE_DEMO){ AU.fbu=null; if(AU.meUnsub){AU.meUnsub();AU.meUnsub=null;} AU.view="demo"; return Promise.resolve(); } try{ if(AU.auth) return FBM.U.signOut(AU.auth); }catch(e){} return Promise.resolve(); }
+const hasTotp=u=>{try{return FBM.U.multiFactor(u).enrolledFactors.some(f=>f.factorId==="totp");}catch(e){return false;}};
+async function totpNovo(){
+  AU.totp=null; AU.err=""; render();
+  try{ const ss=await FBM.U.multiFactor(AU.fbu).getSession(); AU.totp=await FBM.U.TotpMultiFactorGenerator.generateSecret(ss); }
+  catch(e){ console.warn(e); if(e&&(e.code==="auth/requires-recent-login"||e.code==="auth/user-token-expired")){ AU.msg="Por segurança, entre de novo para cadastrar o Authenticator."; await auOut(); return; } AU.err=aerr(e); }
+  render();
+}
+function qrSvg(txt){ try{ const q=qrcode(0,"M"); q.addData(txt); q.make(); return q.createSvgTag({cellSize:5,margin:4,scalable:true}).replace("<svg ",'<svg style="width:200px;height:200px;display:block;margin:0 auto" '); }catch(e){ console.warn("QR:",e); return ""; } }
+/* ---- desbloqueio com Face ID/digital no celular (trava local) ---- */
+const TRAVA_KEY="urobase-trava", TRAVA_DIAS=7, ATIV_KEY="urobase-ativo";
+const b64u={enc:b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""),
+  dec:t=>{t=t.replace(/-/g,"+").replace(/_/g,"/");while(t.length%4)t+="=";return Uint8Array.from(atob(t),c=>c.charCodeAt(0));}};
+const ehCelular=()=>/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
+function travaGet(){ try{ return JSON.parse(localStorage.getItem(TRAVA_KEY)||"null"); }catch(e){ return null; } }
+function travaSet(t){ try{ if(t) localStorage.setItem(TRAVA_KEY,JSON.stringify(t)); else localStorage.removeItem(TRAVA_KEY); }catch(e){} }
+function travaOk(email){ const t=travaGet(); return !!(t&&t.email===lc(email)&&t.cred&&Date.now()<t.ate); }
+function marcaAtivo(){ try{ localStorage.setItem(ATIV_KEY,String(Date.now())); }catch(e){} }
+function ultimoAtivo(){ try{ return +localStorage.getItem(ATIV_KEY)||0; }catch(e){ return 0; } }
+let _maT=0; ["click","keydown","touchstart"].forEach(t=>document.addEventListener(t,()=>{ if(S.user&&Date.now()-_maT>15000){ _maT=Date.now(); marcaAtivo(); } },{capture:true,passive:true}));
+async function travaDisponivel(){ try{ return !!(window.PublicKeyCredential&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); }catch(e){ return false; } }
+async function travaOferecer(){
+  if(window.UROBASE_DEMO) return;
+  if(!S.user||!ehCelular()) return; const t=travaGet(), em=lc(S.user.email);
+  if(t&&t.email===em&&t.cred){ if(Date.now()>=t.ate){ t.ate=Date.now()+TRAVA_DIAS*864e5; travaSet(t); } return; } // renova após novo login com código
+  try{ if(localStorage.getItem("urobase-trava-nao-"+em)) return; }catch(e){}
+  if(!(await travaDisponivel())) return;
+  AU.oferta=true; liveRender();
+}
+async function travaAtivar(){
+  const em=lc(S.user.email), ch=crypto.getRandomValues(new Uint8Array(32)), uid=new TextEncoder().encode((AU.fbu&&AU.fbu.uid)||em).slice(0,64);
+  const c=await navigator.credentials.create({publicKey:{challenge:ch,rp:{name:"UroBase"},user:{id:uid,name:em,displayName:S.user.nome},
+    pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],authenticatorSelection:{authenticatorAttachment:"platform",userVerification:"required",residentKey:"discouraged"},timeout:60000,attestation:"none"}});
+  if(!c) throw {code:"x",msg:"Cadastro cancelado."};
+  travaSet({email:em,cred:b64u.enc(c.rawId),ate:Date.now()+TRAVA_DIAS*864e5,em:Date.now()});
+}
+async function travaVerificar(){
+  const t=travaGet(); if(!t) throw {code:"x",msg:"Desbloqueio não configurado."};
+  const a=await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{type:"public-key",id:b64u.dec(t.cred),transports:["internal"]}],userVerification:"required",timeout:60000}});
+  if(!a) throw {code:"x",msg:"Desbloqueio cancelado."};
+  const f=a.response&&a.response.authenticatorData?new Uint8Array(a.response.authenticatorData)[32]:0;
+  if(!(f&4)) throw {code:"x",msg:"O aparelho não confirmou o Face ID ou a digital."};
+}
+function idleOut(){
+  if(AU.fbu&&travaOk(AU.fbu.email)){ stopData(); AU.view="trava"; AU.err=""; AU.msg=""; return; }
+  auOut();
+}
+function stopData(){ AU.unsub.forEach(f=>{try{f();}catch(e){}}); AU.unsub=[]; SH.mode="local"; SH.ready=false; SH.db=null; SH.synced={}; SH.cfgSynced=null; SH.audSynced=null; SH.q={}; SH.pend={}; S.patients=[]; S.audit=[]; }
+function applyUsersCfg(){
+  const U=Object.entries(AU.users).filter(([e,u])=>u&&u.ativo!==false&&u.nome);
+  const by=k=>U.filter(([e,u])=>u.perfil===k&&!isAdminEmail(e)).map(([e,u])=>u.nome).sort((a,b)=>a.localeCompare(b,"pt-BR"));
+  S.staff=by("staff"); S.res=by("res"); S.enf=by("enf"); S.sec=by("sec");
+  S.emails={}; U.forEach(([e,u])=>{S.emails[u.nome]=e;});
+  const ti=U.find(([e,u])=>u.perfil==="ti"); S.ti=ti?{nome:ti[1].nome,tel:ti[1].tel||"telefone não informado",email:ti[0]}:{nome:"TI ainda não cadastrada",tel:""};
+  const ch=AU.chefia&&AU.chefia.chefe; S.chefe=ch&&AU.users[ch]?AU.users[ch].nome:"(chefe não definido)";
+  S.chefeLog=(AU.chefia&&AU.chefia.log)||[];
+}
+function subErr(e){ console.warn("UroBase listener:",e&&e.code,e&&e.message);
+  if(e&&e.code==="permission-denied"&&S.user&&(AU.retry||0)<3){ AU.retry=(AU.retry||0)+1; const pf=S.user.perfil; setTimeout(()=>{ if(S.user&&S.user.perfil===pf) startData(pf); },1500*AU.retry); return; }
+  if(e&&e.code==="permission-denied"){ SH.stale=true; } liveRender(); }
+function startData(perfil){
+  stopData(); const db=AU.db;
+  SH.db=db; SH.mode="live"; SH.ready=false; SH.stale=false; SH.ro=false; SH.gotP=false; SH.gotC=false; SH.gotA=false; AU.gotU=false; AU.gotCh=false;
+  clearTimeout(SH.loadT); SH.loadT=setTimeout(()=>{ if(!SH.ready){SH.stale=true;liveRender();} },10000);
+  const cfgDone=()=>{ if(AU.gotU&&AU.gotCh){ applyUsersCfg(); if(!SH.gotC){SH.gotC=true; checkReady();} else if(SH.ready) liveRender(); } };
+  AU.unsub.push(db.collection("usuarios").onSnapshot(sn=>{ const u={}; sn.docs.forEach(d=>{u[d.id]=d.data();}); AU.users=u; AU.gotU=true; cfgDone(); },subErr));
+  AU.unsub.push(db.doc("config/chefia").onSnapshot(sn=>{ AU.chefia=sn.exists?sn.data():{}; AU.gotCh=true; cfgDone(); },subErr));
+  if(perfil==="staff"||perfil==="res"){
+    AU.unsub.push(db.collection("pacientes").onSnapshot(applyPatients,subErr));
+    AU.unsub.push(db.doc("config/auditoria").onSnapshot(applyAud,subErr));
+    const _lst=sn=>{const L=[]; sn.docs.forEach(d=>{try{L.push(JSON.parse(d.data().j));}catch(e){}}); return L;};
+    AU.unsub.push(db.collection("mapa").onSnapshot(sn=>{ S.mapa=_lst(sn); if(SH.ready&&S.view==="mapa"&&!S.mapaEd) liveRender(); },e=>console.warn("mapa:",e&&e.code)));
+    AU.unsub.push(db.collection("auditoria_amb").onSnapshot(sn=>{ S.audAmb=_lst(sn); if(SH.ready&&S.view==="auditoria") liveRender(); },e=>console.warn("auditoria_amb:",e&&e.code)));
+    AU.unsub.push(db.collection("agenda_amb").onSnapshot(sn=>{ S.amb=lstAmb(sn); if(SH.ready&&S.view==="mapa"&&!S.mapaEd) liveRender(); },e=>console.warn("agenda_amb:",e&&e.code)));
+    if(perfil==="staff") AU.unsub.push(db.collection("producao").onSnapshot(sn=>{ S.prod=_lst(sn); if(SH.ready&&S.view==="auditoria") liveRender(); },()=>{ S.prod=[]; }));
+    AU.unsub.push(db.collection("auditoria_mapa").onSnapshot(sn=>{ S.audMapa=_lst(sn); if(SH.ready&&S.view==="auditoria") liveRender(); },e=>console.warn("auditoria_mapa:",e&&e.code)));
+  } else if(perfil==="sec"){
+    SH.gotP=true; SH.gotA=true; loadSigtap();
+    const _l2=sn=>{const L=[]; sn.docs.forEach(d=>{try{L.push(JSON.parse(d.data().j));}catch(e){}}); return L;};
+    AU.unsub.push(db.collection("mapa").onSnapshot(sn=>{ S.mapa=_l2(sn); if(SH.ready&&!S.mapaEd) liveRender(); },e=>console.warn("mapa:",e&&e.code)));
+    AU.unsub.push(db.collection("agenda_amb").onSnapshot(sn=>{ S.amb=lstAmb(sn); if(SH.ready&&!S.mapaEd) liveRender(); },e=>console.warn("agenda_amb:",e&&e.code)));
+  } else if(perfil==="enf"){
+    SH.gotA=true;
+    AU.unsub.push(db.collection("quadro_enf").onSnapshot(sn=>{ const L=[]; sn.docs.forEach(d=>{try{L.push(JSON.parse(d.data().j));}catch(e){}}); S.patients=L; SH.gotP=true; if(SH.ready) liveRender(); else checkReady(); },subErr));
+  } else { SH.gotP=true; SH.gotA=true; }
+  render();
+}
+function onMe(sn){
+  const em=lc(AU.fbu&&AU.fbu.email), d=sn&&sn.exists?sn.data():null;
+  if(!d||d.ativo===false||!["staff","res","enf","ti","sec"].includes(d.perfil)){
+    if(S.user){ S.user=null; stopData(); }
+    AU.view=isAdminEmail(em)&&!d?"setup":"naolib"; render(); return; }
+  const novo=!S.user||S.user.perfil!==d.perfil||S.user.email!==em;
+  S.user={nome:d.nome,perfil:d.perfil,email:em}; S.role=d.perfil;
+  if(novo){ AU.retry=0; marcaAtivo(); setTimeout(travaOferecer,1200); S.view="list"; S.sel=null; S.base=null; S.lastAct=Date.now(); toast("Entrou como "+d.nome); startData(d.perfil); } else liveRender();
+}
+function watchMe(u){
+  if(AU.meUnsub){AU.meUnsub();AU.meUnsub=null;}
+  AU.view="carregando"; render();
+  AU.meUnsub=AU.db.doc("usuarios/"+lc(u.email)).onSnapshot(onMe,e=>{ console.warn(e); AU.view=isAdminEmail(u.email)?"setup":"naolib"; S.user=null; stopData(); render(); });
+}
+function routeUser(u){
+  if(!u.emailVerified){ S.user=null; stopData(); AU.view="verificar"; render(); return; }
+  if(!hasTotp(u)){ S.user=null; stopData(); AU.view="totpcad"; totpNovo(); return; }
+  if(!AU.iniciado){ AU.iniciado=true;
+    const t=travaGet();
+    if(t&&t.email===lc(u.email)&&t.cred&&Date.now()>=t.ate){ auOut(); AU.msg="Passaram 7 dias: entre com senha e código para renovar o desbloqueio por Face ID."; return; }
+    if(travaOk(u.email)){ S.user=null; stopData(); AU.view="trava"; render(); return; }
+    if(Date.now()-ultimoAtivo()>IDLE_MS){ auOut(); return; }
+  }
+  watchMe(u);
+}
+async function startAuth(){
+  if(window.UROBASE_DEMO){ demoStart(); return; }
+  const cfg=window.UROBASE_FIREBASE;
+  AU.view="carregando"; render();
+  try{ await window.FBREADY; }catch(e){ AU.view="semsdk"; render(); return; }
+  if(!(window.FBM&&cfg&&cfg.projectId&&cfg.projectId.indexOf("COLE_")!==0)){ AU.view="semcfg"; render(); return; }
+  const {A,U,F}=FBM;
+  const app=A.getApps().length?A.getApp():A.initializeApp(cfg);
+  try{ AU.auth=U.initializeAuth(app,{persistence:[U.indexedDBLocalPersistence,U.browserLocalPersistence]}); }catch(e){ AU.auth=U.getAuth(app); } const fs=F.getFirestore(app,window.UROBASE_EMULADOR?"(default)":"urobase-sp"); /* banco em São Paulo */
+  if(window.UROBASE_EMULADOR){ U.connectAuthEmulator(AU.auth,"http://127.0.0.1:9099",{disableWarnings:true}); F.connectFirestoreEmulator(fs,"127.0.0.1",8080); }
+  AU.db=mkDb(F,fs);
+  AU.auth.languageCode="pt";
+  U.onAuthStateChanged(AU.auth,u=>{ if(u&&AU.view!=="carregando") AU.iniciado=true;
+    AU.fbu=u; if(AU.meUnsub){AU.meUnsub();AU.meUnsub=null;}
+    if(!u){ if(S.user){S.user=null;} stopData(); if(!["esqueci","primeiro","codigo"].includes(AU.view)) AU.view="login"; render(); return; }
+    routeUser(u);
+  });
+}
+function vLogin(){
+  const head=`${banner()}<header class="top"><div class="toprow"><div><h1 class="brand">Uro<span>Base</span></h1><div class="small muted">Quadro de internados da Urologia</div></div></div></header>`;
+  const er=AU.err?`<div class="alert crit">${esc(AU.err)}</div>`:"", ok=AU.msg?`<div class="alert info">${esc(AU.msg)}</div>`:"";
+  const em=esc(AU.fbu&&AU.fbu.email||AU.lastEmail||"");
+  let c="";
+  if(AU.view==="demo") c=demoLogin();
+  else if(AU.view==="semcfg") c=`<div class="block"><div class="alert crit">Configuração do Firebase ausente (config.js).</div></div>`;
+  else if(AU.view==="trava") c=`<div class="block"><h3>UroBase bloqueado</h3>${er}${ok}
+      <div class="small">A sessão de <b>${em}</b> foi bloqueada por inatividade. Os dados dos pacientes não ficam na tela enquanto está bloqueado.</div>
+      <button class="btn" style="width:100%;margin-top:12px" data-act="au_desbloq" ${AU.busy?"disabled":""}>${AU.busy?"Conferindo…":"Desbloquear com Face ID ou digital"}</button>
+      <div class="inline" style="justify-content:space-between;margin-top:10px"><button class="del" data-act="au_sair">Entrar com senha e código</button><button class="del" data-act="au_travaoff">Desativar neste celular</button></div></div>`;
+  else if(AU.view==="semsdk") c=`<div class="block"><div class="alert crit">Não foi possível carregar o sistema de login. Verifique a internet e recarregue a página.</div></div>`;
+  else if(AU.view==="codigo") c=`<form class="block" id="lf_totp"><h3>Código do Authenticator</h3>${er}
+      <div class="small">Abra o Microsoft Authenticator e digite o código de 6 dígitos da conta <b>UroBase</b>.</div>
+      <div class="field"><label for="la_code">Código</label><input id="la_code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]*" maxlength="7" required autofocus></div>
+      <button class="btn" type="submit" style="width:100%" ${AU.busy?"disabled":""}>${AU.busy?"Conferindo…":"Confirmar"}</button>
+      <div style="margin-top:8px"><button type="button" class="del" data-act="au" data-v="login">Voltar</button></div>
+      <div class="note">Perdeu ou trocou de celular? Fale com o chefe do serviço para liberar um novo cadastro.</div></form>`;
+  else if(AU.view==="totpcad"){
+    const t=AU.totp, uri=t?t.generateQrCodeUrl(lc(AU.fbu&&AU.fbu.email),"UroBase"):"", key=t?String(t.secretKey).replace(/(.{4})/g,"$1 ").trim():"";
+    c=`<form class="block" id="lf_totpcad"><h3>Cadastre o Microsoft Authenticator</h3>${er}${ok}
+      <div class="small">Este passo é feito uma vez só. Depois, toda entrada pede a senha e o código do aplicativo.</div>
+      <ol class="small" style="padding-left:18px;margin:8px 0">
+        <li>Instale o <b>Microsoft Authenticator</b> no celular (App Store ou Google Play).</li>
+        <li>No aplicativo, toque em <b>+</b> e escolha <b>Outra conta (Google, Facebook etc.)</b>.</li>
+        <li>Aponte a câmera para o QR abaixo. Se estiver usando o próprio celular, digite a chave manualmente.</li>
+        <li>Digite aqui o código de 6 dígitos que aparecer.</li></ol>
+      ${t?`<div style="background:#fff;padding:8px;border-radius:8px;max-width:220px;margin:8px auto" id="totp_qr">${qrSvg(uri)}</div>
+      <div class="small">Chave para digitar: <b class="mono" id="totp_key" style="word-break:break-all">${esc(key)}</b></div>
+      <div class="small muted">Conta: ${esc(lc(AU.fbu&&AU.fbu.email))} · tipo: baseada em tempo</div>`:(AU.err?"":`<div class="note">Gerando a chave…</div>`)}
+      <div class="field" style="margin-top:10px"><label for="la_code">Código de 6 dígitos</label><input id="la_code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]*" maxlength="7" required></div>
+      <button class="btn" type="submit" style="width:100%" ${AU.busy||!t?"disabled":""}>${AU.busy?"Conferindo…":"Ativar"}</button>
+      <div class="inline" style="justify-content:space-between;margin-top:8px"><button type="button" class="del" data-act="au_totpnovo">Gerar outra chave</button><button type="button" class="del" data-act="au_sair">Sair</button></div>
+      <div class="note">Nunca envie esta chave ou o código para ninguém, nem para a TI.</div></form>`; }
+  else if(AU.view==="carregando") c=`<div class="block"><div class="note">Conferindo seu acesso…</div></div>`;
+  else if(AU.view==="primeiro") c=`<form class="block" id="lf_primeiro"><h3>Primeiro acesso</h3>
+      <div class="note">Use o e-mail que o chefe do serviço cadastrou. Você vai criar sua senha e confirmar o e-mail pelo link que chegar.</div>${er}${ok}
+      <div class="field"><label for="la_mail">E-mail</label><input id="la_mail" type="email" autocomplete="username" required value="${em}"></div>
+      <div class="field"><label for="la_pw">Crie uma senha (mínimo 8 caracteres)</label><input id="la_pw" type="password" autocomplete="new-password" minlength="8" required></div>
+      <div class="field"><label for="la_pw2">Repita a senha</label><input id="la_pw2" type="password" autocomplete="new-password" minlength="8" required></div>
+      <button class="btn" type="submit" style="width:100%" ${AU.busy?"disabled":""}>Criar acesso</button>
+      <div style="margin-top:8px"><button type="button" class="del" data-act="au" data-v="login">Já tenho acesso: entrar</button></div></form>`;
+  else if(AU.view==="esqueci") c=`<form class="block" id="lf_esqueci"><h3>Esqueci minha senha</h3>${er}${ok}
+      <div class="field"><label for="la_mail">E-mail cadastrado</label><input id="la_mail" type="email" autocomplete="username" required value="${em}"></div>
+      <button class="btn" type="submit" style="width:100%" ${AU.busy?"disabled":""}>Enviar link para nova senha</button>
+      <div class="note">O link chega por e-mail, vale por pouco tempo e só uma vez. Olhe também a caixa de spam.</div>
+      <div style="margin-top:8px"><button type="button" class="del" data-act="au" data-v="login">Voltar para Entrar</button></div></form>`;
+  else if(AU.view==="verificar") c=`<div class="block"><h3>Confirme seu e-mail</h3>${er}${ok}
+      <div class="small">Enviamos um link para <b>${em}</b>. Abra o e-mail, toque no link e volte aqui.</div>
+      <div class="inline" style="margin-top:10px"><button class="btn" data-act="au_jaconf">Já confirmei</button><button class="btn ghost" data-act="au_reenv">Reenviar link</button></div>
+      <div style="margin-top:8px"><button class="del" data-act="au_sair">Sair</button></div></div>`;
+  else if(AU.view==="naolib") c=`<div class="block"><h3>Acesso ainda não liberado</h3>
+      <div class="small">O e-mail <b>${em}</b> não está na lista de usuários do UroBase. Peça ao chefe do serviço para cadastrar exatamente este e-mail.</div>
+      <div style="margin-top:10px"><button class="btn ghost" data-act="au_sair">Sair</button></div></div>`;
+  else if(AU.view==="setup") c=`<form class="block" id="lf_setup"><h3>Configuração inicial</h3>${er}
+      <div class="small">Você entrou como administrador (<b>${em}</b>). Cadastre seu nome para ser o primeiro staff e o chefe do serviço. Depois, cadastre os demais usuários em Usuários.</div>
+      <div class="field"><label for="la_nome">Seu nome como vai aparecer</label><input id="la_nome" maxlength="40" required placeholder="Ex.: Dr. Fulano S."></div>
+      <button class="btn" type="submit" ${AU.busy?"disabled":""}>Concluir configuração</button>
+      <div style="margin-top:8px"><button type="button" class="del" data-act="au_sair">Sair</button></div></form>`;
+  else c=`<form class="block" id="lf_login"><h3>Entrar</h3>${er}${ok}
+      <div class="field"><label for="la_mail">E-mail</label><input id="la_mail" type="email" autocomplete="username" required value="${em}"></div>
+      <div class="field"><label for="la_pw">Senha</label><input id="la_pw" type="password" autocomplete="current-password" required></div>
+      <button class="btn" type="submit" style="width:100%" ${AU.busy?"disabled":""}>${AU.busy?"Entrando…":"Entrar"}</button>
+      <div class="inline" style="justify-content:space-between;margin-top:8px"><button type="button" class="del" data-act="au" data-v="primeiro">Primeiro acesso</button><button type="button" class="del" data-act="au" data-v="esqueci">Esqueci minha senha</button></div>
+      <div class="note">No seu celular, depois de entrar com senha e código, você pode ativar o desbloqueio com Face ID ou digital (código de novo a cada 7 dias). Em computador, a sessão fecha após 5 min sem uso.</div></form>`;
+  return `${head}${c}<div class="block">${tiContato()}</div>`;
+}
+function tiContato(){return S.ti&&S.ti.tel?`<div class="small"><b>Problema de acesso?</b> Fale com a TI: ${esc(S.ti.nome)} · <a href="tel:${esc(String(S.ti.tel).replace(/[^0-9+]/g,""))}">${esc(S.ti.tel)}</a></div>`:`<div class="small"><b>Problema de acesso?</b> Fale com o chefe do serviço.</div>`;}
+function travaBox(){ if(!AU.oferta||!S.user) return "";
+  return `<div class="block" style="border:1px solid var(--line,#ccc)"><h3>Desbloquear com Face ID neste celular?</h3>
+  <div class="small">Depois de 5 min sem uso, o app bloqueia em vez de sair, e você abre com Face ID ou digital. O código do Authenticator volta a ser pedido a cada ${TRAVA_DIAS} dias.</div>
+  <div class="alert crit" style="margin-top:8px">Ative só no <b>seu</b> celular pessoal. Nunca em aparelho compartilhado ou do hospital.</div>
+  <div class="inline" style="margin-top:8px"><button class="btn sm" data-act="au_travaon">Ativar</button><button class="btn sm ghost" data-act="au_travanao">Agora não</button></div></div>`; }
+function banner(){
+  const st=SH.mode==="live"?(SH.ready?(SH.ro?`<span class="live ro">● sem permissão</span>`:`<span class="live on">● conectado</span>`):(SH.stale?`<span class="live off">● sem conexão ainda</span>`:`<span class="live wait">● conectando…</span>`)):"";
+  return `<div class="banner"><span>${window.UROBASE_DEMO?`Demonstração com pacientes fictícios${S.user?` · <button class="del" data-act="sair" style="color:inherit">trocar de usuário</button>`:""}`:`${st} Pré-produção: use só pacientes fictícios até a aprovação do DPO.`}</span></div>${travaBox()}`;}
+function vTI(){
+  const log=S.chefeLog.slice().reverse(), me=AU.users[S.user.email]||{};
+  return `${banner()}<header class="top"><div class="toprow"><div><h1 class="brand">Uro<span>Base</span></h1><div class="small muted">Perfil TI</div></div>${roleSeg()}</div></header>
+  <div class="block"><div class="note">O perfil de TI só troca o chefe do serviço. Não vê pacientes, auditoria nem evoluções, e não adiciona nem remove usuários.</div></div>
+  <div class="block"><h3>Seu contato (aparece na tela de login)</h3><div class="field"><label for="ti_tel">Telefone ou ramal</label><input id="ti_tel" type="tel" maxlength="40" value="${esc(me.tel||"")}"></div><button class="btn sm" data-act="au_titel">Salvar telefone</button></div>
+  <div class="block"><h3>Chefe atual</h3><div><b>${esc(S.chefe)}</b></div></div>
+  <div class="block"><h3>Trocar chefia</h3>${S.confirmChefe?`<div class="alert crit">Passar a chefia de ${esc(S.chefe)} para ${esc(S.confirmChefe)}?</div>
+      <div class="inline"><button class="btn sm danger" data-act="chefeok">Confirmar</button><button class="btn sm ghost" data-act="chefecancel">Cancelar</button></div>`
+    :`<div class="chips">${S.staff.filter(n=>n!==S.chefe).map(n=>`<button type="button" class="chip" data-act="chefe" data-v="${esc(n)}">${esc(n)}</button>`).join("")}</div><div class="note">Só aparecem staffs cadastrados. Use quando o chefe não puder transferir.</div>`}</div>
+  <div class="block"><h3>Histórico da chefia</h3>${log.length?`<ul class="log">${log.map(x=>`<li class="small"><span class="mono">${fmtDT(x.em)}</span> · ${esc(x.de)} → ${esc(x.para)} · por ${esc(x.por)}</li>`).join("")}</ul>`:`<div class="note">Nenhuma troca registrada.</div>`}</div>`;
+}
+const auSet=(v,extra)=>{AU.view=v;AU.err="";AU.msg="";Object.assign(AU,extra||{});render();};
+document.addEventListener("submit",async ev=>{
+  const f=ev.target; if(!/^lf_/.test(f.id||"")) return; ev.preventDefault(); ev.stopImmediatePropagation();
+  const V={}; f.querySelectorAll("input,select").forEach(i=>{if(i.id)V[i.id]=i.value||"";});
+  const g=id=>(V[id]||"").trim(), raw=id=>V[id]||"";
+  AU.err=""; AU.msg=""; AU.busy=true; render();
+  try{
+    if(f.id==="lf_login"){ const m=lc(g("la_mail")); AU.lastEmail=m;
+      try{ await FBM.U.signInWithEmailAndPassword(AU.auth,m,raw("la_pw")); }
+      catch(e){ if(e&&e.code==="auth/multi-factor-auth-required"){ AU.res=FBM.U.getMultiFactorResolver(AU.auth,e); AU.view="codigo"; } else throw e; } }
+    else if(f.id==="lf_totp"){ const code=g("la_code").replace(/\D/g,""); if(code.length!==6) throw {code:"auth/missing-code"};
+      const h=AU.res&&AU.res.hints.find(x=>x.factorId===FBM.U.TotpMultiFactorGenerator.FACTOR_ID); if(!h) throw {code:"x",msg:"Nenhum Authenticator cadastrado nesta conta. Fale com o chefe do serviço."};
+      try{ await AU.res.resolveSignIn(FBM.U.TotpMultiFactorGenerator.assertionForSignIn(h.uid,code)); AU.res=null; }
+      catch(e){ if(e&&e.code!=="auth/invalid-verification-code"){ AU.res=null; AU.view="login"; } throw e; } }
+    else if(f.id==="lf_totpcad"){ const code=g("la_code").replace(/\D/g,""); if(code.length!==6) throw {code:"auth/missing-code"}; if(!AU.totp) throw {code:"x",msg:"Gere a chave primeiro."};
+      await FBM.U.multiFactor(AU.fbu).enroll(FBM.U.TotpMultiFactorGenerator.assertionForEnrollment(AU.totp,code),"Microsoft Authenticator");
+      AU.totp=null; AU.view="login"; await auOut(); AU.msg="Authenticator ativado. Agora entre com sua senha e o código do aplicativo."; }
+    else if(f.id==="lf_primeiro"){ const m=lc(g("la_mail")), a=raw("la_pw"), b=raw("la_pw2");
+      AU.lastEmail=m; if(a.length<8) throw {code:"auth/weak-password"}; if(a!==b) throw {code:"x",msg:"As senhas não são iguais."};
+      const cr=await FBM.U.createUserWithEmailAndPassword(AU.auth,m,a); await FBM.U.sendEmailVerification(cr.user); AU.msg="Link de confirmação enviado."; }
+    else if(f.id==="lf_esqueci"){ const m=lc(g("la_mail")); AU.lastEmail=m; await FBM.U.sendPasswordResetEmail(AU.auth,m); AU.msg="Se este e-mail tiver acesso, o link para criar nova senha chega em instantes."; }
+    else if(f.id==="lf_setup"){ const n=g("la_nome"), m=lc(AU.fbu.email); if(!n) throw {code:"x",msg:"Informe seu nome."};
+      await AU.db.doc("usuarios/"+m).set({nome:n,perfil:"staff",ativo:true,em:new Date().toISOString(),por:m});
+      const ch=await AU.db.doc("config/chefia").get().catch(()=>null);
+      if(!(ch&&ch.exists&&ch.data().chefe)) await AU.db.doc("config/chefia").set({chefe:m,log:[{em:new Date().toISOString(),de:"—",para:n,por:n+" (configuração inicial)"}]}); }
+  }catch(e){ AU.err=e&&e.msg?e.msg:(e&&e.code==="auth/user-not-found"&&f.id==="lf_esqueci"?"":aerr(e)); if(f.id==="lf_esqueci"&&e&&e.code==="auth/user-not-found"){AU.err="";AU.msg="Se este e-mail tiver acesso, o link para criar nova senha chega em instantes.";} }
+  AU.busy=false; render();
+},true);
+document.addEventListener("click",async ev=>{
+  const b=ev.target.closest("[data-act]"); if(!b||b.disabled) return; const a=b.dataset.act, v=b.dataset.v;
+  const mine=["au","au_sair","au_totpnovo","au_adnome","au_desbloq","au_travaon","au_travanao","au_travaoff","au_jaconf","au_reenv","au_titel","sair","uadd","stdel","chefeok","tiedit","tisave","reset"];
+  if(!mine.includes(a)) return;
+  ev.stopImmediatePropagation();
+  try{
+    if(a==="au"){ if(v==="login") AU.res=null; auSet(v); }
+    else if(a==="au_sair"){ AU.res=null; AU.totp=null; await auOut(); auSet("login"); }
+    else if(a==="au_totpnovo"){ await totpNovo(); }
+    else if(a==="au_desbloq"){ AU.busy=true; AU.err=""; render();
+      try{ await travaVerificar(); AU.busy=false; marcaAtivo(); S.lastAct=Date.now(); watchMe(AU.fbu); }
+      catch(e){ AU.busy=false; AU.err=e&&e.msg?e.msg:"Não foi possível confirmar. Tente de novo ou entre com senha e código."; render(); } }
+    else if(a==="au_travaon"){ try{ await travaAtivar(); AU.oferta=false; toast("Desbloqueio por Face ID ativado neste celular"); }catch(e){ console.warn(e); AU.oferta=false; toast(e&&e.msg?e.msg:"Não foi possível ativar. Você pode continuar com senha e código."); } liveRender(); }
+    else if(a==="au_travanao"){ AU.oferta=false; try{ localStorage.setItem("urobase-trava-nao-"+lc(S.user.email),"1"); }catch(e){} liveRender(); }
+    else if(a==="au_travaoff"){ travaSet(null); AU.oferta=false; await auOut(); auSet("login"); AU.msg="Desbloqueio por Face ID desativado neste celular."; render(); }
+    else if(a==="au_adnome"){ if(!isAdmin()) return; const n=(document.getElementById("ad_nome").value||"").trim(); if(!n){toast("Informe o nome");return;}
+      if(Object.entries(AU.users).some(([e,u])=>u&&u.nome===n&&e!==S.user.email)){toast("Nome já usado por outro usuário");return;}
+      await AU.db.doc("usuarios/"+S.user.email).update({nome:n}); toast("Nome alterado"); }
+    else if(a==="au_jaconf"){ await FBM.U.reload(AU.fbu); const u=AU.auth.currentUser; if(u&&u.emailVerified){ await u.getIdToken(true); AU.fbu=u; AU.err=""; AU.msg=""; routeUser(u); } else { AU.err="O e-mail ainda não foi confirmado. Abra o link que chegou (olhe o spam)."; render(); } }
+    else if(a==="au_reenv"){ await FBM.U.sendEmailVerification(AU.fbu); AU.err=""; AU.msg="Link reenviado."; render(); }
+    else if(a==="au_titel"){ if(!isTI()) return; const t=(document.getElementById("ti_tel").value||"").trim(); await AU.db.doc("usuarios/"+S.user.email).update({tel:t}); toast("Telefone salvo"); }
+    else if(a==="sair"){ AU.msg=""; AU.err=""; AU.oferta=false; travaSet(null); guard(()=>{ S.base=null; S.view="list"; S.sel=null; S.user=null; stopData(); auOut(); }); render(); }
+    else if(a==="uadd"){ if(!isChefe()) return; const n=document.getElementById("u_nome").value.trim(), m=lc(document.getElementById("u_mail").value), pf=document.getElementById("u_perfil").value;
+      if(!n||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)){toast("Informe nome e e-mail válido");return;}
+      if(Object.values(AU.users).some(u=>u&&u.nome===n)){toast("Nome já cadastrado");return;}
+      if(AU.users[m]){toast("E-mail já cadastrado");return;}
+      await AU.db.doc("usuarios/"+m).set({nome:n,perfil:["staff","res","enf","ti","sec"].includes(pf)?pf:"res",ativo:true,em:new Date().toISOString(),por:S.user.email});
+      toast("Liberado. Peça para "+n+" fazer o Primeiro acesso com este e-mail."); }
+    else if(a==="stdel"){ if(!isChefe()) return; const m=S.emails[v]; if(!m||m===S.user.email||m===(AU.chefia||{}).chefe) return; await AU.db.doc("usuarios/"+m).delete(); toast("Acesso removido"); }
+    else if(a==="chefeok"){ if((!isChefe()&&!isTI())||!S.confirmChefe) return; const m=S.emails[S.confirmChefe]; if(!m) return;
+      const log=((AU.chefia||{}).log||[]).concat([{em:new Date().toISOString(),de:S.chefe,para:S.confirmChefe,por:S.user.nome+(isTI()?" (TI)":"")}]);
+      await AU.db.doc("config/chefia").set({chefe:m,log}); S.confirmChefe=null; toast("Chefia transferida para "+S.chefe); render(); }
+    else if(a==="tiedit"||a==="tisave"){ return; }
+    else if(a==="reset"){ return; }
+  }catch(e){ console.warn(e); toast(e&&e.code==="permission-denied"?"Sem permissão para esta ação":aerr(e)); }
+},true);
+
+function adminBloco(){ if(!isAdmin()) return "";
+  return `<div class="block"><h3>Acesso de administrador reserva</h3>
+  <div class="note">Este e-mail (${esc(S.user.email)}) é o administrador reserva. Ele não aparece nas listas de staff e serve para recuperar o sistema se o chefe perder o acesso. Para o dia a dia, use o seu usuário pessoal.</div>
+  <div class="field"><label for="ad_nome">Nome deste acesso</label><input id="ad_nome" maxlength="40" value="${esc(S.user.nome)}"></div>
+  <button class="btn sm" data-act="au_adnome">Salvar nome</button></div>`;
+}
+
+load(); S.user=null; render(); startAuth();
 new MutationObserver(scrollMx).observe(app,{childList:true});
 })();
 </script>

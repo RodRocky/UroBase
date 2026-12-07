@@ -1,0 +1,741 @@
+{
+"fonte": "SIGTAP/DATASUS, Tabela Unificada",
+"competencia": "11/2026",
+"subgrupos": {
+"040901": "Rim, ureter e bexiga",
+"040902": "Uretra",
+"040903": "Próstata e vesícula seminal",
+"040904": "Bolsa escrotal, testículo e cordão",
+"040905": "Pênis",
+"041601": "Oncologia: Urologia"
+},
+"procedimentos": [
+{
+"c": "04.09.01.001-4",
+"n": "CAPSULECTOMIA RENAL",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.002-2",
+"n": "CISTECTOMIA PARCIAL",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.003-0",
+"n": "CISTECTOMIA TOTAL",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.004-9",
+"n": "CISTECTOMIA TOTAL E DERIVACAO EM 1 SÓ TEMPO",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.005-7",
+"n": "CISTOENTEROPLASTIA",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.006-5",
+"n": "CISTOLITOTOMIA E/OU RETIRADA DE CORPO ESTRANHO DA BEXIGA",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.007-3",
+"n": "CISTOPLASTIA (CORREÇÃO DE EXTROFIA VESICAL)",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.008-1",
+"n": "CISTORRAFIA",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.009-0",
+"n": "CISTOSTOMIA",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.010-3",
+"n": "COLOCAÇÃO PERCUTÂNEA DE CATETER PIELO-URETERO-VESICAL UNILATERAL.",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.011-1",
+"n": "DILATAÇÃO PERCUTÂNEA DE ESTENOSES URETERAIS E JUNÇÃO URETERO-VESICAL",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.012-0",
+"n": "DIVERTICULECTOMIA VESICAL",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.013-8",
+"n": "DRENAGEM DE ABSCESSO RENAL / PERI-RENAL",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.014-6",
+"n": "EXTRAÇÃO ENDOSCÓPICA DE CÁLCULO EM PELVE RENAL",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.015-4",
+"n": "EXTRACAO ENDOSCOPICA DE CORPO ESTRANHO / CALCULO EM URETER",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.016-2",
+"n": "IMPLANTE DE CATETER URETERAL POR TÉCNICA CISTOSCOPICA",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.017-0",
+"n": "INSTALAÇÃO ENDOSCÓPICA DE CATETER DUPLO J",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.018-9",
+"n": "LITOTRIPSIA",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.019-7",
+"n": "LOMBOTOMIA",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.020-0",
+"n": "NEFRECTOMIA PARCIAL",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.021-9",
+"n": "NEFRECTOMIA TOTAL",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.022-7",
+"n": "NEFROLITOTOMIA",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.023-5",
+"n": "NEFROLITOTOMIA PERCUTÂNEA",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.024-3",
+"n": "NEFROPEXIA",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.025-1",
+"n": "NEFROPIELOSTOMIA",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.026-0",
+"n": "NEFRORRAFIA",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.027-8",
+"n": "NEFROSTOMIA (POR PUNÇÃO)",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.028-6",
+"n": "NEFROSTOMIA COM OU SEM DRENAGEM",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.029-4",
+"n": "NEFROSTOMIA PERCUTÂNEA",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.030-8",
+"n": "NEFROURETERECTOMIA TOTAL",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.031-6",
+"n": "PIELOLITOTOMIA",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.032-4",
+"n": "PIELOPLASTIA",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.033-2",
+"n": "PIELOSTOMIA",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.034-0",
+"n": "PIELOTOMIA",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.035-9",
+"n": "PUNÇÃO/ASPIRAÇÃO DA BEXIGA",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.036-7",
+"n": "RESSECÇÃO DO COLOVESICAL / TUMOR VESICAL A CÉU ABERTO",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.037-5",
+"n": "RESSECÇÃO ENDOSCÓPICADA EXTREMIDADE DISTAL DO URETER",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.038-3",
+"n": "RESSECCAO ENDOSCOPICA DE LESÃO VESICAL",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.039-1",
+"n": "RETIRADA PERCUTÂNEA DE CÁLCULO URETERAL COM CATETER",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.040-5",
+"n": "SINFISIOTOMIA DO RIM EM FERRADURA (NEFROPLASTIA)",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.041-3",
+"n": "TRATAMENTO CIRÚRGICO DE BEXIGA NEUROGÊNICA",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.042-1",
+"n": "TRATAMENTO CIRÚRGICO DE CISTO DE RIM POR PUNÇÃO",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.043-0",
+"n": "TRATAMENTO CIRÚRGICO DE CISTOCELE",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.044-8",
+"n": "TRATAMENTO CIRÚRGICO DE FÍSTULA VESICO-CUTANEA",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.045-6",
+"n": "TRATAMENTO CIRÚRGICO DE FÍSTULA VESICO-ENTERICA",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.046-4",
+"n": "TRATAMENTO CIRÚRGICO DE FÍSTULA VESICO-RETAL",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.047-2",
+"n": "TRATAMENTO CIRÚRGICO DE FÍSTULAS URETERAIS",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.048-0",
+"n": "TRATAMENTO CIRÚRGICO DE HEMORRAGIA VESICAL(FORMOLIZAÇÃO DA BEXIGA)",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.049-9",
+"n": "TRATAMENTO CIRURGICO DE INCONTINENCIA URINARIA VIA ABDOMINAL",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.050-2",
+"n": "TRATAMENTO CIRÚRGICO DE REFLUXO VESICO-URETERAL",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.051-0",
+"n": "TRATAMENTO CIRÚRGICO DE URETEROCELE",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.052-9",
+"n": "URETERECTOMIA",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.053-7",
+"n": "URETEROCISTONEOSTOMIA",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.054-5",
+"n": "URETEROENTEROPLASTIA",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.055-3",
+"n": "URETEROENTEROSTOMIA",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.056-1",
+"n": "URETEROLITOTOMIA",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.057-0",
+"n": "URETEROPLASTIA",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.058-8",
+"n": "URETEROSTOMIA CUTÂNEA",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.01.059-6",
+"n": "URETEROLITOTRIPSIA TRANSURETEROSCÓPICA",
+"g": "Rim, ureter e bexiga"
+},
+{
+"c": "04.09.02.001-0",
+"n": "DRENAGEM DE COLEÇÃO PERI-URETRAL",
+"g": "Uretra"
+},
+{
+"c": "04.09.02.002-8",
+"n": "DRENAGEM DE FLEIMÃOURINOSO",
+"g": "Uretra"
+},
+{
+"c": "04.09.02.003-6",
+"n": "EXTRACAO ENDOSCOPICA DE CORPO ESTRANHO / CALCULO NA URETRA C/ CISTOSCOPIA",
+"g": "Uretra"
+},
+{
+"c": "04.09.02.004-4",
+"n": "INJEÇÃO DE GORDURA /TEFLON PERI-URETRAL",
+"g": "Uretra"
+},
+{
+"c": "04.09.02.005-2",
+"n": "LIGADURA / SECÇÃO DE VASOS ABERRANTES",
+"g": "Uretra"
+},
+{
+"c": "04.09.02.006-0",
+"n": "MEATOTOMIA ENDOSCÓPICA",
+"g": "Uretra"
+},
+{
+"c": "04.09.02.007-9",
+"n": "MEATOTOMIA SIMPLES",
+"g": "Uretra"
+},
+{
+"c": "04.09.02.008-7",
+"n": "RESSECÇÃO DE CARÚNCULAURETRAL.",
+"g": "Uretra"
+},
+{
+"c": "04.09.02.009-5",
+"n": "RESSECCAO DE PROLAPSO DA MUCOSA DA URETRA",
+"g": "Uretra"
+},
+{
+"c": "04.09.02.010-9",
+"n": "RESSECÇÃO E FECHAMENTO DE FÍSTULA URETRAL",
+"g": "Uretra"
+},
+{
+"c": "04.09.02.011-7",
+"n": "TRATAMENTO CIRÚRGICO DEINCONTINÊNCIA URINÁRIA",
+"g": "Uretra"
+},
+{
+"c": "04.09.02.012-5",
+"n": "URETROPLASTIA (RESSECÇÃO DE CORDA)",
+"g": "Uretra"
+},
+{
+"c": "04.09.02.013-3",
+"n": "URETROPLASTIA AUTÓGENA",
+"g": "Uretra"
+},
+{
+"c": "04.09.02.014-1",
+"n": "URETROPLASTIA HETEROGENEA",
+"g": "Uretra"
+},
+{
+"c": "04.09.02.015-0",
+"n": "URETRORRAFIA",
+"g": "Uretra"
+},
+{
+"c": "04.09.02.016-8",
+"n": "URETROSTOMIA PERINEAL / CUTÂNEA / EXTERNA",
+"g": "Uretra"
+},
+{
+"c": "04.09.02.017-6",
+"n": "URETROTOMIA INTERNA",
+"g": "Uretra"
+},
+{
+"c": "04.09.02.018-4",
+"n": "URETROTOMIA PARA RETIRADA DE CÁLCULO OU CORPO ESTRANHO",
+"g": "Uretra"
+},
+{
+"c": "04.09.03.001-5",
+"n": "DRENAGEM DE ABSCESSO PROSTÁTICO",
+"g": "Próstata e vesícula seminal"
+},
+{
+"c": "04.09.03.002-3",
+"n": "PROSTATECTOMIA SUPRAPÚBICA",
+"g": "Próstata e vesícula seminal"
+},
+{
+"c": "04.09.03.003-1",
+"n": "PROSTATOVESICULECTOMIA RADICAL",
+"g": "Próstata e vesícula seminal"
+},
+{
+"c": "04.09.03.004-0",
+"n": "RESSECÇÃO ENDOSCÓPICA DE PRÓSTATA",
+"g": "Próstata e vesícula seminal"
+},
+{
+"c": "04.09.03.005-8",
+"n": "PROSTATECTOMIA RADICAL ASSISTIDA POR ROBÔ",
+"g": "Próstata e vesícula seminal"
+},
+{
+"c": "04.09.04.001-0",
+"n": "DRENAGEM DE ABSCESSO DA BOLSA ESCROTAL",
+"g": "Bolsa escrotal, testículo e cordão"
+},
+{
+"c": "04.09.04.002-9",
+"n": "DRENAGEM DE ABSCESSO DO EPIDIDIMO E/OU CANAL DEFERENTE",
+"g": "Bolsa escrotal, testículo e cordão"
+},
+{
+"c": "04.09.04.003-7",
+"n": "EPIDIDIMECTOMIA",
+"g": "Bolsa escrotal, testículo e cordão"
+},
+{
+"c": "04.09.04.004-5",
+"n": "EPIDIDIMECTOMIA COM ESVAZIAMENTO GANGLIONAR",
+"g": "Bolsa escrotal, testículo e cordão"
+},
+{
+"c": "04.09.04.005-3",
+"n": "ESPERMATOCELECTOMIA",
+"g": "Bolsa escrotal, testículo e cordão"
+},
+{
+"c": "04.09.04.006-1",
+"n": "EXÉRESE DE CISTO DE BOLSA ESCROTAL",
+"g": "Bolsa escrotal, testículo e cordão"
+},
+{
+"c": "04.09.04.007-0",
+"n": "EXÈRESE DE CISTO DE EPIDÍDIMO",
+"g": "Bolsa escrotal, testículo e cordão"
+},
+{
+"c": "04.09.04.008-8",
+"n": "EXÉRESE DE LESÃO DO CORDÃO ESPERMÁTICO",
+"g": "Bolsa escrotal, testículo e cordão"
+},
+{
+"c": "04.09.04.009-6",
+"n": "EXPLORACAO CIRURGICA DA BOLSA ESCROTAL",
+"g": "Bolsa escrotal, testículo e cordão"
+},
+{
+"c": "04.09.04.010-0",
+"n": "EXPLORAÇÃO CIRÚRGICADO CANAL DEFERENTE",
+"g": "Bolsa escrotal, testículo e cordão"
+},
+{
+"c": "04.09.04.011-8",
+"n": "NEOSTOMIA DE EPIDÍDIMO / CANAL DEFERENTE",
+"g": "Bolsa escrotal, testículo e cordão"
+},
+{
+"c": "04.09.04.012-6",
+"n": "ORQUIDOPEXIA BILATERAL",
+"g": "Bolsa escrotal, testículo e cordão"
+},
+{
+"c": "04.09.04.013-4",
+"n": "ORQUIDOPEXIA UNILATERAL",
+"g": "Bolsa escrotal, testículo e cordão"
+},
+{
+"c": "04.09.04.014-2",
+"n": "ORQUIECTOMIA SUBCAPSULAR BILATERAL",
+"g": "Bolsa escrotal, testículo e cordão"
+},
+{
+"c": "04.09.04.015-0",
+"n": "ORQUIECTOMIA UNI OU BILATERAL COM ESVAZIAMENTO GANGLIONAR",
+"g": "Bolsa escrotal, testículo e cordão"
+},
+{
+"c": "04.09.04.016-9",
+"n": "ORQUIECTOMIA UNILATERAL",
+"g": "Bolsa escrotal, testículo e cordão"
+},
+{
+"c": "04.09.04.017-7",
+"n": "PLÁSTICA DA BOLSAESCROTAL",
+"g": "Bolsa escrotal, testículo e cordão"
+},
+{
+"c": "04.09.04.018-5",
+"n": "REPARAÇÃO E OPERAÇÃO PLÁSTICA DO TESTÍCULO",
+"g": "Bolsa escrotal, testículo e cordão"
+},
+{
+"c": "04.09.04.019-3",
+"n": "RESSECÇÃO PARCIAL DABOLSA ESCROTAL",
+"g": "Bolsa escrotal, testículo e cordão"
+},
+{
+"c": "04.09.04.020-7",
+"n": "TRATAMENTO CIRURGICO DE ELEFANTIASE DA BOLSA ESCROTAL",
+"g": "Bolsa escrotal, testículo e cordão"
+},
+{
+"c": "04.09.04.021-5",
+"n": "TRATAMENTO CIRÚRGICO DE HIDROCELE",
+"g": "Bolsa escrotal, testículo e cordão"
+},
+{
+"c": "04.09.04.022-3",
+"n": "TRATAMENTO CIRÚRGICO DE TORÇÃO DO TESTÍCULO DO CORDÃO ESPERMÁTICO",
+"g": "Bolsa escrotal, testículo e cordão"
+},
+{
+"c": "04.09.04.023-1",
+"n": "TRATAMENTO CIRÚRGICO DE VARICOCELE",
+"g": "Bolsa escrotal, testículo e cordão"
+},
+{
+"c": "04.09.04.024-0",
+"n": "VASECTOMIA",
+"g": "Bolsa escrotal, testículo e cordão"
+},
+{
+"c": "04.09.05.001-6",
+"n": "AMPUTAÇÃO DE PÊNIS",
+"g": "Pênis"
+},
+{
+"c": "04.09.05.002-4",
+"n": "CORREÇÃO DE EPISPÁDIA",
+"g": "Pênis"
+},
+{
+"c": "04.09.05.003-2",
+"n": "CORRECAO DE HIPOSPADIA (1º TEMPO)",
+"g": "Pênis"
+},
+{
+"c": "04.09.05.004-0",
+"n": "CORREÇÃO DE HIPOSPADIA (SEGUNDO TEMPO)",
+"g": "Pênis"
+},
+{
+"c": "04.09.05.005-9",
+"n": "LIBERAÇÃO/PLASTIA DE PREPÚCIO",
+"g": "Pênis"
+},
+{
+"c": "04.09.05.006-7",
+"n": "PLÁSTICA DE FREIO BÁLANO-PREPUCIAL",
+"g": "Pênis"
+},
+{
+"c": "04.09.05.007-5",
+"n": "PLASTICA TOTAL DO PENIS",
+"g": "Pênis"
+},
+{
+"c": "04.09.05.008-3",
+"n": "POSTECTOMIA",
+"g": "Pênis"
+},
+{
+"c": "04.09.05.009-1",
+"n": "RESTAURAÇÃO DA FUNÇÃO ERÉTIL DO PÊNIS",
+"g": "Pênis"
+},
+{
+"c": "04.09.05.010-5",
+"n": "TRATAMENTO CIRURGICO DE ELEFANTIASE DO PENIS",
+"g": "Pênis"
+},
+{
+"c": "04.09.05.011-3",
+"n": "TRATAMENTO CIRÚRGICO DE PRIAPRISMO",
+"g": "Pênis"
+},
+{
+"c": "04.09.05.013-0",
+"n": "CIRURGIAS COMPLEMENTARES DE REDESIGNAÇÃO SEXUAL",
+"g": "Pênis"
+},
+{
+"c": "04.09.05.014-8",
+"n": "REDESIGNAÇÃO SEXUAL NO SEXO MASCULINO",
+"g": "Pênis"
+},
+{
+"c": "04.09.05.016-4",
+"n": "NEOFALOPLASTIA EM HOMENS TRANS",
+"g": "Pênis"
+},
+{
+"c": "04.09.06.028-3",
+"n": "TRATAMENTO CIRURGICO DE FISTULA VESICO-UTERINA",
+"g": "Uroginecologia"
+},
+{
+"c": "04.09.07.020-3",
+"n": "OPERACAO DE BURCH",
+"g": "Uroginecologia"
+},
+{
+"c": "04.09.07.024-6",
+"n": "TRATAMENTO CIRURGICO DE FISTULA URETRO-VAGINAL",
+"g": "Uroginecologia"
+},
+{
+"c": "04.09.07.025-4",
+"n": "TRATAMENTO CIRURGICO DE FISTULA VESICO-VAGINAL",
+"g": "Uroginecologia"
+},
+{
+"c": "04.09.07.027-0",
+"n": "TRATAMENTO CIRURGICO DE INCONTINÊNCIA URINÁRIA POR VIA VAGINAL",
+"g": "Uroginecologia"
+},
+{
+"c": "04.16.01.001-6",
+"n": "AMPUTAÇÃO DE PÊNIS EM ONCOLOGIA",
+"g": "Oncologia: Urologia"
+},
+{
+"c": "04.16.01.002-4",
+"n": "CISTECTOMIA COM DERIVACAO EM 1SÓ TEMPO EM ONCOLOGIA",
+"g": "Oncologia: Urologia"
+},
+{
+"c": "04.16.01.004-0",
+"n": "CISTOENTEROPLASTIA EM ONCOLOGIA",
+"g": "Oncologia: Urologia"
+},
+{
+"c": "04.16.01.007-5",
+"n": "NEFRECTOMIA TOTAL EM ONCOLOGIA",
+"g": "Oncologia: Urologia"
+},
+{
+"c": "04.16.01.009-1",
+"n": "NEFROURETERECTOMIA TOTAL EM ONCOLOGIA",
+"g": "Oncologia: Urologia"
+},
+{
+"c": "04.16.01.011-3",
+"n": "ORQUIECTOMIA UNILATERAL EM ONCOLOGIA",
+"g": "Oncologia: Urologia"
+},
+{
+"c": "04.16.01.012-1",
+"n": "PROSTATECTOMIA EM ONCOLOGIA",
+"g": "Oncologia: Urologia"
+},
+{
+"c": "04.16.01.013-0",
+"n": "PROSTATECTOMIA RADICAL EM ONCOLOGIA",
+"g": "Oncologia: Urologia"
+},
+{
+"c": "04.16.01.016-4",
+"n": "RESSECCAO DE TUMORES MÁLTIPLOS E SIMULTANEOS DO TRATO URINARIO EM ONCOLOGIA",
+"g": "Oncologia: Urologia"
+},
+{
+"c": "04.16.01.017-2",
+"n": "RESSECÇÃO ENDOSCÓPICA DE TUMOR VESICAL EM ONCOLOGIA",
+"g": "Oncologia: Urologia"
+},
+{
+"c": "04.16.01.018-0",
+"n": "REIMPLANTE URETERAL EM ONCOLOGIA - URETEROCISTONEOSTOMIA",
+"g": "Oncologia: Urologia"
+},
+{
+"c": "04.16.01.019-9",
+"n": "REIMPLANTE URETERAL EM ONCOLOGIA - URETEROENTEROSTOMIA",
+"g": "Oncologia: Urologia"
+},
+{
+"c": "04.16.01.020-2",
+"n": "SUPRARRENALECTOMIA EM ONCOLOGIA",
+"g": "Oncologia: Urologia"
+},
+{
+"c": "04.16.01.021-0",
+"n": "NEFRECTOMIA PARCIAL EM ONCOLOGIA",
+"g": "Oncologia: Urologia"
+},
+{
+"c": "04.16.01.022-9",
+"n": "AMPUTAÇÃO TOTAL AMPLIADA DE PENIS EM ONCOLOGIA",
+"g": "Oncologia: Urologia"
+},
+{
+"c": "04.16.01.023-7",
+"n": "PROSTATECTOMIA RADICAL ASSISTIDA POR ROBÔ EM ONCOLOGIA",
+"g": "Oncologia: Urologia"
+}
+],
+"ambulatorio": [
+{
+"c": "02.01.01.041-0",
+"n": "BIÓPSIA DE PRÓSTATA"
+},
+{
+"c": "03.09.03.010-2",
+"n": "LITOTRIPSIA EXTRACORPOREA (ONDA DE CHOQUE - TRATATAMENTO SUBSEQUENTE EM 1 REGIAO RENAL)"
+},
+{
+"c": "03.09.03.011-0",
+"n": "LITOTRIPSIA EXTRACORPOREA (ONDA DE CHOQUE - TRATATAMENTO SUBSEQUENTE EM 2 REGIOES RENAIS)"
+},
+{
+"c": "03.09.03.012-9",
+"n": "LITOTRIPSIA EXTRACORPOREA (ONDA DE CHOQUE PARCIAL / COMPLETA EM 1 REGIAO RENAL)"
+},
+{
+"c": "03.09.03.013-7",
+"n": "LITOTRIPSIA EXTRACORPOREA (ONDA DE CHOQUE PARCIAL / COMPLETA EM 2 REGIOES RENAIS)"
+}
+]
+}
