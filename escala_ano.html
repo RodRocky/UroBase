@@ -74,7 +74,7 @@ const $=id=>document.getElementById(id);
 let st={m:0,who:''};const nw=new Date();if(nw.getFullYear()===2027)st.m=nw.getMonth();
 try{const s=JSON.parse(localStorage.getItem('esc2027b')||'{}');if(s.m>=0&&s.m<12)st.m=s.m;if(D.docs.includes(s.who))st.who=s.who}catch(e){}
 const Q=new URLSearchParams(location.search),NF=!D.ferias;const EU=(Q.get('eu')||'').replace(/^Dra?\.\s*/,'').trim();
-if(EU){const n=D.docs.find(n=>n===EU)||D.docs.find(n=>n.split(' ')[0]===EU.split(' ')[0]);if(n)st.who=n}
+if(EU){const n=D.docs.find(n=>n===EU);if(n)st.who=n}
 const onVac=(n,k)=>!NF&&D.ferias.some(([x,a,b])=>x===n&&a<=k&&k<=b);
 const key=(m,d)=>`2027-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
 const dow=(m,d)=>(new Date(2027,m,d).getDay()+6)%7;
