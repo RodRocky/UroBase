@@ -1262,7 +1262,7 @@ function mapaLinha(m){
 const escUrl=()=>S.escAno?`escala_ano.html?eu=${encodeURIComponent(S.user.nome)}`:`escala.html?${isChefe()?"":"ro=1&"}eu=${encodeURIComponent(S.user.nome)}`;
 function vEscala(){
   return `${banner()}<div class="dhead"><div class="r"><button class="back" data-act="back">‹ Quadro</button><h2 style="font-size:17px">Escala Urologia</h2></div></div>
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:-4px 0 6px"><div class="chips"><button type="button" class="chip" aria-pressed="${!S.escAno}" data-act="escaba" data-v="0">Semana</button><button type="button" class="chip" aria-pressed="${!!S.escAno}" data-act="escaba" data-v="1">Ano 2027</button></div><a class="del" href="${escUrl()}" target="_blank" rel="noopener">Abrir em tela cheia</a></div>
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin:12px 0 8px;position:relative;z-index:1"><div class="chips"><button type="button" class="chip" aria-pressed="${!S.escAno}" data-act="escaba" data-v="0">Semana</button><button type="button" class="chip" aria-pressed="${!!S.escAno}" data-act="escaba" data-v="1">Ano 2027</button></div><a class="del" href="${escUrl()}" target="_blank" rel="noopener">Abrir em tela cheia</a></div>
   <iframe src="${escUrl()}" title="Escala Urologia" style="width:min(1400px,calc(100vw - 16px));position:relative;left:50%;transform:translateX(-50%);height:calc(100vh - 110px);min-height:560px;border:1px solid var(--line);border-radius:8px;background:#fff"></iframe>`;
 }
 function vMapa(){
