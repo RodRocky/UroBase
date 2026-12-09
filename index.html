@@ -498,8 +498,8 @@ function alertas(p){
   if(srpaH(p)>24) a.push({n:"warn",t:`Na SRPA há ${fmtDur(srpaH(p))} (mais de 24 h): buscar leito de enfermaria ou UTI.`});
   const f4=Object.keys(FLAGS4).filter(f=>has(p,f));
   if(f4.length) a.push({n:"crit",t:`Gatilho clínico: ${f4.map(f=>FLAGS4[f]).join(", ")}. Reclassificação imediata pelo staff, sem esperar exame.`});
-  if(!s.fora&&s.nivel&&LV.indexOf(s.nivel)<LV.indexOf(p.nivel)) a.push({n:"crit",t:`O app sugere ${s.nivel}; está registrado ${p.nivel}. ${s.motivos.slice(-1)[0]}`});
-  if(!s.fora&&s.nivel&&LV.indexOf(s.nivel)>LV.indexOf(p.nivel)) a.push({n:"info",t:`O app sugere ${s.nivel}; está registrado ${p.nivel}. Descer de nível só com o staff.`});
+  if(!s.fora&&s.nivel&&LV.indexOf(s.nivel)<LV.indexOf(p.nivel)) a.push({n:"crit",t:`O app sugere ${s.nivel}; está registrado ${p.nivel}. ${s.motivos.slice(-1)[0]}${S.role==="res"?" Avise o staff.":""}`});
+  if(!s.fora&&s.nivel&&LV.indexOf(s.nivel)>LV.indexOf(p.nivel)) a.push({n:"info",t:`O app sugere ${s.nivel}; está registrado ${p.nivel}. ${S.role==="res"?"Avise o staff.":"Descer de nível só com a sua avaliação."}`});
   const pz=prazo(p);
   if(pz&&pz.semDecisao) a.push({n:"warn",t:"Hora da decisão cirúrgica não registrada: o prazo não pode ser medido."});
   else if(pz){
@@ -981,7 +981,7 @@ function tResumo(p){
 function tQuadro(p){
   const c=COND[p.cond]||COND.outro, s=sugerir(p), al=alertas(p), pz=prazo(p), cl=p.clinica||(p.clinica={});
   const curI=LV.indexOf(p.nivel);
-  const lvBtns=LV.map((l,i)=>{const dis=S.role==="res"&&i>curI;return `<button type="button" class="chip lv" data-act="lv" data-v="${l}" aria-pressed="${p.nivel===l}" ${dis?"disabled title='Descer de nível só com o staff'":""}>${l}</button>`;}).join("");
+  const lvBtns=LV.map((l,i)=>{const dis=S.role==="res";return `<button type="button" class="chip lv" data-act="lv" data-v="${l}" aria-pressed="${p.nivel===l}" ${dis?"disabled title='Só o staff muda a prioridade'":""}>${l}</button>`;}).join("");
   let pend="";
   if(S.pendLv&&S.pendLv!==p.nivel){pend=`<div class="field"><span class="flabel">Motivo para mudar ${p.nivel} → ${S.pendLv}</span>${chips("_mot",MOTIVO_NIVEL,S.pendMot,false,'data-act2="mot"').replace(/data-act="set"/g,'data-act="mot"')}
     <div class="inline"><button class="btn sm" data-act="lvok" ${S.pendMot?"":"disabled"}>Registrar mudança</button><button class="btn sm ghost" data-act="lvcancel">Cancelar</button></div></div>`;}
@@ -1001,7 +1001,7 @@ function tQuadro(p){
       ${sus.length?`<div class="field"><span class="flabel">Suspensões</span><ul class="log">${sus.map(x=>`<li><span class="mono">${dataBR_(x.data)}${x.turno?" "+x.turno.toLowerCase():""}</span> · ${esc(x.motivo)}</li>`).join("")}</ul></div>`:""}`;})():""}</div>
   <div class="block" ${eletivo(p)?"hidden":""}><h3>Prioridade cirúrgica</h3>
     ${s.fora?`<div class="note">${esc(s.motivos[0])}</div>`:`<div class="sug"><div><div class="lbl">Sugerido pelo app</div><span class="pill big ${s.nivel}">${s.nivel}</span></div><ul class="why">${s.motivos.map(m=>`<li>${esc(m)}</li>`).join("")}</ul></div>`}
-    <div class="field"><span class="flabel">Nível registrado ${S.role==="res"?"(residente pode subir; descer só o staff)":""}</span><div class="chips">${lvBtns}</div></div>
+    <div class="field"><span class="flabel">Nível registrado ${S.role==="res"?"(só o staff muda)":""}</span><div class="chips">${lvBtns}</div>${S.role==="res"?`<div class="note">Se o app sugerir outro nível ou o quadro clínico mudar, avise o staff.</div>`:""}</div>
     ${pend}
     ${pz&&!pz.semDecisao?`<div class="prazo"><div class="inline" style="justify-content:space-between"><span class="muted">${cap(pz.label)} desde ${fmtDT(pz.start)}</span><span class="mono">${pz.rest>=0?"restam "+fmtDur(pz.rest):"estourado "+fmtDur(-pz.rest)}</span></div><div class="bar ${pz.frac>=1?"crit":pz.frac>=.75?"warn":""}"><i style="width:${Math.min(100,Math.round(pz.frac*100))}%"></i></div></div>`:""}
     ${estouro}
@@ -1545,10 +1545,10 @@ document.addEventListener("click",ev=>{
       touch(p); save(); break; }
     case "tog": { const f=b.dataset.f; const arr=(getPath(p,f)||[]).slice(); const i=arr.indexOf(v); i>=0?arr.splice(i,1):arr.push(v); setPath(p,f,arr); if(f==="clinica.disp"&&i<0) confDisp(p.clinica,v); touch(p); save(); break; }
     case "flag": { const i=p.flags.indexOf(v); i>=0?p.flags.splice(i,1):p.flags.push(v); touch(p); save(); break; }
-    case "lv": if(v===p.nivel){S.pendLv=null;} else {S.pendLv=v; S.pendMot=null;} break;
+    case "lv": if(S.role==="res") return; if(v===p.nivel){S.pendLv=null;} else {S.pendLv=v; S.pendMot=null;} break;
     case "mot": S.pendMot=v; break;
     case "lvcancel": S.pendLv=null; break;
-    case "lvok": { const de=p.nivel; p.nivel=S.pendLv; (p.hist=p.hist||[]).push({em:new Date().toISOString(),por:roleName(S.role),de,para:p.nivel,motivo:S.pendMot}); S.pendLv=null; touch(p); save(); toast(`Nível ${de} → ${p.nivel} registrado`); break; }
+    case "lvok": { if(S.role==="res"||!S.pendLv) return; const de=p.nivel; p.nivel=S.pendLv; (p.hist=p.hist||[]).push({em:new Date().toISOString(),por:roleName(S.role),de,para:p.nivel,motivo:S.pendMot}); S.pendLv=null; touch(p); save(); toast(`Nível ${de} → ${p.nivel} registrado`); break; }
     case "estout": S.estOut=!S.estOut; render(); if(S.estOut){const i=document.getElementById("f_esto");if(i)i.focus();} return;
     case "estoutok": { const t=(document.getElementById("f_esto").value||"").trim(); if(!t){toast("Descreva o motivo");return;} const pz=prazo(p); (p.estouros=p.estouros||[]).push({start:pz.start,em:new Date().toISOString(),motivo:"Outro: "+t,por:roleName(S.role),nivel:p.nivel}); S.estOut=false; touch(p); save(); toast("Motivo do atraso registrado"); break; }
     case "estouro": { const pz=prazo(p); (p.estouros=p.estouros||[]).push({start:pz.start,em:new Date().toISOString(),motivo:v,por:roleName(S.role),nivel:p.nivel}); touch(p); save(); toast("Motivo do atraso registrado"); break; }
