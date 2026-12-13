@@ -1969,6 +1969,8 @@ document.addEventListener("click",ev=>{
       if(u&&u.por===S.user.nome&&u.texto===a.texto) toast("Texto igual ao já registrado: nada novo no log");
       else { lg.push({em:new Date().toISOString(),por:S.user.nome,perfil:S.user.perfil,tipo:a.tipo,texto:a.texto}); toast(a.copied?"Texto registrado":"Evolução registrada. Toque em Copiar evolução para colar no MV."); }
       if(a.tipo==="adm"&&!p.admFeita){p.admFeita=true;p.evoTipo=null;}
+      // residente que registra a evolução passa a ser o responsável (pedido da chefia 13/12)
+      if(S.user.perfil==="res"&&S.user.nome&&p.residente!==S.user.nome){ p.residente=S.user.nome; setTimeout(()=>toast("Você agora é o residente responsável por este paciente"),1600); }
       S.evoDraft=a.copied?S.evoDraft:null; commitDraft(); break; }
     case "copiar": { const ta=document.getElementById("evo"); const t=ta.value, tipo=p.evoTipo||(p.admFeita?"dia":"adm");
       const lg=p.logEvo||[], u=lg[lg.length-1], reg=u&&u.texto===t;
