@@ -1,0 +1,97 @@
+/* UroBase – leitor de PDF de exames (TESTE, só chefe).
+   Tudo roda no aparelho: o PDF não é enviado a lugar nenhum nem gravado.
+   pdf.js hospedado no próprio app (vendor/pdfjs). */
+(function(g){
+  const semAc=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toUpperCase();
+  const numBR=s=>{ if(s==null) return NaN; let t=String(s).trim();
+    if(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) t=t.replace(/\./g,"");
+    return parseFloat(t.replace(",",".")); };
+  const NUM="(\\d+(?:[.,]\\d+)*)";
+
+  /* títulos de seção conhecidos -> chave interna */
+  const SECS=[
+    [/^HEMOGRAMA/,"hemo"],[/^SODIO\b/,"na"],[/^POTASSIO\b/,"k"],[/^CREATININA\b/,"cr"],[/^UREIA\b/,"ur"],
+    [/^(PROTEINA C REATIVA|PCR\b)/,"pcr"],[/^(LACTATO|ACIDO LATICO)/,"lact"],
+    [/^GASOMETRIA/,"gaso"],[/^(TEMPO DE PROTROMBINA|TP\b|TAP\b|COAGULOGRAMA)/,"tp"],
+    [/^(TEMPO DE TROMBOPLASTINA|TTPA|KTTP|TTP\b)/,"ttpa"],
+    [/^(URINA DE ROTINA|URINA TIPO|EAS\b|SUMARIO DE URINA)/,"eas"],
+    [/^UROCULTURA/,"urocult"],[/^HEMOCULTURA/,"hemocult"]
+  ];
+  const NOMES={hb:"Hemoglobina",leuc:"Leucócitos",plaq:"Plaquetas",cr:"Creatinina",ur:"Ureia",na:"Sódio",k:"Potássio",lact:"Lactato",pcr:"PCR",inr:"INR",ttpa:"TTPa (relação)",ph:"pH venoso"};
+
+  function parse(lines){
+    const out=[], ign=[], cult=[]; let sec=null, pend=[], paciente="", nasc="", visto={};
+    const push=(k,v,u,orig)=>{ if(isNaN(v)) return; pend.push({k,v,u:u||"",orig}); };
+    for(const raw of lines){
+      const line=raw.replace(/\s+/g," ").trim(); if(!line) continue;
+      const L=semAc(line);
+      let m;
+      if((m=L.match(/^PACIENTE:\s*(.+)$/))){ if(!paciente) paciente=line.replace(/^paciente:\s*/i,"").trim(); continue; }
+      if((m=line.match(/Data\s+Nascimento:\s*(\d{2}\/\d{2}\/\d{4})/i))){ nasc=nasc||m[1]; }
+      if((m=L.match(/^DATA DE COLETA:\s*(\d{2})\/(\d{2})\/(\d{4})\D+(\d{1,2}):(\d{2})/))){
+        const dt=`${m[3]}-${m[2]}-${m[1]}T${m[4].padStart(2,"0")}:${m[5]}`;
+        pend.forEach(x=>out.push({...x,coleta:dt})); pend=[]; continue; }
+      const s=SECS.find(([re])=>re.test(L));
+      if(s&&!L.includes(":")&&L.length<90){
+        sec=s[1]; if(sec==="eas"||sec==="urocult"||sec==="hemocult"){ if(!visto[sec]){ (sec==="eas"?ign:cult).push(sec==="eas"?"Urina de rotina (EAS)":sec==="urocult"?"Urocultura":"Hemocultura"); visto[sec]=1; } } continue; }
+      if(sec==="hemo"){
+        if((m=L.match(new RegExp("^HEMOGLOBINA\\s+"+NUM)))) push("hb",numBR(m[1]),"g/dL",line);
+        else if((m=L.match(new RegExp("^LEUCOCITOS\\s+"+NUM)))) push("leuc",numBR(m[1]),"",line);
+        else if((m=L.match(new RegExp("^PLAQUETAS\\s+"+NUM)))) push("plaq",numBR(m[1]),"",line);
+        continue; }
+      if(sec==="tp"){ if((m=L.match(new RegExp("\\b(INR|RNI)\\b[^\\d]{0,12}"+NUM)))) push("inr",numBR(m[2]),"",line); continue; }
+      if(sec==="ttpa"){ if((m=L.match(new RegExp("\\bRELACAO\\b[^\\d]{0,12}"+NUM)))) push("ttpa",numBR(m[1]),"",line); continue; }
+      if(sec==="gaso"){
+        if((m=L.match(new RegExp("^PH\\b[^\\d]{0,6}"+NUM)))) push("ph",numBR(m[1]),"",line);
+        else if((m=L.match(new RegExp("^(LACTATO|ACIDO LATICO)\\b[^\\d]{0,6}"+NUM)))) push("lact",numBR(m[2]),"",line);
+        continue; }
+      if(sec==="eas"||sec==="urocult"||sec==="hemocult") continue;
+      if(sec&&(m=L.match(new RegExp("^RESULTADO\\s*:?\\s*"+NUM+"\\s*([^\\s]+)?")))){
+        let v=numBR(m[1]); const u=(line.match(/resultado\s*:?\s*[\d.,]+\s*(\S+)?/i)||[])[1]||"";
+        if(sec==="pcr"&&/mg\/dl/i.test(u)) v=Math.round(v*10*10)/10; /* app usa mg/L */
+        push(sec,v,u,line); sec=null; continue; }
+    }
+    /* sem "Data de Coleta" no fim: fica sem data */
+    pend.forEach(x=>out.push({...x,coleta:null}));
+    /* fica o mais recente de cada exame */
+    const por={}; out.forEach(x=>{ const a=por[x.k]; if(!a||String(x.coleta||"")>String(a.coleta||"")) por[x.k]=x; });
+    const itens=Object.values(por);
+    const coletas=[...new Set(itens.map(x=>x.coleta).filter(Boolean))].sort();
+    return {paciente,nasc,itens,coletas,ignorados:ign,culturas:cult,nomes:NOMES};
+  }
+
+  /* reconstrói linhas a partir das posições do texto (cada página) */
+  function linhas(items){
+    const rows=[];
+    items.filter(i=>i.str!=null).forEach(i=>{ const y=i.transform[5], x=i.transform[4];
+      let r=rows.find(r=>Math.abs(r.y-y)<=2.5); if(!r){r={y,its:[]};rows.push(r);} r.its.push({x,w:i.width||0,s:i.str}); });
+    rows.sort((a,b)=>b.y-a.y);
+    return rows.map(r=>{ r.its.sort((a,b)=>a.x-b.x); let t="", end=null;
+      r.its.forEach(it=>{ if(end!=null){ const gap=it.x-end; t+=gap>8?"   ":gap>1.2?" ":""; } t+=it.s; end=it.x+it.w; }); return t; });
+  }
+
+  let pdfjs=null;
+  async function carregar(){
+    if(pdfjs) return pdfjs;
+    pdfjs=await import("./vendor/pdfjs/pdf.min.mjs");
+    pdfjs.GlobalWorkerOptions.workerSrc=new URL("./vendor/pdfjs/pdf.worker.min.mjs",location.href).href;
+    return pdfjs;
+  }
+  async function textoPDF(buf,lib){
+    const doc=await lib.getDocument({data:buf,isEvalSupported:false,disableFontFace:true,useSystemFonts:false}).promise;
+    const all=[];
+    for(let n=1;n<=doc.numPages;n++){ const pg=await doc.getPage(n); const tc=await pg.getTextContent(); all.push(...linhas(tc.items)); }
+    await doc.destroy();
+    return all;
+  }
+  async function read(file){
+    if(!file) throw new Error("Nenhum arquivo");
+    if(file.size>15*1024*1024) throw new Error("PDF grande demais");
+    const buf=new Uint8Array(await file.arrayBuffer());
+    const lib=await carregar();
+    const ls=await textoPDF(buf,lib);
+    if(!ls.join("").trim()) throw new Error("O PDF não tem texto (parece imagem escaneada)");
+    return parse(ls);
+  }
+  g.LabPDF={parse,linhas,textoPDF,read,_numBR:numBR};
+})(typeof window!=="undefined"?window:globalThis);
