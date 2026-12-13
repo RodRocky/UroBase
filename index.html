@@ -847,7 +847,7 @@ function render(){
   if(S.view==="list") app.innerHTML=vList();
   else if(S.view==="novo") app.innerHTML=vNovo();
   else if(S.view==="equipe") app.innerHTML=vEquipe();
-  else if(S.view==="auditoria") app.innerHTML=isChefe()?vAudit():"";
+  else if(S.view==="auditoria") app.innerHTML=isChefe()?vAudit()+vErros():"";
   else if(S.view==="mapa") app.innerHTML=podeMapa()?vMapa():"";
   else if(S.view==="escala"){ if(!escPode()) app.innerHTML=""; else { const k=escKey(); if(!(ESC.key===k&&app.querySelector("#escHost,.escadd"))){ app.innerHTML=vEscala(); ESC.key=k; escMount(); } } }
   else if(S.view==="dj") app.innerHTML=["staff","res"].includes(S.role)?vDJ():"";
@@ -2410,7 +2410,7 @@ function applyUsersCfg(){
   const ch=AU.chefia&&AU.chefia.chefe; S.chefe=ch&&AU.users[ch]?AU.users[ch].nome:"(chefe não definido)";
   S.chefeLog=(AU.chefia&&AU.chefia.log)||[];
 }
-function subErr(e){ console.warn("UroBase listener:",e&&e.code,e&&e.message);
+function subErr(e){ console.warn("UroBase listener:",e&&e.code,e&&e.message); if(!(e&&e.code==="permission-denied"&&(AU.retry||0)<3)) erLog("banco",(e&&e.code)||"erro","",""); 
   if(e&&e.code==="permission-denied"&&S.user&&(AU.retry||0)<3){ AU.retry=(AU.retry||0)+1; const pf=S.user.perfil; setTimeout(()=>{ if(S.user&&S.user.perfil===pf) startData(pf); },1500*AU.retry); return; }
   if(e&&e.code==="permission-denied"){ SH.stale=true; } liveRender(); }
 function startData(perfil){
@@ -2453,7 +2453,7 @@ function onMe(sn){
     AU.view=isAdminEmail(em)&&!d?"setup":"naolib"; render(); return; }
   const novo=!S.user||S.user.perfil!==d.perfil||S.user.email!==em;
   S.user={nome:d.nome,perfil:d.perfil,email:em}; S.role=d.perfil;
-  if(novo){ AU.retry=0; marcaAtivo(); setTimeout(travaOferecer,1200); S.view="list"; S.sel=null; S.base=null; S.lastAct=Date.now(); toast("Entrou como "+d.nome); startData(d.perfil); acLog("entrou","",AU.viaTrava?"Face ID/digital":"senha + código"); AU.viaTrava=false; } else liveRender();
+  if(novo){ AU.retry=0; marcaAtivo(); setTimeout(travaOferecer,1200); S.view="list"; S.sel=null; S.base=null; S.lastAct=Date.now(); toast("Entrou como "+d.nome); startData(d.perfil); setTimeout(erEnvia,2000); acLog("entrou","",AU.viaTrava?"Face ID/digital":"senha + código"); AU.viaTrava=false; } else liveRender();
 }
 function watchMe(u){
   if(AU.meUnsub){AU.meUnsub();AU.meUnsub=null;}
@@ -2568,6 +2568,49 @@ function banner(){
   const st=SH.mode==="live"?(SH.ready?(SH.ro?`<span class="live ro">● sem permissão</span>`:`<span class="live on">● conectado</span>`):(SH.stale?`<span class="live off">● sem conexão ainda</span>`:`<span class="live wait">● conectando…</span>`)):"";
   if(window.UROBASE_DEMO) return `<div class="banner"><span>Demonstração com pacientes fictícios${S.user?` · <button class="del" data-act="sair" style="color:inherit">trocar de usuário</button>`:""}</span></div>`;
   return (st?`<div class="banner" style="background:none;padding:4px 10px"><span>${st}</span></div>`:"")+travaBox();}
+
+/* ---- registro automático de erros (sem dado de paciente; leem TI e chefe; o banco apaga após 90 dias) ---- */
+const ER_DIAS=90, ER={n:0,vistos:{},fila:[]};
+// tira trechos entre aspas e números longos (mensagens de JSON podem citar o texto lido)
+// (nomes de propriedade do código, como 'nome' ou 'exB', ficam: começam com minúscula e não têm espaço)
+const erQ=(q,x)=>/^[a-z_$][\w$]{0,30}$/.test(x)?q+x+q:q+"…"+q;
+const erLimpa=t=>String(t==null?"":t).replace(/"([^"]{0,400})"/g,(m,x)=>erQ('"',x)).replace(/'([^']{0,400})'/g,(m,x)=>erQ("'",x)).replace(/`[^`]{0,400}`/g,"`…`").replace(/\d{5,}/g,"#");
+function erTela(){ try{ return [S.view||"",S.view==="detail"?(S.tab||""):""].filter(Boolean).join("/").slice(0,39); }catch(e){ return ""; } }
+function erLog(tipo,msg,src,stk){
+  try{
+    const m=erLimpa(msg).slice(0,299); if(!m) return;
+    const k=tipo+"|"+m; if(ER.vistos[k]||ER.n>=20) return; ER.vistos[k]=1; ER.n++;
+    const st=erLimpa(stk).split("\n").slice(0,6).map(l=>l.trim().replace(/https?:\/\/[^/\s)]+\//g,"")).join("\n").slice(0,599);
+    const d={tipo:String(tipo).slice(0,11),msg:m,src:erLimpa(src).replace(/https?:\/\/[^/\s)]+\//g,"").slice(0,199),stk:st,tela:erTela(),dev:ehCelular()?"cel":"pc",ua:String(navigator.userAgent||"").slice(0,199)};
+    ER.fila.push(d); erEnvia();
+  }catch(e){}
+}
+function erEnvia(){
+  try{ if(!AU.db||!AU.fbu||!S.user||!AU.db.collection) return;
+    const L=ER.fila.splice(0);
+    L.forEach(d=>AU.db.collection("erros").add(Object.assign({u:lc(AU.fbu.email),n:String(S.user.nome||"").slice(0,79),pf:String(S.user.perfil||""),ts:AU.db.agora(),expira:AU.db.ts(Date.now()+ER_DIAS*864e5)},d)).catch(()=>{}));
+  }catch(e){}
+}
+window.addEventListener("error",ev=>{ if(!ev||ev.target&&ev.target!==window&&ev.target.tagName) return; erLog("tela",ev.message||(ev.error&&ev.error.message),(ev.filename||"")+":"+(ev.lineno||"")+":"+(ev.colno||""),ev.error&&ev.error.stack); });
+window.addEventListener("unhandledrejection",ev=>{ const r=ev&&ev.reason; erLog("promessa",r&&(r.code||r.message)?((r.code?r.code+" ":"")+(r.message||"")):String(r),"",r&&r.stack); });
+const ER_NOMES={tela:"Erro na tela",promessa:"Falha em operação",banco:"Falha de conexão com o banco"};
+async function erCarregar(){
+  S.erBusy=true; S.erErr=""; render();
+  try{ const L=await AU.db.collection("erros").desde("ts",Date.now()-ER_DIAS*864e5,500); S.erList=L.map(x=>x.data()); }
+  catch(e){ console.warn(e); S.erErr=e&&e.code==="permission-denied"?"Sem permissão para ler os erros.":"Não foi possível carregar ("+((e&&e.code)||"erro")+")."; }
+  S.erBusy=false; render();
+}
+function erGrupos(){ const G=new Map(); (S.erList||[]).forEach(x=>{ const k=x.tipo+"|"+x.msg; const g=G.get(k)||{x,n:0,us:new Set(),ult:null}; g.n++; g.us.add(x.n||x.u); if(!g.ult) g.ult=x; G.set(k,g); }); return [...G.values()]; }
+function erTexto(){ return "Erros do UroBase (últimos "+ER_DIAS+" dias)\n\n"+erGrupos().map(g=>`${g.n}x · ${ER_NOMES[g.x.tipo]||g.x.tipo} · perfis: ${[...new Set((S.erList||[]).filter(y=>y.tipo===g.x.tipo&&y.msg===g.x.msg).map(y=>y.pf))].join(",")} · último ${acDt(g.ult.ts)} · tela ${g.ult.tela||"-"} · ${g.ult.dev==="cel"?"celular":"computador"}\n${g.x.msg}\n${g.x.src||""}\n${g.x.stk||""}\nNavegador: ${g.ult.ua||""}`).join("\n\n"); }
+function vErros(){
+  const L=S.erList, G=L?erGrupos():[];
+  return `<div class="block"><h3>Erros do app</h3>
+  <div class="note">Quando algo dá errado na tela de alguém, o app registra sozinho o erro, a tela, o perfil e o aparelho. Nunca grava nome, SAME ou dado de paciente. O banco apaga após ${ER_DIAS} dias. Use "Copiar para o Claude" e cole na conversa.</div>
+  <div class="inline" style="margin-top:8px"><button class="btn sm" data-act="ercarregar"${S.erBusy?" disabled":""}>${S.erBusy?"Carregando…":L?"Atualizar":"Ver erros"}</button>${G.length?`<button class="btn sm ghost" data-act="ercopiar">Copiar para o Claude</button>`:""}</div>
+  ${S.erErr?`<div class="alert crit">${esc(S.erErr)}</div>`:""}
+  ${L?(G.length?`<ul class="log">${G.slice(0,100).map(g=>`<li class="small"><b>${g.n}×</b> · ${esc(ER_NOMES[g.x.tipo]||g.x.tipo)} · <span class="mono">${esc(g.x.msg)}</span><br><span class="muted">último ${esc(acDt(g.ult.ts))} · ${esc([...g.us].slice(0,4).join(", "))}${g.us.size>4?"…":""} · tela ${esc(g.ult.tela||"-")} · ${g.ult.dev==="cel"?"celular":"computador"}</span></li>`).join("")}</ul>`:`<div class="note">Nenhum erro registrado nos últimos ${ER_DIAS} dias.</div>`):""}
+  </div>`;
+}
 /* ---- registro de acessos (só o perfil TI lê; ninguém edita nem apaga; o banco apaga após 1 ano) ---- */
 const AC_DIAS=365;
 const AC_NOMES={entrou:"Entrou",saiu:"Saiu",abriu_pac:"Abriu paciente",internou:"Internou paciente",alta:"Deu alta",copiou_evo:"Copiou evolução",gerou_evo:"Gerou evolução",
@@ -2620,7 +2663,7 @@ function vTI(){
   <div class="block"><h3>Trocar chefia</h3>${S.confirmChefe?`<div class="alert crit">Passar a chefia de ${esc(S.chefe)} para ${esc(S.confirmChefe)}?</div>
       <div class="inline"><button class="btn sm danger" data-act="chefeok">Confirmar</button><button class="btn sm ghost" data-act="chefecancel">Cancelar</button></div>`
     :`<div class="chips">${S.staff.filter(n=>n!==S.chefe).map(n=>`<button type="button" class="chip" data-act="chefe" data-v="${esc(n)}">${esc(n)}</button>`).join("")}</div><div class="note">Só aparecem staffs cadastrados. Use quando o chefe não puder transferir.</div>`}</div>
-  <div class="block"><h3>Histórico da chefia</h3>${log.length?`<ul class="log">${log.map(x=>`<li class="small"><span class="mono">${fmtDT(x.em)}</span> · ${esc(x.de)} → ${esc(x.para)} · por ${esc(x.por)}</li>`).join("")}</ul>`:`<div class="note">Nenhuma troca registrada.</div>`}</div>${vAcessos()}`;
+  <div class="block"><h3>Histórico da chefia</h3>${log.length?`<ul class="log">${log.map(x=>`<li class="small"><span class="mono">${fmtDT(x.em)}</span> · ${esc(x.de)} → ${esc(x.para)} · por ${esc(x.por)}</li>`).join("")}</ul>`:`<div class="note">Nenhuma troca registrada.</div>`}</div>${vAcessos()}${vErros()}`;
 }
 const auSet=(v,extra)=>{AU.view=v;AU.err="";AU.msg="";Object.assign(AU,extra||{});render();};
 document.addEventListener("submit",async ev=>{
@@ -2652,7 +2695,7 @@ document.addEventListener("submit",async ev=>{
 },true);
 document.addEventListener("click",async ev=>{
   const b=ev.target.closest("[data-act]"); if(!b||b.disabled) return; const a=b.dataset.act, v=b.dataset.v;
-  const mine=["au","au_sair","au_totpnovo","au_adnome","au_desbloq","au_travaon","au_travanao","au_travaoff","au_jaconf","au_reenv","au_titel","sair","uadd","stdel","chefeok","tiedit","tisave","reset","accarregar","acdias","accsv"];
+  const mine=["au","au_sair","au_totpnovo","au_adnome","au_desbloq","au_travaon","au_travanao","au_travaoff","au_jaconf","au_reenv","au_titel","sair","uadd","stdel","chefeok","tiedit","tisave","reset","accarregar","acdias","accsv","ercarregar","ercopiar"];
   if(!mine.includes(a)) return;
   ev.stopImmediatePropagation();
   try{
@@ -2683,6 +2726,8 @@ document.addEventListener("click",async ev=>{
       const log=((AU.chefia||{}).log||[]).concat([{em:new Date().toISOString(),de:S.chefe,para:S.confirmChefe,por:S.user.nome+(isTI()?" (TI)":"")}]);
       await AU.db.doc("config/chefia").set({chefe:m,log}); acLog("trocou_chefia","",S.chefe+" → "+S.confirmChefe); S.confirmChefe=null; toast("Chefia transferida para "+S.chefe); render(); }
     else if(a==="accarregar"){ if(!isTI()) return; await acCarregar(); }
+    else if(a==="ercarregar"){ if(!isTI()&&!isChefe()) return; await erCarregar(); }
+    else if(a==="ercopiar"){ if(!isTI()&&!isChefe()) return; try{ await navigator.clipboard.writeText(erTexto()); toast("Erros copiados. Cole na conversa com o Claude."); }catch(e){ toast("Não consegui copiar."); } }
     else if(a==="acdias"){ if(!isTI()) return; S.acDias=+v||7; await acCarregar(); }
     else if(a==="accsv"){ if(!isTI()) return; const F=acFiltrada(); acLog("copiou_registro","",F.length+" linhas");
       const C=[{h:"Data e hora",w:17,t:"dt",leg:"Momento registrado pelo servidor."},{h:"Usuário",w:22,leg:"Nome do usuário no app."},{h:"E-mail",w:28,leg:"E-mail de login."},{h:"Perfil",w:9,leg:"staff, res (residente), enf (enfermagem), sec (secretaria), ti."},{h:"Ação",w:26,leg:"O que a pessoa fez."},{h:"Código do paciente",w:16,leg:"Código interno do paciente no app (não é o nome nem o SAME)."},{h:"Detalhe",w:30,t:"w",leg:"Informação complementar (ex.: qual tabela foi exportada)."},{h:"Aparelho",w:11,leg:"Celular ou computador."}];
