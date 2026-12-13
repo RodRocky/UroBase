@@ -1256,7 +1256,7 @@ function germeApp(g){ const k=semAcU(g).replace(/\s+/g," ").trim(); if(!k) retur
   return /^CANDIDA|^LEVEDURA|^FUNG/.test(k)?{germe:"Outro fungo",outro:g.trim()}:{germe:"Outra bactéria",outro:g.trim()}; }
 function labCult(c,p){
   const pos=c.status==="Positiva", gm=pos?germeApp(c.germe):{germe:null,outro:""}, fungo=gm.germe&&isFungo(gm.germe), lista=fungo?TSA_F:TSA_B;
-  const sens=[], fora=[]; if(pos) c.atb.filter(a=>a.r!=="R").forEach(a=>{ const n=atbApp(a.n,lista); if(n){ if(!sens.includes(n)) sens.push(n); } else fora.push(a.n.charAt(0)+a.n.slice(1).toLowerCase()); });
+  const sens=[], fora=[]; if(pos) c.atb.filter(a=>a.r==="S").forEach(a=>{ const n=atbApp(a.n,lista); if(n){ if(!sens.includes(n)) sens.push(n); } else fora.push(a.n.charAt(0)+a.n.slice(1).toLowerCase()); });
   const dt=c.coleta||toLocal(new Date().toISOString());
   const pend=(p.exames||[]).filter(e=>e.tipo===c.tipo&&e.valor==="Pendente"&&Math.abs(new Date(e.coleta)-new Date(fromLocal(dt)))<72*3600e3).sort((a,b)=>new Date(b.coleta)-new Date(a.coleta))[0];
   S.exTipo=c.tipo; S.cf={tipo:c.tipo,status:c.status,germe:gm.germe,germeOutro:gm.outro,resist:pos&&!fungo?c.resist.slice():[],sens,coleta:dt,editId:pend?pend.id:null};

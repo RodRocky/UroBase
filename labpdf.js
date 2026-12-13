@@ -57,7 +57,7 @@
         if(/\bESBL\b/.test(L)&&!cur.resist.includes("ESBL")) cur.resist.push("ESBL");
         if(/CARBAPENEMASE|\bKPC\b|\bNDM\b/.test(L)&&!cur.resist.includes("Carbapenemase (KPC/NDM)")) cur.resist.push("Carbapenemase (KPC/NDM)");
         if(/^(METODO|NOTA|S - |I - |R - |RESPONSAVEL|NUCLEO|ANTIMICROBIANOS|MATERIAL)/.test(L)){ nomeAtb=""; continue; }
-        const R_=x=>x==="SENSIVEL"?"S":x==="RESISTENTE"?"R":"I";
+        const R_=x=>/AUMENTANDO|EXPOSICAO/.test(L)?"I":x==="SENSIVEL"?"S":x==="RESISTENTE"?"R":"I";  /* S = sensível, dose padrão; I = sensível aumentando exposição */
         if((m=L.match(/^([A-Z][A-Z0-9 \/+\-]*?)\s+(SENSIVEL|RESISTENTE|INTERMEDIARIO)\b/))){ cur.atb.push({n:m[1].trim(),r:R_(m[2]),orig:line}); nomeAtb=""; continue; }
         if((m=L.match(/^(SENSIVEL|RESISTENTE|INTERMEDIARIO)\b/))&&nomeAtb){ cur.atb.push({n:nomeAtb,r:R_(m[1]),orig:line}); nomeAtb=""; continue; }
         if(/^[A-Z][A-Z \/+\-]{2,40}$/.test(L.trim())){ if(!nomeAtb) nomeAtb=L.trim().replace(/[\s+\/-]+$/,""); continue; }
