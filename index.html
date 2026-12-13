@@ -1207,7 +1207,7 @@ function tExames(p){
   const sw=`<div class="seg" role="group" aria-label="Visão" style="margin-top:12px"><button data-act="exview" data-v="ult" aria-pressed="${S.exView!=="hist"}">Lançar e últimos</button><button data-act="exview" data-v="hist" aria-pressed="${S.exView==="hist"}">Histórico da internação</button></div>`;
   if(S.exView==="hist") return sw+historico(p);
   return sw+`<div class="block"><h3>Exames exigidos agora</h3><div class="note">Perfil: ${esc(pf.nome)}. Validade máxima ${pf.val} h.${pf.proposta?" Este perfil não está no protocolo; o intervalo é provisório.":""}</div><div class="tags">${req}</div></div>
-  ${isChefe()?labBox(p):""}
+  ${["staff","res"].includes(S.role)?labBox(p):""}
   <form class="block" id="fexb"><h3>Lançar exames</h3>
     <div class="field"><label for="xb_dt">Coleta (data e hora, vale para todos)</label><input id="xb_dt" type="datetime-local" required value="${B.dt}"></div>
     <div class="note">Escreva o valor só dos exames que precisam ser descritos. Se o exame veio normal, toque em "Normal". Deixe em branco o que não foi colhido.</div>
@@ -2091,7 +2091,7 @@ document.addEventListener("change",ev=>{
   if(t.id==="mp_proc"){const sp=procSplit(t.value), el=document.getElementById("mp_sigtap"); if(sp){ t.value=sp.proc; if(el) el.value=sp.sigtap; return; } const c=procConhecidos()[t.value.trim()]; if(c&&el&&!el.value) el.value=c; return;}
   if(t.id==="i_jud"){document.getElementById("i_wj").hidden=t.value!=="sim"; return;}
   if(t.id==="xb_dt"&&S.exB){S.exB.dt=t.value; return;}
-  if(t.id==="lab_pdf"&&p){ const f=t.files&&t.files[0]; t.value=""; if(isChefe()) labLer(f,p); return; }
+  if(t.id==="lab_pdf"&&p){ const f=t.files&&t.files[0]; t.value=""; if(["staff","res"].includes(S.role)) labLer(f,p); return; }
   if(t.id==="x_tipo"){S.exTipo=t.value; S.cf=null; render(); return;}
   if(t.id==="x_dt"&&S.cf&&EX[S.exTipo].txt){S.cf.coleta=t.value; return;}
   if(p&&t.dataset.atbi!=null){ const ab=atbs(p), x=ab[+t.dataset.atbi]; if(x&&t.value){x.inicio=fromLocal(t.value+"T00:00"); touch(p); save(); render();} return; }
