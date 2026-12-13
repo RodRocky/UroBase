@@ -1039,9 +1039,9 @@ function flJJPac(p){ const C=(p.cirurgias||[]).filter(c=>temJJ(c)||/duplo j/i.te
 function flCalcPac(p){ const L=calcs(p); const k=L.find(x=>x.alvo)||L[0]; return k?{lado:k.lado||"",loc:FL_LOC.includes(k.loc)?k.loc:"",locOrig:k.loc||"",mm:k.mm||null,dims:k.dims||""}:{}; }
 function flPacBox(p){ const j=flJJPac(p); if(!j||!["staff","res"].includes(S.role)) return ""; const na=(S.fila||[]).find(x=>x.pac===p.id);
   return `<div class="block"><h3>Fila de LECO</h3>${na?`<div class="note">Já está na fila de LECO desde ${flDBR(na.em)}.</div>`:`<div class="note">Paciente com duplo J. Envie para a fila de LECO: nome, cálculo e data do implante vão preenchidos; complete SISREG, telefone e densidade.</div><button class="btn sm" data-act="flpac" data-id="${p.id}">Enviar para a fila de LECO</button>`}</div>`; }
-function tResumo(p){ return urgPacBox(p)+tResumoU(p); }
-function tResumoU(p){ return tResumo0(p)+flPacBox(p); }
-function tResumo0(p){
+function tResumo(p){ return tResumo0(p)+flPacBox(p); }
+function tResumo0(p){ return urgPacBox(p)+tResumoU(p); }
+function tResumoU(p){
   const al=alertas(p), lg=(p.logEvo||[]), u=lg[lg.length-1];
   let ev;
   if(u){const h=hrs(u.em);
@@ -1513,6 +1513,74 @@ function vEscFer(){
   <div style="display:flex;gap:8px;margin-top:12px"><button class="btn" data-act="escfersalvar" ${mud?"":"disabled"}>Salvar férias e ajustes</button>${mud?`<button class="btn ghost" data-act="escferdesc">Descartar mudanças</button>`:""}</div>`;
 }
 const $v=id=>{const e=document.getElementById(id);return e?e.value:"";};
+function vMapaTopo(bloco){ const ag=mapaAg();
+  return `${banner()}${isSec()?`<div class="toprow"><div><h1 class="brand">Uro<span>Base</span></h1><div class="small muted">Mapa cirúrgico</div></div>${roleSeg()}</div>`:`<div class="dhead"><div class="r"><button class="back" data-act="back">‹ Quadro</button><h2 style="font-size:17px">Mapa cirúrgico</h2></div></div>`}
+  ${bloco?"":`<div class="block">`}<div class="filters" role="group" aria-label="Agenda" style="margin-bottom:8px;flex-wrap:wrap"><button data-act="mapaag" data-v="cir" aria-pressed="${ag==="cir"}">Eletivas</button>${isSec()?"":`<button data-act="mapaag" data-v="urg" aria-pressed="${ag==="urg"}">Urgência${urgLst(urgHoje()).length?` (${urgLst(urgHoje()).length})`:""}</button>`}<button data-act="mapaag" data-v="amb" aria-pressed="${ag==="amb"}">LECO e biópsia</button><button data-act="mapaag" data-v="fila" aria-pressed="${ag==="fila"}">Fila LECO${(S.fila||[]).length?` (${(S.fila||[]).length})`:""}</button></div>`; }
+
+const urgOrd=L=>{const o=ordenar(L); return [...o.q,...o.f,...o.el];};
+/* ---- Mapa de urgência do dia ---- Só o staff inclui, ordena e retira; residentes veem. */
+const URG={sel:null,conf:null};
+const urgStaff=()=>!!S.user&&S.user.perfil==="staff";
+const urgHoje=()=>isoD(new Date());
+const urgDia=()=>S.urgDia||urgHoje();
+const urgLst=d=>(S.urg||[]).filter(x=>x.data===d).sort((a,b)=>(a.ordem||0)-(b.ordem||0)||String(a.em).localeCompare(String(b.em)));
+const urgDe=p=>urgLst(urgHoje()).findIndex(x=>x.pac===p.id);
+function urgSalvar(x){ const e=new Date(x.data+"T12:00"); e.setDate(e.getDate()+3); return SH.db.doc("urgencia/"+x.id).set({j:JSON.stringify(x),expira:e}); }
+function urgOperado(p,d){ const C=[...(p.cirurgias||[]),p.status==="operado"&&p.procFeito?p.procFeito:null].filter(Boolean); return C.some(c=>c.data&&isoD(new Date(c.data))===d); }
+function urgLinha(x,i,n,st){ const p=S.patients.find(y=>y.id===x.pac);
+  if(!p) return `<li><div class="inline" style="justify-content:space-between"><span><b>${i+1}.</b> <span class="muted">Paciente já saiu do quadro (alta).</span></span>${st?`<button class="del" data-act="urgdel" data-id="${x.id}">retirar</button>`:""}</div></li>`;
+  const op=urgOperado(p,x.data), pz=prazo(p), cf=URG.conf===x.id;
+  const proc=p.status==="operado"&&p.procFeito&&op?pfNome(p.procFeito):p.proc?procNome(p.proc,p.procOutro,p.procVia):"procedimento a definir";
+  return `<li style="${op?"opacity:.75":""}"><div class="inline" style="justify-content:space-between;flex-wrap:nowrap;gap:8px">
+    <div style="min-width:0"><div><b>${i+1}.</b> <span class="pill ${pillCls(p)}">${pillTxt(p)}</span> <b>${esc(locTxt(p))}</b> · ${esc(p.nome)}</div>
+      <div class="small">${esc((COND[p.cond]||COND.outro).nome)} · ${esc(proc)}</div>
+      <div class="small muted">${op?`<span class="tag ok">Operado</span>`:p.status==="aguardando"&&pz&&!pz.semDecisao?(pz.rest>=0?"prazo: restam "+fmtDur(pz.rest):`<b style="color:var(--crit)">prazo estourado ${fmtDur(-pz.rest)}</b>`):p.status==="aguardando"?"aguardando":p.status==="conservador"?"conservador":""}${p.judicial?" · ⚖ judicializado":""}${p.residente?" · "+esc(p.residente):""}</div>
+      ${st?`<input class="urgobs" data-id="${x.id}" maxlength="60" placeholder="Sala, horário ou observação" value="${esc(x.obs||"")}" style="margin-top:6px">`:x.obs?`<div class="small"><b>${esc(x.obs)}</b></div>`:""}</div>
+    ${st?`<div style="display:flex;flex-direction:column;gap:4px"><button class="btn sm ghost" data-act="urgmov" data-id="${x.id}" data-v="-1" aria-label="Subir"${i?"":" disabled"}>↑</button><button class="btn sm ghost" data-act="urgmov" data-id="${x.id}" data-v="1" aria-label="Descer"${i<n-1?"":" disabled"}>↓</button></div>`:""}</div>
+    ${st?(cf?`<div class="inline" style="margin-top:6px"><span class="small"><b>Retirar do mapa de urgência?</b></span><button class="btn sm danger" data-act="urgdelok" data-id="${x.id}">Retirar</button><button class="btn sm ghost" data-act="urgnao">Cancelar</button></div>`
+      :`<div class="inline" style="margin-top:6px;gap:14px"><button class="del" data-act="urgabrir" data-id="${p.id}">abrir paciente</button><button class="del" data-act="urgdel" data-id="${x.id}">retirar</button></div>`):`<div style="margin-top:6px"><button class="del" data-act="urgabrir" data-id="${p.id}">abrir paciente</button></div>`}</li>`; }
+function urgEscolher(d){ const ja=new Set(urgLst(d).map(x=>x.pac)), o=ordenar(S.patients.filter(p=>!ja.has(p.id))), A=o.q.filter(p=>p.status==="aguardando"), O=[...o.q.filter(p=>p.status!=="aguardando"),...o.f,...o.el], sel=URG.sel||[];
+  const bt=p=>{const on=sel.includes(p.id); return `<button type="button" class="chip" style="text-align:left;justify-content:flex-start;width:100%;white-space:normal" data-act="urgtog" data-id="${p.id}" aria-pressed="${on}">${on?"✓ ":""}<span class="pill ${pillCls(p)}">${pillTxt(p)}</span> <b>${esc(locTxt(p))}</b> · ${esc(p.nome)} · <span class="small">${esc(p.proc?procNome(p.proc,p.procOutro,p.procVia):"procedimento a definir")}</span></button>`;}, lst=L=>`<div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">${L.map(bt).join("")}</div>`;
+  return `<div class="block"><h3>Escolher pacientes do quadro</h3><div class="note">Toque para marcar e depois em Adicionar. Primeiro quem aguarda cirurgia, na ordem de prioridade do quadro.</div>
+    <span class="flabel" style="margin-top:8px;display:block">Aguardando cirurgia</span>${A.length?lst(A):`<div class="note">Nenhum fora do mapa deste dia.</div>`}
+    ${O.length?(URG.todos?`<span class="flabel" style="margin-top:10px;display:block">Demais internados (operados, conservadores, eletivas)</span>${lst(O)}`:`<div style="margin-top:8px"><button class="del" data-act="urgtodos">mostrar os demais internados (${O.length})</button></div>`):""}
+    <div class="inline" style="margin-top:10px"><button class="btn" data-act="urgadd"${sel.length?"":" disabled"}>Adicionar${sel.length?` (${sel.length})`:""}</button><button class="btn ghost" data-act="urgcancel">Cancelar</button></div></div>`; }
+function vUrg(){ const d=urgDia(), L=urgLst(d), st=urgStaff(), dt=new Date(d+"T12:00"), hj=d===urgHoje(), nop=L.filter(x=>{const p=S.patients.find(y=>y.id===x.pac); return p&&urgOperado(p,d);}).length;
+  return `<div class="inline" style="justify-content:space-between;flex-wrap:nowrap;margin-top:4px"><button class="btn sm ghost" data-act="urgnav" data-v="-1" aria-label="Dia anterior">‹</button><b>${hj?"Hoje · ":""}${DSEM[dt.getDay()]} ${ddmm(d)}</b><button class="btn sm ghost" data-act="urgnav" data-v="1" aria-label="Próximo dia">›</button></div>
+    ${hj?"":`<div style="text-align:center;margin-top:6px"><button class="del" data-act="urgnav" data-v="0">voltar para hoje</button></div>`}
+    <div class="small muted" style="margin-top:8px">${L.length} paciente${L.length===1?"":"s"} no mapa · ${nop} operado${nop===1?"":"s"}</div>
+    <div class="note">${st?"Só o staff inclui, ordena e retira. A ordem é a sequência de sala.":"Só o staff altera este mapa."} Some sozinho 3 dias depois da data.</div>
+    ${st&&!URG.sel?`<button class="btn" style="width:100%;margin-top:10px" data-act="urgsel">+ Escolher pacientes do quadro</button>`:""}</div>
+  ${st&&URG.sel?urgEscolher(d):""}
+  <div class="block">${L.length?`<ul class="log">${L.map((x,i)=>urgLinha(x,i,L.length,st)).join("")}</ul>`:`<div class="note">Nenhum paciente no mapa de urgência deste dia.</div>`}</div>`; }
+function urgPacBox(p){ if(!["staff","res"].includes(S.role)) return ""; const i=urgDe(p), st=urgStaff();
+  if(i<0&&!st) return "";
+  return `<div class="block"><h3>Mapa de urgência</h3>${i>=0?`<div class="note">No mapa de urgência de hoje, ${i+1}º da lista.</div>${st?`<button class="btn sm ghost" data-act="urgver">Ver mapa de urgência</button>`:""}`:`<button class="btn sm" data-act="urgpac" data-id="${p.id}">Colocar no mapa de urgência de hoje</button>`}</div>`; }
+document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.closest("[data-act^=urg]"); if(!b) return; const a=b.dataset.act;
+  if(!["urgnav","urgsel","urgtog","urgadd","urgcancel","urgmov","urgdel","urgdelok","urgnao","urgabrir","urgpac","urgver","urgtodos"].includes(a)) return;
+  ev.stopImmediatePropagation(); ev.preventDefault(); const d=urgDia(), L=urgLst(d), x=L.find(y=>y.id===b.dataset.id), st=urgStaff();
+  const novo=(pac,dia,k)=>({id:uid(),data:dia,pac,ordem:k,obs:"",por:S.user.nome,em:new Date().toISOString()});
+  if(a==="urgnav"){ const v=+b.dataset.v; S.urgDia=v?diaMais(d,v):urgHoje(); URG.sel=null; URG.conf=null; }
+  else if(a==="urgsel"&&st){ URG.sel=[]; URG.todos=false; }
+  else if(a==="urgtodos"){ URG.todos=true; }
+  else if(a==="urgcancel"){ URG.sel=null; }
+  else if(a==="urgtog"&&URG.sel){ const id=b.dataset.id; URG.sel=URG.sel.includes(id)?URG.sel.filter(y=>y!==id):[...URG.sel,id]; }
+  else if(a==="urgadd"&&st&&URG.sel&&URG.sel.length){ const base=L.reduce((m,y)=>Math.max(m,y.ordem||0),0), ids=urgOrd(S.patients.filter(p=>URG.sel.includes(p.id))).map(p=>p.id);
+    Promise.all(ids.map((id,k)=>urgSalvar(novo(id,d,base+k+1)))).then(()=>toast(ids.length===1?"Paciente colocado no mapa de urgência":ids.length+" pacientes colocados no mapa de urgência")).catch(()=>toast("Não foi possível salvar")); URG.sel=null; }
+  else if(a==="urgmov"&&st&&x){ const i=L.indexOf(x), j=i+(+b.dataset.v); if(j<0||j>=L.length) return; const y=L[j], N=L.map(z=>Object.assign({},z)); N.splice(i,1); N.splice(j,0,Object.assign({},x));
+    N.forEach((z,k)=>{ if(z.ordem!==k+1){ z.ordem=k+1; urgSalvar(z).catch(()=>toast("Não foi possível salvar")); } }); }
+  else if(a==="urgdel"&&st){ URG.conf=b.dataset.id; }
+  else if(a==="urgnao"){ URG.conf=null; }
+  else if(a==="urgdelok"&&st){ URG.conf=null; SH.db.doc("urgencia/"+b.dataset.id).delete().then(()=>toast("Retirado do mapa de urgência")).catch(()=>toast("Não foi possível salvar")); }
+  else if(a==="urgabrir"){ const p=S.patients.find(y=>y.id===b.dataset.id); if(!p) return; S.sel=p.id; S.view="detail"; S.tab="resumo"; window.scrollTo(0,0); }
+  else if(a==="urgpac"&&st){ const hj=urgHoje(), H=urgLst(hj); if(H.some(y=>y.pac===b.dataset.id)) return;
+    urgSalvar(novo(b.dataset.id,hj,H.reduce((m,y)=>Math.max(m,y.ordem||0),0)+1)).then(()=>{ toast("Colocado no mapa de urgência de hoje"); render(); }).catch(()=>toast("Não foi possível salvar")); }
+  else if(a==="urgver"){ S.view="mapa"; S.mapaAg="urg"; S.urgDia=null; S.sel=null; window.scrollTo(0,0); }
+  render();
+},true);
+document.addEventListener("change",ev=>{ const e=ev.target; if(!e||!e.classList||!e.classList.contains("urgobs")||!urgStaff()) return; ev.stopImmediatePropagation();
+  const x=(S.urg||[]).find(y=>y.id===e.dataset.id); if(!x) return; const v=e.value.trim().slice(0,60); if(v===(x.obs||"")) return;
+  urgSalvar(Object.assign({},x,{obs:v})).then(()=>toast("Observação salva")).catch(()=>toast("Não foi possível salvar")); },true);
 
 /* ---- Fila de LECO para pacientes com duplo J ----
    Incluem: staff, residentes e secretaria. Só o staff edita, remove e marca a LECO como realizada.
@@ -1597,77 +1665,9 @@ document.addEventListener("submit",ev=>{ const f=ev.target; if(!f||f.id!=="ffila
   if((S.fila||[]).some(y=>y.sisreg===x.sisreg&&y.id!==x.id)){ FL.err="Este SISREG já está na fila."; render(); return; }
   flSalvar(x).then(()=>{ FL.ed=null; FL.err=""; toast(ed?"Alterações salvas":"Paciente incluído na fila de LECO"); render(); }).catch(()=>{ FL.err="Não foi possível salvar."; render(); });
 },true);
-function vMapaTopo(bloco){ const ag=mapaAg(), n=(S.fila||[]).length;
-  return `${banner()}${isSec()?`<div class="toprow"><div><h1 class="brand">Uro<span>Base</span></h1><div class="small muted">Mapa cirúrgico</div></div>${roleSeg()}</div>`:`<div class="dhead"><div class="r"><button class="back" data-act="back">‹ Quadro</button><h2 style="font-size:17px">Mapa cirúrgico</h2></div></div>`}
-  ${bloco?"":`<div class="block">`}<div class="filters" role="group" aria-label="Agenda" style="margin-bottom:8px;flex-wrap:wrap"><button data-act="mapaag" data-v="cir" aria-pressed="${ag==="cir"}">Eletivas</button>${isSec()?"":`<button data-act="mapaag" data-v="urg" aria-pressed="${ag==="urg"}">Urgência${urgLst(urgHoje()).length?` (${urgLst(urgHoje()).length})`:""}</button>`}<button data-act="mapaag" data-v="amb" aria-pressed="${ag==="amb"}">LECO e biópsia</button><button data-act="mapaag" data-v="fila" aria-pressed="${ag==="fila"}">Fila LECO${n?` (${n})`:""}</button></div>${bloco?"":`</div>`}`; }
-
-const urgOrd=L=>{const o=ordenar(L); return [...o.q,...o.f,...o.el];};
-/* ---- Mapa de urgência do dia ---- Só o staff inclui, ordena e retira; residentes veem. */
-const URG={sel:null,conf:null};
-const urgStaff=()=>!!S.user&&S.user.perfil==="staff";
-const urgHoje=()=>isoD(new Date());
-const urgDia=()=>S.urgDia||urgHoje();
-const urgLst=d=>(S.urg||[]).filter(x=>x.data===d).sort((a,b)=>(a.ordem||0)-(b.ordem||0)||String(a.em).localeCompare(String(b.em)));
-const urgDe=p=>urgLst(urgHoje()).findIndex(x=>x.pac===p.id);
-function urgSalvar(x){ const e=new Date(x.data+"T12:00"); e.setDate(e.getDate()+3); return SH.db.doc("urgencia/"+x.id).set({j:JSON.stringify(x),expira:e}); }
-function urgOperado(p,d){ const C=[...(p.cirurgias||[]),p.status==="operado"&&p.procFeito?p.procFeito:null].filter(Boolean); return C.some(c=>c.data&&isoD(new Date(c.data))===d); }
-function urgLinha(x,i,n,st){ const p=S.patients.find(y=>y.id===x.pac);
-  if(!p) return `<li><div class="inline" style="justify-content:space-between"><span><b>${i+1}.</b> <span class="muted">Paciente já saiu do quadro (alta).</span></span>${st?`<button class="del" data-act="urgdel" data-id="${x.id}">retirar</button>`:""}</div></li>`;
-  const op=urgOperado(p,x.data), pz=prazo(p), cf=URG.conf===x.id;
-  const proc=p.status==="operado"&&p.procFeito&&op?pfNome(p.procFeito):p.proc?procNome(p.proc,p.procOutro,p.procVia):"procedimento a definir";
-  return `<li style="${op?"opacity:.75":""}"><div class="inline" style="justify-content:space-between;flex-wrap:nowrap;gap:8px">
-    <div style="min-width:0"><div><b>${i+1}.</b> <span class="pill ${pillCls(p)}">${pillTxt(p)}</span> <b>${esc(locTxt(p))}</b> · ${esc(p.nome)}</div>
-      <div class="small">${esc((COND[p.cond]||COND.outro).nome)} · ${esc(proc)}</div>
-      <div class="small muted">${op?`<span class="tag ok">Operado</span>`:p.status==="aguardando"&&pz&&!pz.semDecisao?(pz.rest>=0?"prazo: restam "+fmtDur(pz.rest):`<b style="color:var(--crit)">prazo estourado ${fmtDur(-pz.rest)}</b>`):p.status==="aguardando"?"aguardando":p.status==="conservador"?"conservador":""}${p.judicial?" · ⚖ judicializado":""}${p.residente?" · "+esc(p.residente):""}</div>
-      ${st?`<input class="urgobs" data-id="${x.id}" maxlength="60" placeholder="Sala, horário ou observação" value="${esc(x.obs||"")}" style="margin-top:6px">`:x.obs?`<div class="small"><b>${esc(x.obs)}</b></div>`:""}</div>
-    ${st?`<div style="display:flex;flex-direction:column;gap:4px"><button class="btn sm ghost" data-act="urgmov" data-id="${x.id}" data-v="-1" aria-label="Subir"${i?"":" disabled"}>↑</button><button class="btn sm ghost" data-act="urgmov" data-id="${x.id}" data-v="1" aria-label="Descer"${i<n-1?"":" disabled"}>↓</button></div>`:""}</div>
-    ${st?(cf?`<div class="inline" style="margin-top:6px"><span class="small"><b>Retirar do mapa de urgência?</b></span><button class="btn sm danger" data-act="urgdelok" data-id="${x.id}">Retirar</button><button class="btn sm ghost" data-act="urgnao">Cancelar</button></div>`
-      :`<div class="inline" style="margin-top:6px;gap:14px"><button class="del" data-act="urgabrir" data-id="${p.id}">abrir paciente</button><button class="del" data-act="urgdel" data-id="${x.id}">retirar</button></div>`):`<div style="margin-top:6px"><button class="del" data-act="urgabrir" data-id="${p.id}">abrir paciente</button></div>`}</li>`; }
-function urgEscolher(d){ const ja=new Set(urgLst(d).map(x=>x.pac)), o=ordenar(S.patients.filter(p=>!ja.has(p.id))), A=o.q.filter(p=>p.status==="aguardando"), O=[...o.q.filter(p=>p.status!=="aguardando"),...o.f,...o.el], sel=URG.sel||[];
-  const bt=p=>{const on=sel.includes(p.id); return `<button type="button" class="chip" style="text-align:left;justify-content:flex-start;width:100%;white-space:normal" data-act="urgtog" data-id="${p.id}" aria-pressed="${on}">${on?"✓ ":""}<span class="pill ${pillCls(p)}">${pillTxt(p)}</span> <b>${esc(locTxt(p))}</b> · ${esc(p.nome)} · <span class="small">${esc(p.proc?procNome(p.proc,p.procOutro,p.procVia):"procedimento a definir")}</span></button>`;}, lst=L=>`<div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">${L.map(bt).join("")}</div>`;
-  return `<div class="block"><h3>Escolher pacientes do quadro</h3><div class="note">Toque para marcar e depois em Adicionar. Primeiro quem aguarda cirurgia, na ordem de prioridade do quadro.</div>
-    <span class="flabel" style="margin-top:8px;display:block">Aguardando cirurgia</span>${A.length?lst(A):`<div class="note">Nenhum fora do mapa deste dia.</div>`}
-    ${O.length?(URG.todos?`<span class="flabel" style="margin-top:10px;display:block">Demais internados (operados, conservadores, eletivas)</span>${lst(O)}`:`<div style="margin-top:8px"><button class="del" data-act="urgtodos">mostrar os demais internados (${O.length})</button></div>`):""}
-    <div class="inline" style="margin-top:10px"><button class="btn" data-act="urgadd"${sel.length?"":" disabled"}>Adicionar${sel.length?` (${sel.length})`:""}</button><button class="btn ghost" data-act="urgcancel">Cancelar</button></div></div>`; }
-function vUrg(){ const d=urgDia(), L=urgLst(d), st=urgStaff(), dt=new Date(d+"T12:00"), hj=d===urgHoje(), nop=L.filter(x=>{const p=S.patients.find(y=>y.id===x.pac); return p&&urgOperado(p,d);}).length;
-  return `<div class="inline" style="justify-content:space-between;flex-wrap:nowrap;margin-top:4px"><button class="btn sm ghost" data-act="urgnav" data-v="-1" aria-label="Dia anterior">‹</button><b>${hj?"Hoje · ":""}${DSEM[dt.getDay()]} ${ddmm(d)}</b><button class="btn sm ghost" data-act="urgnav" data-v="1" aria-label="Próximo dia">›</button></div>
-    ${hj?"":`<div style="text-align:center;margin-top:6px"><button class="del" data-act="urgnav" data-v="0">voltar para hoje</button></div>`}
-    <div class="small muted" style="margin-top:8px">${L.length} paciente${L.length===1?"":"s"} no mapa · ${nop} operado${nop===1?"":"s"}</div>
-    <div class="note">${st?"Só o staff inclui, ordena e retira. A ordem é a sequência de sala.":"Só o staff altera este mapa."} Some sozinho 3 dias depois da data.</div>
-    ${st&&!URG.sel?`<button class="btn" style="width:100%;margin-top:10px" data-act="urgsel">+ Escolher pacientes do quadro</button>`:""}</div>
-  ${st&&URG.sel?urgEscolher(d):""}
-  <div class="block">${L.length?`<ul class="log">${L.map((x,i)=>urgLinha(x,i,L.length,st)).join("")}</ul>`:`<div class="note">Nenhum paciente no mapa de urgência deste dia.</div>`}</div>`; }
-function urgPacBox(p){ if(!["staff","res"].includes(S.role)) return ""; const i=urgDe(p), st=urgStaff();
-  if(i<0&&!st) return "";
-  return `<div class="block"><h3>Mapa de urgência</h3>${i>=0?`<div class="note">No mapa de urgência de hoje, ${i+1}º da lista.</div>${st?`<button class="btn sm ghost" data-act="urgver">Ver mapa de urgência</button>`:""}`:`<button class="btn sm" data-act="urgpac" data-id="${p.id}">Colocar no mapa de urgência de hoje</button>`}</div>`; }
-document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.closest("[data-act^=urg]"); if(!b) return; const a=b.dataset.act;
-  if(!["urgnav","urgsel","urgtog","urgadd","urgcancel","urgmov","urgdel","urgdelok","urgnao","urgabrir","urgpac","urgver","urgtodos"].includes(a)) return;
-  ev.stopImmediatePropagation(); ev.preventDefault(); const d=urgDia(), L=urgLst(d), x=L.find(y=>y.id===b.dataset.id), st=urgStaff();
-  const novo=(pac,dia,k)=>({id:uid(),data:dia,pac,ordem:k,obs:"",por:S.user.nome,em:new Date().toISOString()});
-  if(a==="urgnav"){ const v=+b.dataset.v; S.urgDia=v?diaMais(d,v):urgHoje(); URG.sel=null; URG.conf=null; }
-  else if(a==="urgsel"&&st){ URG.sel=[]; URG.todos=false; }
-  else if(a==="urgtodos"){ URG.todos=true; }
-  else if(a==="urgcancel"){ URG.sel=null; }
-  else if(a==="urgtog"&&URG.sel){ const id=b.dataset.id; URG.sel=URG.sel.includes(id)?URG.sel.filter(y=>y!==id):[...URG.sel,id]; }
-  else if(a==="urgadd"&&st&&URG.sel&&URG.sel.length){ const base=L.reduce((m,y)=>Math.max(m,y.ordem||0),0), ids=urgOrd(S.patients.filter(p=>URG.sel.includes(p.id))).map(p=>p.id);
-    Promise.all(ids.map((id,k)=>urgSalvar(novo(id,d,base+k+1)))).then(()=>toast(ids.length===1?"Paciente colocado no mapa de urgência":ids.length+" pacientes colocados no mapa de urgência")).catch(()=>toast("Não foi possível salvar")); URG.sel=null; }
-  else if(a==="urgmov"&&st&&x){ const i=L.indexOf(x), j=i+(+b.dataset.v); if(j<0||j>=L.length) return; const y=L[j], N=L.map(z=>Object.assign({},z)); N.splice(i,1); N.splice(j,0,Object.assign({},x));
-    N.forEach((z,k)=>{ if(z.ordem!==k+1){ z.ordem=k+1; urgSalvar(z).catch(()=>toast("Não foi possível salvar")); } }); }
-  else if(a==="urgdel"&&st){ URG.conf=b.dataset.id; }
-  else if(a==="urgnao"){ URG.conf=null; }
-  else if(a==="urgdelok"&&st){ URG.conf=null; SH.db.doc("urgencia/"+b.dataset.id).delete().then(()=>toast("Retirado do mapa de urgência")).catch(()=>toast("Não foi possível salvar")); }
-  else if(a==="urgabrir"){ const p=S.patients.find(y=>y.id===b.dataset.id); if(!p) return; S.sel=p.id; S.view="detail"; S.tab="resumo"; window.scrollTo(0,0); }
-  else if(a==="urgpac"&&st){ const hj=urgHoje(), H=urgLst(hj); if(H.some(y=>y.pac===b.dataset.id)) return;
-    urgSalvar(novo(b.dataset.id,hj,H.reduce((m,y)=>Math.max(m,y.ordem||0),0)+1)).then(()=>{ toast("Colocado no mapa de urgência de hoje"); render(); }).catch(()=>toast("Não foi possível salvar")); }
-  else if(a==="urgver"){ S.view="mapa"; S.mapaAg="urg"; S.urgDia=null; S.sel=null; window.scrollTo(0,0); }
-  render();
-},true);
-document.addEventListener("change",ev=>{ const e=ev.target; if(!e||!e.classList||!e.classList.contains("urgobs")||!urgStaff()) return; ev.stopImmediatePropagation();
-  const x=(S.urg||[]).find(y=>y.id===e.dataset.id); if(!x) return; const v=e.value.trim().slice(0,60); if(v===(x.obs||"")) return;
-  urgSalvar(Object.assign({},x,{obs:v})).then(()=>toast("Observação salva")).catch(()=>toast("Não foi possível salvar")); },true);
 function vMapa(){
-  if(mapaAg()==="urg") return vMapaTopo()+vUrg();
   if(mapaAg()==="fila") return vMapaTopo()+vFila();
+  if(mapaAg()==="urg") return vMapaTopo()+vUrg();
   const sem=S.mapaVis!=="mes", ym=S.mapaMes||mesAtual(), sg=S.mapaSem||segDe(), fim=diaMais(sg,6);
   const amb=ehAmb(), nome1=amb?"procedimento":"cirurgia", nomeN=amb?"procedimentos":"cirurgias";
   const L=mapaLst().filter(m=>mapaVivo(m)&&(sem?m.data>=sg&&m.data<=fim:m.data.slice(0,7)===ym)).sort((a,b)=>a.data.localeCompare(b.data)||String(a.hora||turnoDe(a)).localeCompare(String(b.hora||turnoDe(b))));
@@ -2218,7 +2218,7 @@ document.addEventListener("click",ev=>{
     case "djver": guard(()=>{S.view="dj"; S.sel=null; S.base=null; window.scrollTo(0,0);}); break;
     case "mapa": guard(()=>{S.view="mapa"; S.sel=null; S.base=null; S.mapaEd=null; window.scrollTo(0,0);}); break;
     case "mapavis": S.mapaVis=v; S.mapaEd=null; break;
-    case "mapaag": S.mapaAg=["amb","fila",...(isSec()?[]:["urg"])].includes(v)?v:"cir"; URG.sel=null; URG.conf=null; FL.ed=null; S.filaConf=null; S.mapaEd=null; S.mapaDia=null; break;
+    case "mapaag": FL.ed=null; S.filaConf=null; S.mapaAg=["amb","fila",...(isSec()?[]:["urg"])].includes(v)?v:"cir"; URG.sel=null; URG.conf=null; S.mapaEd=null; S.mapaDia=null; break;
     case "mapadia": S.mapaDia=S.mapaDia===v?null:v; break;
     case "mapanav": if(S.mapaVis!=="mes") S.mapaSem=diaMais(S.mapaSem||segDe(),7*(+v)); else S.mapaMes=mesMove(S.mapaMes||mesAtual(),+v); S.mapaEd=null; break;
     case "mapanovo": if(!editaMapa()) return; S.mapaEd={novo:true,amb:ehAmb(),id:uid()+uid(),same:"",nome:"",proc:"",sigtap:"",data:S.mapaVis==="mes"&&S.mapaDia||"",hora:"",dih:"",jud:false,staff:"",res:"",real:null,motivo:""}; break;
