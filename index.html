@@ -253,7 +253,7 @@ const COND = {
 const EX = {
   hb:{n:"Hb", u:"g/dL"}, leuc:{n:"Leucócitos", u:"/mm³", int:true}, plaq:{n:"Plaquetas", u:"/mm³", int:true},
   cr:{n:"Creatinina", u:"mg/dL"}, ur:{n:"Ureia", u:"mg/dL", int:true}, na:{n:"Na⁺", u:"mEq/L", int:true}, k:{n:"K⁺", u:"mEq/L"},
-  lact:{n:"Lactato", u:"mmol/L"}, pcr:{n:"PCR", u:"mg/L"}, inr:{n:"INR", u:""}, ttpa:{n:"TTPa (relação)", u:""},
+  lact:{n:"Lactato", u:"mmol/L"}, pcr:{n:"PCR", u:"mg/L"}, tp:{n:"TAP", u:"s"}, inr:{n:"INR", u:""}, ttpa:{n:"TTPa", u:"s"},
   ph:{n:"pH venoso", u:""}, urocult:{n:"Urocultura", txt:true}, hemocult:{n:"Hemocultura", txt:true}
 };
 const VIA_PROCS=["Nefrectomia","Nefrectomia do doador","Cistectomia","Prostatectomia","Exploração renal / nefrorrafia","Rafia vesical","Outro"];
@@ -314,7 +314,7 @@ const DESFECHO=["Alta hospitalar","Transferência","Óbito","Evasão"];
 const ant=p=>{const a=p.ant||(p.ant={});ANTCAT.forEach(([k])=>{if(!Array.isArray(a[k]))a[k]=[];});if(a.hda==null)a.hda="";return a;};
 function antTxt(p,k,label){if(!antSim(p,k)) return ant(p)[k].includes(NEGK[k])?NEGK[k]+".":`${label}: não informadas.`; const a=ant(p)[k].filter(x=>!/^Nega /.test(x)); if(!a.length) return `${label}: sim, sem especificar.`;
   const b=crBasal(p);return `${label}: ${a.map(x=>x==="DRC"?(b?`DRC (creatinina basal ${fmtNum(b,"cr")} mg/dL${p.ant.crBasalData?", "+p.ant.crBasalData:""})`:"DRC (creatinina basal não informada)"):x).join(", ")}.`;}
-const EXORDER = ["hb","leuc","plaq","cr","ur","na","k","ph","lact","pcr","inr","ttpa","urocult","hemocult"];
+const EXORDER = ["hb","leuc","plaq","cr","ur","na","k","ph","lact","pcr","tp","inr","ttpa","urocult","hemocult"];
 
 const ALT = {
   k:{t:(v)=>v>=5.5, ctrl:12, d:"≥ 5,5"},
@@ -669,7 +669,9 @@ function evolucao(p,tipo){
       const nw=grp.reduce((a,e)=>new Date(e.coleta)>new Date(a.coleta)?e:a), old=hrs(nw.coleta)>(pf.val||72); if(old) antigos=1;
       const vals=grp.filter(e=>!e.normal), nrm=grp.some(e=>e.normal);
       let t=`Exames de ${fmtD(nw.coleta)}: `;
-      if(vals.length) t+=vals.map(e=>`${EX[e.tipo].n} ${fmtNum(e.valor,e.tipo)}${EX[e.tipo].u?" "+EX[e.tipo].u:""}${e.tipo==="cr"&&crBasal(p)?` (basal ${fmtNum(crBasal(p),"cr")})`:""}`).join("; ")+".";
+      const tpE=vals.find(e=>e.tipo==="tp"), inE=vals.find(e=>e.tipo==="inr");
+      if(vals.length) t+=vals.filter(e=>!(tpE&&e===inE)).map(e=>e.tipo==="ttpa"&&num(e.valor)<10?`TTPa (relação) ${fmtNum(e.valor,e.tipo)}`
+        :`${EX[e.tipo].n} ${fmtNum(e.valor,e.tipo)}${EX[e.tipo].u?" "+EX[e.tipo].u:""}${e.tipo==="tp"&&inE?` (INR ${fmtNum(inE.valor,"inr")})`:""}${e.tipo==="cr"&&crBasal(p)?` (basal ${fmtNum(crBasal(p),"cr")})`:""}`).join("; ")+".";
       if(nrm) t+=vals.length?" Demais exames normais.":"exames normais.";
       L.push(t); } }
   { const co=(p.compl||[]).slice().sort((a,b)=>String(a.data).localeCompare(String(b.data)));

@@ -17,7 +17,7 @@
     [/^(URINA DE ROTINA|URINA TIPO|EAS\b|SUMARIO DE URINA)/,"eas"],
     [/^UROCULTURA/,"urocult"],[/^HEMOCULTURA/,"hemocult"]
   ];
-  const NOMES={hb:"Hemoglobina",leuc:"Leucócitos",plaq:"Plaquetas",cr:"Creatinina",ur:"Ureia",na:"Sódio",k:"Potássio",lact:"Lactato",pcr:"PCR",inr:"INR",ttpa:"TTPa (relação)",ph:"pH venoso"};
+  const NOMES={hb:"Hemoglobina",leuc:"Leucócitos",plaq:"Plaquetas",cr:"Creatinina",ur:"Ureia",na:"Sódio",k:"Potássio",lact:"Lactato",pcr:"PCR",tp:"TAP",inr:"INR",ttpa:"TTPa",ph:"pH venoso"};
 
   function parse(lines){
     const out=[], ign=[], cult=[]; let sec=null, pend=[], paciente="", nasc="", visto={};
@@ -39,8 +39,12 @@
         else if((m=L.match(new RegExp("^LEUCOCITOS\\s+"+NUM)))) push("leuc",numBR(m[1]),"",line);
         else if((m=L.match(new RegExp("^PLAQUETAS\\s+"+NUM)))) push("plaq",numBR(m[1]),"",line);
         continue; }
-      if(sec==="tp"){ if((m=L.match(new RegExp("\\b(INR|RNI)\\b[^\\d]{0,12}"+NUM)))) push("inr",numBR(m[2]),"",line); continue; }
-      if(sec==="ttpa"){ if((m=L.match(new RegExp("\\bRELACAO\\b[^\\d]{0,12}"+NUM)))) push("ttpa",numBR(m[1]),"",line); continue; }
+      if(sec==="tp"||sec==="ttpa"){
+        /* valor do paciente em segundos (nunca o controle/normal nem a relação); INR do TAP */
+        if(sec==="tp"&&(m=L.match(new RegExp("\\b(INR|RNI)\\b[^\\d]{0,12}"+NUM)))){ push("inr",numBR(m[2]),"",line); continue; }
+        if(/CONTROLE|NORMAL|REFERENCIA|RELACAO|ATIVIDADE|%/.test(L)) continue;
+        if(!pend.some(x=>x.k===sec)&&(m=L.match(new RegExp("^(?:TEMPO(?: DO PACIENTE)?|PACIENTE|RESULTADO|TAP|TP|TTPA|KTTP)\\b[^\\d]{0,20}"+NUM+"\\s*(?:S|SEG|SEGUNDOS)\\b")))) push(sec,numBR(m[1]),"s",line);
+        continue; }
       if(sec==="gaso"){
         if((m=L.match(new RegExp("^PH\\b[^\\d]{0,6}"+NUM)))) push("ph",numBR(m[1]),"",line);
         else if((m=L.match(new RegExp("^(LACTATO|ACIDO LATICO)\\b[^\\d]{0,6}"+NUM)))) push("lact",numBR(m[2]),"",line);
