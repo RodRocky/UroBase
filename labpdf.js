@@ -20,7 +20,7 @@
   const NOMES={hb:"Hemoglobina",leuc:"Leucócitos",plaq:"Plaquetas",cr:"Creatinina",ur:"Ureia",na:"Sódio",k:"Potássio",lact:"Lactato",pcr:"PCR",tp:"TAP",inr:"INR",ttpa:"TTPa",ph:"pH venoso"};
 
   function parse(lines){
-    const out=[], ign=[], cult=[]; let sec=null, pend=[], paciente="", nasc="", visto={};
+    const out=[], ign=[], cult=[], cults=[]; let sec=null, pend=[], cpend=[], cur=null, nomeAtb="", paciente="", nasc="", visto={};
     const push=(k,v,u,orig)=>{ if(isNaN(v)) return; pend.push({k,v,u:u||"",orig}); };
     for(const raw of lines){
       const line=raw.replace(/\s+/g," ").trim(); if(!line) continue;
@@ -30,10 +30,10 @@
       if((m=line.match(/Data\s+Nascimento:\s*(\d{2}\/\d{2}\/\d{4})/i))){ nasc=nasc||m[1]; }
       if((m=L.match(/^DATA DE COLETA:\s*(\d{2})\/(\d{2})\/(\d{4})\D+(\d{1,2}):(\d{2})/))){
         const dt=`${m[3]}-${m[2]}-${m[1]}T${m[4].padStart(2,"0")}:${m[5]}`;
-        pend.forEach(x=>out.push({...x,coleta:dt})); pend=[]; continue; }
+        pend.forEach(x=>out.push({...x,coleta:dt})); pend=[]; cpend.forEach(c=>cults.push({...c,coleta:dt})); cpend=[]; cur=null; continue; }
       const s=SECS.find(([re])=>re.test(L));
       if(s&&!L.includes(":")&&L.length<90){
-        sec=s[1]; if(sec==="eas"||sec==="urocult"||sec==="hemocult"){ if(!visto[sec]){ (sec==="eas"?ign:cult).push(sec==="eas"?"Urina de rotina (EAS)":sec==="urocult"?"Urocultura":"Hemocultura"); visto[sec]=1; } } continue; }
+        sec=s[1]; if(sec==="urocult"||sec==="hemocult"){ cur={tipo:sec,status:null,germe:"",ufc:"",atb:[],resist:[]}; cpend.push(cur); nomeAtb=""; } if(sec==="eas"||sec==="urocult"||sec==="hemocult"){ if(!visto[sec]){ (sec==="eas"?ign:cult).push(sec==="eas"?"Urina de rotina (EAS)":sec==="urocult"?"Urocultura":"Hemocultura"); visto[sec]=1; } } continue; }
       if(sec==="hemo"){
         if((m=L.match(new RegExp("^HEMOGLOBINA\\s+"+NUM)))) push("hb",numBR(m[1]),"g/dL",line);
         else if((m=L.match(new RegExp("^LEUCOCITOS\\s+"+NUM)))) push("leuc",numBR(m[1]),"",line);
@@ -49,6 +49,19 @@
         if((m=L.match(new RegExp("^PH\\b[^\\d]{0,6}"+NUM)))) push("ph",numBR(m[1]),"",line);
         else if((m=L.match(new RegExp("^(LACTATO|ACIDO LATICO)\\b[^\\d]{0,6}"+NUM)))) push("lact",numBR(m[2]),"",line);
         continue; }
+      if((sec==="urocult"||sec==="hemocult")&&cur){
+        if((m=L.match(/^RESULTADO\s*:?\s*(POSITIV|NEGATIV)/))){ cur.status=m[1]==="POSITIV"?"Positiva":"Negativa"; continue; }
+        if(/NAO HOUVE CRESCIMENTO|SEM CRESCIMENTO|AUSENCIA DE CRESCIMENTO/.test(L)){ cur.status=cur.status||"Negativa"; continue; }
+        if((m=line.match(/^(?:germe|microrganismo|microorganismo|organismo)\s*:\s*(.+)$/i))){ cur.germe=m[1].trim(); if(!cur.status) cur.status="Positiva"; continue; }
+        if((m=line.match(/^(?:col[oô]nia|contagem)\s*:\s*(.+)$/i))){ cur.ufc=m[1].trim(); continue; }
+        if(/\bESBL\b/.test(L)&&!cur.resist.includes("ESBL")) cur.resist.push("ESBL");
+        if(/CARBAPENEMASE|\bKPC\b|\bNDM\b/.test(L)&&!cur.resist.includes("Carbapenemase (KPC/NDM)")) cur.resist.push("Carbapenemase (KPC/NDM)");
+        if(/^(METODO|NOTA|S - |I - |R - |RESPONSAVEL|NUCLEO|ANTIMICROBIANOS|MATERIAL)/.test(L)){ nomeAtb=""; continue; }
+        const R_=x=>x==="SENSIVEL"?"S":x==="RESISTENTE"?"R":"I";
+        if((m=L.match(/^([A-Z][A-Z0-9 \/+\-]*?)\s+(SENSIVEL|RESISTENTE|INTERMEDIARIO)\b/))){ cur.atb.push({n:m[1].trim(),r:R_(m[2]),orig:line}); nomeAtb=""; continue; }
+        if((m=L.match(/^(SENSIVEL|RESISTENTE|INTERMEDIARIO)\b/))&&nomeAtb){ cur.atb.push({n:nomeAtb,r:R_(m[1]),orig:line}); nomeAtb=""; continue; }
+        if(/^[A-Z][A-Z \/+\-]{2,40}$/.test(L.trim())){ if(!nomeAtb) nomeAtb=L.trim().replace(/[\s+\/-]+$/,""); continue; }
+        continue; }
       if(sec==="eas"||sec==="urocult"||sec==="hemocult") continue;
       if(sec&&(m=L.match(new RegExp("^RESULTADO\\s*:?\\s*"+NUM+"\\s*([^\\s]+)?")))){
         let v=numBR(m[1]); const u=(line.match(/resultado\s*:?\s*[\d.,]+\s*(\S+)?/i)||[])[1]||"";
@@ -56,12 +69,14 @@
         push(sec,v,u,line); sec=null; continue; }
     }
     /* sem "Data de Coleta" no fim: fica sem data */
-    pend.forEach(x=>out.push({...x,coleta:null}));
+    pend.forEach(x=>out.push({...x,coleta:null})); cpend.forEach(c=>cults.push({...c,coleta:null}));
     /* fica o mais recente de cada exame */
     const por={}; out.forEach(x=>{ const a=por[x.k]; if(!a||String(x.coleta||"")>String(a.coleta||"")) por[x.k]=x; });
     const itens=Object.values(por);
     const coletas=[...new Set(itens.map(x=>x.coleta).filter(Boolean))].sort();
-    return {paciente,nasc,itens,coletas,ignorados:ign,culturas:cult,nomes:NOMES};
+    /* cultura mais recente de cada tipo, só as que têm resultado */
+    const cpor={}; cults.filter(c=>c.status).forEach(c=>{ const a=cpor[c.tipo]; if(!a||String(c.coleta||"")>String(a.coleta||"")) cpor[c.tipo]=c; });
+    return {paciente,nasc,itens,coletas,ignorados:ign,culturas:cult,cults:Object.values(cpor),nomes:NOMES};
   }
 
   /* reconstrói linhas a partir das posições do texto (cada página) */

@@ -1165,7 +1165,7 @@ function tQuadro(p){
   <div class="block"><h3>Cirurgia</h3><div class="small">${p.status==="operado"?(p.procFeito&&p.procFeito.nome?`Operado: <b>${esc(pfNome(p.procFeito))}</b>`:`<span class="alert warn">Operado, sem procedimento marcado.</span>`):p.status==="conservador"?"Conduta conservadora.":`Aguardando: <b>${p.proc?esc(procNome(p.proc,p.procOutro,p.procVia)):"procedimento a definir"}</b>${p.decisao?" · decisão em "+fmtDT(p.decisao):" · sem hora da decisão"}`}</div>
     <button class="btn sm ghost" style="margin-top:6px" data-act="tab" data-v="cirurgia">Decisão e registro na aba Cirurgia</button></div>
   <div class="block"><h3>Plano</h3>${chips("plano",PLANO,p.plano,true)}
-    <div class="field"><label for="f_obs">Complemento curto (opcional)</label><input id="f_obs" data-f="obs" value="${esc(p.obs)}" maxlength="140"></div></div>
+    <div class="field"><label for="f_obs">Complemento (opcional)</label><textarea id="f_obs" data-f="obs" rows="3">${esc(p.obs)}</textarea></div></div>
   ${(()=>{const d=discNomes(p), extra=d.filter(n=>!S.staff.includes(n));
     return `<div class="block"><h3>Caso discutido com</h3>
     <div class="chips">${[...S.staff,...extra].map(n=>`<button type="button" class="chip" data-act="disc" data-v="${esc(n)}" aria-pressed="${d.includes(n)}">${esc(n)}</button>`).join("")}<button type="button" class="chip" data-act="disc" data-v="__nao" aria-pressed="${!d.length}">Não discutido</button></div>
@@ -1234,22 +1234,50 @@ function labBox(p){ const L=S.labImp&&S.labImp.pid===p.id?S.labImp:null;
   if(L){ const pn=semAcU(L.paciente).split(/\s+/)[0], an=semAcU(p.nome).split(/[\s.]+/)[0], dif=pn&&an&&pn!==an;
     h+=`<div style="margin-top:10px">${dif?`<div class="tag crit" style="display:inline-block;margin-bottom:6px">Nome no PDF diferente do paciente aberto: confira antes de lançar</div>`:""}
       <div class="small">Paciente no PDF: <b>${esc(L.paciente||"não encontrado")}</b>${L.nasc?` · nasc. ${esc(L.nasc)}`:""}</div>
-      <div class="small">Coleta: <b>${L.coleta?fmtDT(fromLocal(L.coleta)):"não encontrada (confira a data)"}</b></div>
+      ${L.ok.length?`<div class="small">Coleta: <b>${L.coleta?fmtDT(fromLocal(L.coleta)):"não encontrada (confira a data)"}</b>${L.antes?` <span class="tag warn">antes desta internação</span>`:""}</div>`:""}
       <div class="small">Preenchidos: ${L.ok.length?L.ok.map(esc).join(", "):"nenhum"}</div>
       ${L.velhos.length?`<div class="small muted">De coleta anterior, não preenchidos: ${L.velhos.map(esc).join(", ")}</div>`:""}
       ${L.ign.length?`<div class="small muted">Sem campo no app: ${L.ign.map(esc).join(", ")}</div>`:""}
+      ${L.ci?`<div class="small" style="margin-top:6px"><b>${esc(L.ci.nome)}</b> (coleta ${L.ci.coleta?fmtDT(fromLocal(L.ci.coleta)):"não encontrada"})${L.ci.antes?` <span class="tag warn">antes desta internação</span>`:""}: ${esc(L.ci.status)}${L.ci.germe?", "+esc(L.ci.germe):""}${L.ci.ufc?" ("+esc(L.ci.ufc)+")":""}. Preenchida em Culturas${L.ci.pend?", no lugar da que estava pendente":""}: confira e toque em ${L.ci.pend?"Salvar resultado":"Lançar"}.
+        ${L.ci.status==="Positiva"?`<div class="small muted">${L.ci.nS} sensíve${L.ci.nS===1?"l":"is"} marcado${L.ci.nS===1?"":"s"} no antibiograma.${L.ci.outro?" Germe fora da lista do app: entrou como \"Outra\" com o nome do laudo.":""}${L.ci.fora.length?` Sensíveis sem opção no app (não entram): ${L.ci.fora.map(esc).join(", ")}.`:""}</div>`:""}</div>`:""}
       ${L.cult.length?`<div class="small muted">${L.cult.map(esc).join(", ")} no PDF: lance em Culturas.</div>`:""}</div>`; }
   return h+`</div>`; }
+
+/* cultura lida do PDF -> formulário de Culturas (germe e antibióticos pelas listas do app) */
+const atbK=s=>semAcU(s).replace(/[^A-Z]/g,"");
+const ATB_ALIAS={CEFEPIMA:"Cefepime",CIPROFLOXACINA:"Ciprofloxacino",LEVOFLOXACINA:"Levofloxacino",AMOXICILINAACIDOCLAVULANICO:"Amoxicilina-clavulanato",
+  POLIMIXINA:"Polimixina B",COLISTINA:"Polimixina B",NITROFURANTOINA:"Nitrofurantoína",CEFTAZIDIMAAVIBACTAM:"Ceftazidima-avibactam"};
+function atbApp(n,lista){ const k=atbK(n); if(ATB_ALIAS[k]&&lista.includes(ATB_ALIAS[k])) return ATB_ALIAS[k];
+  if(/^SULFAMETOXAZOL|^TRIMETOPRIM/.test(k)) return lista.find(x=>/^Sulfametoxazol/.test(x))||null;
+  return lista.find(x=>atbK(x)===k)||null; }
+function germeApp(g){ const k=semAcU(g).replace(/\s+/g," ").trim(); if(!k) return {germe:null,outro:""};
+  const ex=GERMES.find(x=>semAcU(x)===k); if(ex) return {germe:ex,outro:""};
+  const gen=k.split(" ")[0], spp=GERMES.find(x=>semAcU(x)===gen+" SPP."); if(spp) return {germe:spp,outro:g.trim()};
+  return /^CANDIDA|^LEVEDURA|^FUNG/.test(k)?{germe:"Outro fungo",outro:g.trim()}:{germe:"Outra bactéria",outro:g.trim()}; }
+function labCult(c,p){
+  const pos=c.status==="Positiva", gm=pos?germeApp(c.germe):{germe:null,outro:""}, fungo=gm.germe&&isFungo(gm.germe), lista=fungo?TSA_F:TSA_B;
+  const sens=[], fora=[]; if(pos) c.atb.filter(a=>a.r!=="R").forEach(a=>{ const n=atbApp(a.n,lista); if(n){ if(!sens.includes(n)) sens.push(n); } else fora.push(a.n.charAt(0)+a.n.slice(1).toLowerCase()); });
+  const dt=c.coleta||toLocal(new Date().toISOString());
+  const pend=(p.exames||[]).filter(e=>e.tipo===c.tipo&&e.valor==="Pendente"&&Math.abs(new Date(e.coleta)-new Date(fromLocal(dt)))<72*3600e3).sort((a,b)=>new Date(b.coleta)-new Date(a.coleta))[0];
+  S.exTipo=c.tipo; S.cf={tipo:c.tipo,status:c.status,germe:gm.germe,germeOutro:gm.outro,resist:pos&&!fungo?c.resist.slice():[],sens,coleta:dt,editId:pend?pend.id:null};
+  return {tipo:c.tipo,nome:EX[c.tipo].n,status:c.status,germe:c.germe,outro:!!gm.outro&&/^Outr/.test(gm.germe||""),ufc:c.ufc,coleta:c.coleta,nS:sens.length,fora,pend:!!pend,
+    antes:!!(c.coleta&&p.dih&&new Date(fromLocal(c.coleta))<new Date(p.dih))};
+}
 async function labLer(file,p){
   if(!file) return; if(!window.LabPDF){toast("Leitor indisponível");return;}
   toast("Lendo PDF…");
   try{ const r=await window.LabPDF.read(file);
-    const ult=r.coletas[r.coletas.length-1]||null, usa=r.itens.filter(x=>!ult||x.coleta===ult), velhos=r.itens.filter(x=>ult&&x.coleta!==ult);
-    if(!usa.length){toast("Nenhum exame do app encontrado no PDF");return;}
-    const v={}; usa.forEach(x=>{v[x.k]=String(x.v).replace(".",",");});
-    S.exB={dt:ult||toLocal(new Date().toISOString()),v,n:{}};
-    S.labImp={pid:p.id,paciente:r.paciente,nasc:r.nasc,coleta:ult,ok:usa.map(x=>EX[x.k].n),velhos:velhos.map(x=>EX[x.k].n),ign:r.ignorados,cult:r.culturas};
-    render(); toast(`${usa.length} exame${usa.length>1?"s":""} preenchido${usa.length>1?"s":""}: confira e lance`);
+    // a coleta mais recente e as que foram até 2 h antes dela (hemograma e bioquímica costumam diferir em minutos)
+    const ult=r.coletas[r.coletas.length-1]||null, perto=x=>!ult||(x.coleta&&new Date(ult)-new Date(x.coleta)<=2*3600e3);
+    const usa=r.itens.filter(perto), velhos=r.itens.filter(x=>!perto(x));
+    const cs=(r.cults||[]).map(c=>c), cl=cs.sort((a,b)=>String(b.coleta||"").localeCompare(String(a.coleta||"")))[0]||null;
+    if(!usa.length&&!cl){toast("Nenhum exame do app encontrado no PDF");return;}
+    if(usa.length){ const v={}; usa.forEach(x=>{v[x.k]=String(x.v).replace(".",",");}); S.exB={dt:ult||toLocal(new Date().toISOString()),v,n:{}}; }
+    const ci=cl?labCult(cl,p):null;
+    const outrasC=(r.culturas||[]).filter(n=>!ci||n!==ci.nome);
+    S.labImp={pid:p.id,paciente:r.paciente,nasc:r.nasc,coleta:usa.length?ult:null,ok:usa.map(x=>EX[x.k].n),velhos:velhos.map(x=>EX[x.k].n),ign:r.ignorados,cult:outrasC,ci,
+      antes:!!(usa.length&&ult&&p.dih&&new Date(fromLocal(ult))<new Date(p.dih))};
+    render(); toast(`${usa.length?usa.length+" exame"+(usa.length>1?"s":""):""}${usa.length&&ci?" e ":""}${ci?ci.nome.toLowerCase():""} preenchido${usa.length+(ci?1:0)>1?"s":""}: confira e lance`);
   }catch(e){ console.warn(e); toast("Não consegui ler o PDF: "+(e&&e.message||"erro")); }
 }
 
