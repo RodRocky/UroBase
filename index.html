@@ -86,6 +86,14 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .pill.big{height:34px;min-width:46px;font-size:17px;border-radius:8px}
 
 .list{display:flex;flex-direction:column;gap:10px;margin-top:4px}
+/* computador: telas de lista ocupam a largura toda; o quadro vira grade de cards */
+@media (min-width:1000px){
+  #app[data-v=list],#app[data-v=mapa],#app[data-v=enf],#app[data-v=auditoria],#app[data-v=dj],#app[data-v=escala],#app[data-v=ti]{max-width:none;padding-left:32px;padding-right:32px}
+  #app[data-v=detail],#app[data-v=novo],#app[data-v=equipe]{max-width:860px}
+  body:has(#app[data-v=detail]) .footer-act .in{max-width:828px}
+  #app[data-v=list] .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));align-items:start}
+  #app[data-v=list] .list .sectionlabel,#app[data-v=list] .list .empty{grid-column:1/-1}
+}
 .sectionlabel{font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600;margin:14px 2px 2px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;text-align:left;width:100%;position:relative;overflow:hidden}
 .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--lvl,transparent)}
@@ -362,6 +370,8 @@ const POSTOS=["P1","P2","P3"], SORD=SETORES.map(x=>x[0]);
 const setorDe=p=>p.setor||"enf";
 const isPS=p=>setorDe(p)==="ps";
 /* 7º andar = enfermaria da urologia (leitos 7xx); enfermaria com outro número = andar de outra clínica */
+const ordLeitoG=p=>{const s=setorDe(p); return isAndar(p)?0:s==="enf"?1:/^UTI/.test(s)?2:s==="SRPA"?3:s==="ps"?4:5;};
+const ordLeitoK=p=>setorDe(p)==="ps"?String(postoN(p)):String(p.leito||"zzz").trim();
 const isAndar=p=>setorDe(p)==="enf"&&/^\s*7/.test(String(p.leito||"")), isForaAndar=p=>setorDe(p)==="enf"&&!isAndar(p);
 const isSRPA=p=>setorDe(p)==="SRPA";
 const leitoOpc=v=>/^UTI|^SRPA$/.test(v);
@@ -786,6 +796,7 @@ const STAFF0=["Dr. Rodrigo","Dra. Helena R.","Dr. Sérgio T.","Dra. Camila V."];
 const CHEFE0="Dr. Rodrigo";
 const mail0=n=>n.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/^(dra?|r\d)\.?\s+/,"").replace(/[^a-z]+/g,".").replace(/^\.|\.$/g,"")+"@hospital.exemplo";
 let S={enf:ENF0.slice(),device:"cel",loginSel:null,loginPw:false,qrSeed:1,qrAt:Date.now(),lastAct:Date.now(),ti:{nome:"",tel:""},chefeLog:[],tiEdit:false,chefe:CHEFE0,emails:{},forgot:false,confirmChefe:null,res:RES0.slice(),audit:[],af:null,exView:"ult",antOut:null,staff:STAFF0.slice(),patients:[],role:"res",view:"list",sel:null,tab:"resumo",filter:"todos",pendLv:null,pendMot:null,confirmAlta:false,exTipo:"hb"};
+try{ S.ord=localStorage.getItem("urobase-ordem")==="leito"?"leito":"grav"; }catch(e){}
 function load(){try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);if(d&&d.device)S.device=d.device;}}catch(e){} S.patients=[]; S.audit=[]; try{localStorage.setItem(KEY,JSON.stringify({device:S.device}));}catch(e){}}
 function save(){syncNow();try{localStorage.setItem(KEY,JSON.stringify({device:S.device}));}catch(e){}}
 const IDLE_MS=5*60*1000;
@@ -844,7 +855,8 @@ function toast(t){const el=document.getElementById("toast");el.textContent=t;el.
 /* ---------- telas ---------- */
 const app=document.getElementById("app");
 function render(){
-  if(!S.user) { app.innerHTML=vLogin(); return; }
+  if(!S.user) { app.dataset.v="login"; app.innerHTML=vLogin(); return; }
+  app.dataset.v=isTI()?"ti":isEnf()?"enf":isSec()?"mapa":S.view;
   if(isTI()) { app.innerHTML=vTI(); return; }
   if(isEnf()) { app.innerHTML=vEnf(); return; }
   if(isSec()) { S.view="mapa"; app.innerHTML=vMapa(); return; }
@@ -935,18 +947,21 @@ function vList(){
   const counts=[...LV.slice(0,1),"J",...LV.slice(1)].map(l=>[l,q.filter(p=>l==="J"?isJ(p):!isJ(p)&&p.nivel===l).length]).filter(x=>x[1]);
   const fl_=S.floc||"todos", inLoc=p=>fl_==="ps"?isPS(p):fl_==="srpa"?isSRPA(p):fl_==="enfuti"?!isPS(p)&&!isSRPA(p):fl_==="parecer"?!!p.parecer:fl_==="andar"?isAndar(p):fl_==="fora"?isForaAndar(p):true;
   const flt=p=>inLoc(p)&&(S.filter==="alerta"?alertas(p).some(a=>a.n!=="info"):S.filter==="naorev"?!revisadoOk(p):S.filter==="nefro"?(p.status==="aguardando"&&/nefrostomia/i.test(p.proc||"")):true);
-  const qf=q.filter(flt), ff=f.filter(flt), ef=el.filter(flt);
+  const qf=q.filter(flt), ff=f.filter(flt), ef=el.filter(flt), porLeito=S.ord==="leito";
+  const lf=porLeito?[...qf,...ef,...ff].sort((a,b)=>ordLeitoG(a)-ordLeitoG(b)||String(ordLeitoK(a)).localeCompare(String(ordLeitoK(b)),"pt",{numeric:true})):[];
   const now=new Date();
   return `${banner()}<header class="top">
     <div class="toprow"><div><h1 class="brand">Uro<span>Base</span></h1><div class="small muted">${pad(now.getDate())}/${pad(now.getMonth()+1)} · ${S.patients.length} internados${podeMapa()?` · <button class="del" data-act="mapa">Mapa cirúrgico</button>`:""}${escPode()?` · <button class="del" data-act="escala">Escala</button>`:""}${["staff","res"].includes(S.role)?(()=>{const d=djPend();return ` · <button class="del" data-act="djver">Duplo J${d.n?` (${d.n}${d.venc?`, ${d.venc} vencido${d.venc>1?"s":""}`:""})`:""}</button>`;})():""}${S.role==="staff"?` · <button class="del" data-act="equipe">Usuários</button>${isChefe()?` · <button class="del" data-act="auditoria">Auditoria</button>`:""}`:""}</div></div>${roleSeg()}</div>
     <div class="counts">${counts.map(([l,n])=>`<span class="count"><span class="pill ${l}">${l}</span><span class="mono">${n}</span></span>`).join("")}${el.length?`<span class="count"><span class="pill fora">ELET</span><span class="mono">${el.length}</span></span>`:""}${f.length?`<span class="count"><span class="pill fora">PÓS</span><span class="mono">${f.length}</span></span>`:""}</div>
     <div class="filters" role="group" aria-label="Local" style="flex-wrap:wrap;overflow:visible">${[["todos","Todos"],["ps","Pronto-Socorro"],["srpa","SRPA"],["enfuti","Enfermaria/UTI"],["andar","7º andar"],["fora","Fora do andar"],["parecer","Pareceres"]].map(([v,t])=>`<button data-act="floc" data-v="${v}" aria-pressed="${fl_===v}">${t} <span class="mono">${S.patients.filter(v==="ps"?isPS:v==="srpa"?isSRPA:v==="enfuti"?(p=>!isPS(p)&&!isSRPA(p)):v==="parecer"?(p=>!!p.parecer):v==="andar"?isAndar:v==="fora"?isForaAndar:(()=>true)).length}</span></button>`).join("")}</div>
     <div class="filters" role="group" aria-label="Filtro">${[["todos","Todos"],["alerta","Com pendência"],["naorev","Não revisados"],["nefro","Aguardando nefrostomia"]].map(([v,t])=>`<button data-act="filter" data-v="${v}" aria-pressed="${S.filter===v}">${t}</button>`).join("")}</div>
+    <div class="filters" role="group" aria-label="Ordem"><button data-act="ord" data-v="grav" aria-pressed="${!porLeito}">Ordem por gravidade</button><button data-act="ord" data-v="leito" aria-pressed="${porLeito}">Ordem por leito</button></div>
   </header>
   <div class="list">
+    ${porLeito?(lf.length?`<div class="sectionlabel">Por leito: 7º andar primeiro, depois outros andares, UTI, SRPA e PS</div>`+lf.map(card).join(""):""):`
     ${qf.length?`<div class="sectionlabel">Fila cirúrgica, em ordem de prioridade</div>`+qf.map(card).join(""):""}
     ${ef.length?`<div class="sectionlabel">Cirurgias eletivas programadas</div>`+ef.map(card).join(""):""}
-    ${ff.length?`<div class="sectionlabel">Pós-operatório e conservador</div>`+ff.map(card).join(""):""}
+    ${ff.length?`<div class="sectionlabel">Pós-operatório e conservador</div>`+ff.map(card).join(""):""}`}
     ${!qf.length&&!ff.length&&!ef.length?`<div class="empty">Nenhum paciente neste filtro.</div>`:""}
   </div>
   <button class="fab" data-act="novo">+ Internar paciente</button>`;
@@ -1042,7 +1057,7 @@ function flCalcPac(p){ const L=calcs(p); const k=L.find(x=>x.alvo)||L[0]; return
 function flPacBox(p){ const j=flJJPac(p); if(!j||!["staff","res"].includes(S.role)) return ""; const na=(S.fila||[]).find(x=>x.pac===p.id);
   return `<div class="block"><h3>Fila de LECO</h3>${na?`<div class="note">Já está na fila de LECO desde ${flDBR(na.em)}.</div>`:`<div class="note">Paciente com duplo J. Envie para a fila de LECO: nome, cálculo e data do implante vão preenchidos; complete SISREG, telefone e densidade.</div><button class="btn sm" data-act="flpac" data-id="${p.id}">Enviar para a fila de LECO</button>`}</div>`; }
 function tResumo(p){ return tResumo0(p)+flPacBox(p); }
-function tResumo0(p){ return urgPacBox(p)+tResumoU(p); }
+function tResumo0(p){ return tResumoU(p)+urgPacBox(p); }
 function tResumoU(p){
   const al=alertas(p), lg=(p.logEvo||[]), u=lg[lg.length-1];
   let ev;
@@ -2109,6 +2124,7 @@ document.addEventListener("click",ev=>{
     case "dask": S.askNext=()=>{}; break;
     case "filter": S.filter=v; break;
     case "floc": S.floc=v; break;
+    case "ord": S.ord=v==="leito"?"leito":"grav"; try{localStorage.setItem("urobase-ordem",S.ord);}catch(e){} break;
     case "open": S.sel=b.dataset.id; S.view="detail"; S.tab="resumo"; S.pendLv=null; S.confirmAlta=false; S.exB=null; S.askReg=null; newBase(); window.scrollTo(0,0); break;
     case "back": guard(()=>{S.view="list"; S.sel=null; S.base=null; window.scrollTo(0,0);}); break;
     case "tab": if(v===S.tab) break; guard(()=>{S.tab=v; newBase(); window.scrollTo(0,0);}); break;
