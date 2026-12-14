@@ -361,6 +361,8 @@ const SETORES=[["enf","Enfermaria"],["ps","Pronto-Socorro (posto)"],["SRPA","SRP
 const POSTOS=["P1","P2","P3"], SORD=SETORES.map(x=>x[0]);
 const setorDe=p=>p.setor||"enf";
 const isPS=p=>setorDe(p)==="ps";
+/* 7º andar = enfermaria da urologia (leitos 7xx); enfermaria com outro número = andar de outra clínica */
+const isAndar=p=>setorDe(p)==="enf"&&/^\s*7/.test(String(p.leito||"")), isForaAndar=p=>setorDe(p)==="enf"&&!isAndar(p);
 const isSRPA=p=>setorDe(p)==="SRPA";
 const leitoOpc=v=>/^UTI|^SRPA$/.test(v);
 const postoN=p=>String(p.leito||"").replace(/^P/i,"");
@@ -931,14 +933,14 @@ function vList(){
   if(SH.mode==="live"&&!SH.ready) return `${banner()}<header class="top"><div class="toprow"><div><h1 class="brand">Uro<span>Base</span></h1><div class="small muted">${!SH.ready?(SH.stale?"Não foi possível carregar os dados ainda. Verifique a conexão; a página continua tentando.":"Carregando o quadro compartilhado…"):"Quadro vazio. Toque em “Restaurar exemplo”, no topo, para carregar os pacientes fictícios."}</div></div>${roleSeg()}</div></header>`;
   const {q,f,el}=ordenar(S.patients);
   const counts=[...LV.slice(0,1),"J",...LV.slice(1)].map(l=>[l,q.filter(p=>l==="J"?isJ(p):!isJ(p)&&p.nivel===l).length]).filter(x=>x[1]);
-  const fl_=S.floc||"todos", inLoc=p=>fl_==="ps"?isPS(p):fl_==="srpa"?isSRPA(p):fl_==="enfuti"?!isPS(p)&&!isSRPA(p):fl_==="parecer"?!!p.parecer:true;
+  const fl_=S.floc||"todos", inLoc=p=>fl_==="ps"?isPS(p):fl_==="srpa"?isSRPA(p):fl_==="enfuti"?!isPS(p)&&!isSRPA(p):fl_==="parecer"?!!p.parecer:fl_==="andar"?isAndar(p):fl_==="fora"?isForaAndar(p):true;
   const flt=p=>inLoc(p)&&(S.filter==="alerta"?alertas(p).some(a=>a.n!=="info"):S.filter==="naorev"?!revisadoOk(p):S.filter==="nefro"?(p.status==="aguardando"&&/nefrostomia/i.test(p.proc||"")):true);
   const qf=q.filter(flt), ff=f.filter(flt), ef=el.filter(flt);
   const now=new Date();
   return `${banner()}<header class="top">
     <div class="toprow"><div><h1 class="brand">Uro<span>Base</span></h1><div class="small muted">${pad(now.getDate())}/${pad(now.getMonth()+1)} · ${S.patients.length} internados${podeMapa()?` · <button class="del" data-act="mapa">Mapa cirúrgico</button>`:""}${escPode()?` · <button class="del" data-act="escala">Escala</button>`:""}${["staff","res"].includes(S.role)?(()=>{const d=djPend();return ` · <button class="del" data-act="djver">Duplo J${d.n?` (${d.n}${d.venc?`, ${d.venc} vencido${d.venc>1?"s":""}`:""})`:""}</button>`;})():""}${S.role==="staff"?` · <button class="del" data-act="equipe">Usuários</button>${isChefe()?` · <button class="del" data-act="auditoria">Auditoria</button>`:""}`:""}</div></div>${roleSeg()}</div>
     <div class="counts">${counts.map(([l,n])=>`<span class="count"><span class="pill ${l}">${l}</span><span class="mono">${n}</span></span>`).join("")}${el.length?`<span class="count"><span class="pill fora">ELET</span><span class="mono">${el.length}</span></span>`:""}${f.length?`<span class="count"><span class="pill fora">PÓS</span><span class="mono">${f.length}</span></span>`:""}</div>
-    <div class="filters" role="group" aria-label="Local" style="flex-wrap:wrap;overflow:visible">${[["todos","Todos"],["ps","Pronto-Socorro"],["srpa","SRPA"],["enfuti","Enfermaria/UTI"],["parecer","Pareceres"]].map(([v,t])=>`<button data-act="floc" data-v="${v}" aria-pressed="${fl_===v}">${t} <span class="mono">${S.patients.filter(v==="ps"?isPS:v==="srpa"?isSRPA:v==="enfuti"?(p=>!isPS(p)&&!isSRPA(p)):v==="parecer"?(p=>!!p.parecer):(()=>true)).length}</span></button>`).join("")}</div>
+    <div class="filters" role="group" aria-label="Local" style="flex-wrap:wrap;overflow:visible">${[["todos","Todos"],["ps","Pronto-Socorro"],["srpa","SRPA"],["enfuti","Enfermaria/UTI"],["andar","7º andar"],["fora","Fora do andar"],["parecer","Pareceres"]].map(([v,t])=>`<button data-act="floc" data-v="${v}" aria-pressed="${fl_===v}">${t} <span class="mono">${S.patients.filter(v==="ps"?isPS:v==="srpa"?isSRPA:v==="enfuti"?(p=>!isPS(p)&&!isSRPA(p)):v==="parecer"?(p=>!!p.parecer):v==="andar"?isAndar:v==="fora"?isForaAndar:(()=>true)).length}</span></button>`).join("")}</div>
     <div class="filters" role="group" aria-label="Filtro">${[["todos","Todos"],["alerta","Com pendência"],["naorev","Não revisados"],["nefro","Aguardando nefrostomia"]].map(([v,t])=>`<button data-act="filter" data-v="${v}" aria-pressed="${S.filter===v}">${t}</button>`).join("")}</div>
   </header>
   <div class="list">
