@@ -1178,7 +1178,7 @@ function tQuadro(p){
     <div class="field"><span class="flabel">Evacuações</span>${chips("clinica.evac",EVAC,cl.evac)}
       ${cl.evac==="Sem evacuações"?`<div class="inline" style="flex-wrap:nowrap;margin-top:6px"><label for="f_evd" class="small" style="flex:1">Há quantos dias (opcional)</label><input id="f_evd" type="number" inputmode="numeric" min="1" max="60" style="width:90px" data-f="clinica.evacDias" value="${cl.evacDias??""}"></div>`:""}</div>
     <div class="field"><span class="flabel">Exame físico</span>${chips("clinica.giord",GIORD,cl.giord)}
-      <textarea id="f_exf" data-f="clinica.exfis" rows="2" maxlength="300" placeholder="Ex.: dor lombar à direita, abdome flácido e indolor">${esc(cl.exfis||"")}</textarea>
+      <textarea id="f_exf" data-f="clinica.exfis" rows="3" placeholder="Ex.: dor lombar à direita, abdome flácido e indolor">${esc(cl.exfis||"")}</textarea>
       <span class="note">Na evolução entra como "Exame físico com …, sem outras alterações dignas de nota."</span></div>
     <div class="field"><span class="flabel">Antimicrobiano em uso?</span><div class="chips"><button type="button" class="chip" data-act="atbsn" data-v="nao" aria-pressed="${!(ab.length||cl.atbSim)}">Não</button><button type="button" class="chip" data-act="atbsn" data-v="sim" aria-pressed="${!!(ab.length||cl.atbSim)}">Sim</button></div>
       ${ab.length||cl.atbSim?`<span class="note">Marque os antimicrobianos (pode mais de um).</span><div class="chips">${[...ATB,...extras].map(n=>`<button type="button" class="chip" data-act="atbtog" data-v="${esc(n)}" aria-pressed="${abN.includes(n)}">${esc(n)}</button>`).join("")}<button type="button" class="chip" data-act="atbout" aria-pressed="${!!S.atbOut}">Outro</button></div>
@@ -1244,8 +1244,8 @@ function tExames(p){
     <div class="note">Exames que não estão na lista acima: laboratoriais (ex.: PSA), tomografia, ultrassom, cintilografia, radiografia e outros.</div>
     <div class="row2"><div class="field"><label for="co_tipo">Tipo</label><select id="co_tipo">${COMPL_T.map(t=>`<option>${t}</option>`).join("")}</select></div>
     <div class="field"><label for="co_data">Data</label><input id="co_data" type="date" value="${toLocal(new Date().toISOString()).slice(0,10)}"></div></div>
-    <div class="field"><label for="co_nome">Nome do exame</label><input id="co_nome" maxlength="60" autocomplete="off" placeholder="Ex.: PSA total, TC de abdome sem contraste"></div>
-    <div class="field"><label for="co_res">Resultado ou laudo resumido</label><textarea id="co_res" rows="2" maxlength="300" placeholder="Ex.: 8,2 ng/mL; hidronefrose moderada à direita"></textarea></div>
+    <div class="field"><label for="co_nome">Nome do exame</label><input id="co_nome" maxlength="120" autocomplete="off" placeholder="Ex.: PSA total, TC de abdome sem contraste"></div>
+    <div class="field"><label for="co_res">Resultado ou laudo resumido</label><textarea id="co_res" rows="3" placeholder="Ex.: 8,2 ng/mL; hidronefrose moderada à direita"></textarea></div>
     <button class="btn" type="submit">Adicionar exame</button>
     ${(p.compl||[]).length?`<ul class="log" style="margin-top:10px">${p.compl.slice().sort((a,b)=>String(b.data).localeCompare(String(a.data))).map(x=>`<li><span class="mono">${dataBR_(x.data)}</span> · <b>${esc(complNome(x))}</b>${x.tipo!=="Laboratorial"&&x.tipo!=="Outro"&&x.nome?` <span class="muted small">(${esc(x.tipo)})</span>`:""}<div class="small">${esc(x.res||"resultado não informado")}</div><button type="button" class="del" data-act="codel" data-id="${x.id}">apagar</button></li>`).join("")}</ul>`:""}
   </form>
@@ -1316,7 +1316,7 @@ function tAdm(p){
       <div class="field"><label for="f_crbd">De quando (opcional)</label><input id="f_crbd" data-f="ant.crBasalData" maxlength="20" placeholder="Ex.: ambulatório 08/2026" value="${esc(A_.crBasalData||"")}"></div></div>
       <div class="note">Com a basal preenchida, o app compara a creatinina com ela (alta ≥ 1,5× basal pelo KDIGO) em vez de usar o menor valor da internação.</div>`:""}
     ${its.length?"":`<div class="note">Marque quais.</div>`}`:""}</div>`;}).join("")+
-  `<div class="block"><h3>Resumo da admissão (opcional)</h3><textarea id="f_hda" data-f="ant.hda" rows="3" maxlength="400" placeholder="Ex.: dor lombar à direita há 3 dias, febre há 1 dia; TC com cálculo de 8 mm em ureter proximal direito">${esc(A_.hda)}</textarea>
+  `<div class="block"><h3>Resumo da admissão (opcional)</h3><textarea id="f_hda" data-f="ant.hda" rows="5" placeholder="Ex.: dor lombar à direita há 3 dias, febre há 1 dia; TC com cálculo de 8 mm em ureter proximal direito">${esc(A_.hda)}</textarea>
   <div class="note">Entra só na evolução de admissão.</div></div>`;
 }
 function spark(vals){
