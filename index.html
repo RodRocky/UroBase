@@ -1542,21 +1542,22 @@ function escEu(){ const nm=(S.user&&S.user.nome||"").replace(/^Dra?\.\s*/,"").tr
 function escTpl(f){ if(ESC.tpl[f]||ESC.tpl[f+"_l"]) return ESC.tpl[f]; ESC.tpl[f+"_l"]=1;
   fetch(f,{cache:"no-cache"}).then(r=>r.ok?r.text():Promise.reject(r.status)).then(t=>{ESC.tpl[f]=t; ESC.key=""; if(S.view==="escala") liveRender();}).catch(e=>{ESC.tpl[f+"_l"]=0; ESC.msg="Não consegui carregar a escala ("+e+")."; liveRender();}); return null; }
 const escJs=x=>JSON.stringify(x).replace(/</g,"\\u003c");
-function escKey(){ const a=S.escAba||"sem"; return [a,S.escConf||"",a==="fer"?escHash(JSON.stringify(ESC.draft||ESC.fer||{})):"",escHash(JSON.stringify(ESC.semana||0)),a==="ano"?escHash(JSON.stringify(isChefe()?[ESC.fer]:ESC.ano&&ESC.ano.src)):"",isChefe()?1:0,!!ESC.tpl["escala.html"],!!ESC.tpl["escala_ano.html"],ESC.msg].join("|"); }
+const escAbaCur=()=>isChefe()?(S.escAba||"sem"):"ano";
+function escKey(){ const a=escAbaCur(); return [a,S.escConf||"",a==="fer"?escHash(JSON.stringify(ESC.draft||ESC.fer||{})):"",escHash(JSON.stringify(ESC.semana||0)),a==="ano"?escHash(JSON.stringify(isChefe()?[ESC.fer]:ESC.ano&&ESC.ano.src)):"",isChefe()?1:0,!!ESC.tpl["escala.html"],!!ESC.tpl["escala_ano.html"],ESC.msg].join("|"); }
 function vEscala(){
-  const ch=isChefe(), a=S.escAba||"sem";
+  const ch=isChefe(), a=escAbaCur();
   const tab=(v,t)=>`<button type="button" class="chip" aria-pressed="${a===v}" data-act="escaba" data-v="${v}">${t}</button>`;
-  const conf=S.escConf?`<div class="block" style="border-color:var(--warn,#c90)"><div><b>${S.escConf==="sem"?"Salvar esta escala da semana para todos?":"Salvar as férias e os ajustes pontuais?"}</b></div><div class="note">${S.escConf==="sem"?"Ela passa a valer para todos os staffs e residentes, e o ano 2027 é recalculado.":"O ano 2027 é recalculado. Férias e ajustes ficam visíveis só para o chefe; os demais veem só a escala resultante."}</div><div style="display:flex;gap:8px"><button class="btn sm" data-act="escok">Confirmar</button><button class="btn sm ghost" data-act="esccancel">Cancelar</button></div></div>`:"";
+  const conf=S.escConf?`<div class="block" style="border-color:var(--warn,#c90)"><div><b>${S.escConf==="sem"?"Salvar esta escala da semana para todos?":"Salvar as férias?"}</b></div><div class="note">${S.escConf==="sem"?"Ela passa a valer para todos os staffs e residentes, e o ano 2027 é recalculado.":"O ano 2027 é recalculado. As férias ficam visíveis só para o chefe; os demais veem só a escala resultante."}</div><div style="display:flex;gap:8px"><button class="btn sm" data-act="escok">Confirmar</button><button class="btn sm ghost" data-act="esccancel">Cancelar</button></div></div>`:"";
   let corpo;
   if(!ESC.semana) corpo=`<div class="block"><div class="note">${SH.ready?"A escala ainda não foi carregada no sistema.":"Carregando…"}</div></div>`;
   else if(a==="fer"&&ch) corpo=vEscFer();
   else corpo=`<div id="escHost" style="width:min(1500px,calc(100vw - 16px));position:relative;left:50%;transform:translateX(-50%)">${ESC.msg?`<div class="note">${esc(ESC.msg)}</div>`:""}</div>`;
   return `${banner()}<div class="dhead"><div class="r"><button class="back" data-act="back">‹ Quadro</button><h2 style="font-size:17px">Escala Urologia</h2></div></div>
-  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin:12px 0 8px;position:relative;z-index:1"><div class="chips">${tab("sem","Semana")}${tab("ano","Ano 2027")}${ch?tab("fer","Férias e ajustes"):""}</div>${ch&&a==="sem"&&ESC.semana?`<button class="btn sm" data-act="escsalvar">Salvar escala</button>`:""}</div>${conf}${corpo}`;
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin:12px 0 8px;position:relative;z-index:1"><div class="chips">${ch?tab("sem","Semana")+tab("ano","Ano 2027")+tab("fer","Férias"):""}</div>${ch&&a==="sem"&&ESC.semana?`<button class="btn sm" data-act="escsalvar">Salvar escala</button>`:""}</div>${conf}${corpo}`;
 }
 function escMount(){
   const host=document.getElementById("escHost"); if(!host||!ESC.semana) return;
-  const a=S.escAba||"sem", f=a==="ano"?"escala_ano.html":"escala.html", tpl=escTpl(f); if(!tpl){ if(!ESC.msg) host.insertAdjacentHTML("beforeend",`<div class="note">Carregando…</div>`); return; }
+  const a=escAbaCur(), f=a==="ano"?"escala_ano.html":"escala.html", tpl=escTpl(f); if(!tpl){ if(!ESC.msg) host.insertAdjacentHTML("beforeend",`<div class="note">Carregando…</div>`); return; }
   let inj;
   if(a==="ano"){ const D=isChefe()?escAnoCalc(ESC.semana,ESC.fer,true):(ESC.ano||null);
     if(!D){ host.innerHTML=`<div class="block"><div class="note">O ano 2027 aparece aqui depois que o chefe abrir a escala.</div></div>`; return; }
@@ -1573,12 +1574,11 @@ function vEscFer(){
   const slots=ESC_ROWS.map(r=>r[0]+"|"+r[1]);
   const mud=JSON.stringify(F)!==JSON.stringify(ESC.fer||{ferias:[],pontual:[]});
   return `<div class="block"><h3 style="margin:0">Férias</h3><div class="note">Só o chefe vê. Os dias de férias saem da escala do ano.</div>
-  ${F.ferias.length?`<table class="esct"><tr><th>Médico</th><th>Início</th><th>Fim</th><th></th></tr>${F.ferias.map(([n,a,b],i)=>`<tr><td>${esc(n)}</td><td>${f(a)}</td><td>${f(b)}</td><td><button class="del" data-act="escferdel" data-v="${i}">remover</button></td></tr>`).join("")}</table>`:`<div class="note">Nenhuma férias lançada.</div>`}
+  ${F.ferias.length?(()=>{ const I=F.ferias.map((x,i)=>[x,i]).sort((p,q)=>p[0][0].localeCompare(q[0][0],"pt")||p[0][1].localeCompare(q[0][1])), G=[...new Set(I.map(x=>x[0][0]))];
+    return `<table class="esct"><tr><th>Médico</th><th>Início</th><th>Fim</th><th>Dias</th><th></th></tr>${G.map(n=>{ const R=I.filter(x=>x[0][0]===n), tot=R.reduce((t,[[,a,b]])=>t+Math.round((new Date(b+"T12:00")-new Date(a+"T12:00"))/864e5)+1,0);
+      return R.map(([[nn,a,b],i],k)=>`<tr${k===0?' style="border-top:2px solid var(--line)"':""}><td>${k===0?`<b>${esc(nn)}</b>${R.length>1?` <span class="small muted">(${tot} dias)</span>`:""}`:""}</td><td>${f(a)}</td><td>${f(b)}</td><td>${Math.round((new Date(b+"T12:00")-new Date(a+"T12:00"))/864e5)+1}</td><td><button class="del" data-act="escferdel" data-v="${i}">remover</button></td></tr>`).join(""); }).join("")}</table>`; })():`<div class="note">Nenhuma férias lançada.</div>`}
   <div class="escadd"><select id="escFn">${opt}</select><input type="date" id="escFa" min="2026-12-01" max="2028-01-31"><input type="date" id="escFb" min="2026-12-01" max="2028-01-31"><button class="btn sm ghost" data-act="escferadd">Adicionar férias</button></div></div>
-  <div class="block"><h3 style="margin:0">⚠ Alterações pontuais</h3><div class="note">Mudanças fora da regra num dia específico. Aparecem com ⚠ na escala para o staff perceber.</div>
-  ${F.pontual.length?`<table class="esct"><tr><th>Data</th><th>Plantão</th><th>Médico</th><th></th><th>Obs.</th><th></th></tr>${F.pontual.map(([d,sl,n,ac,o],i)=>`<tr><td>${f(d)}</td><td>${esc(sl.replace("|"," "))}</td><td>${esc(n)}</td><td>${ac==="sai"?"sai":"entra"}</td><td>${esc(o||"")}</td><td><button class="del" data-act="escptdel" data-v="${i}">remover</button></td></tr>`).join("")}</table>`:`<div class="note">Nenhuma alteração pontual.</div>`}
-  <div class="escadd"><input type="date" id="escPd" min="2027-01-01" max="2027-12-31"><select id="escPs">${slots.map(x=>`<option value="${esc(x)}">${esc(x.replace("|"," "))}</option>`).join("")}</select><select id="escPn">${opt}</select><select id="escPa"><option value="entra">entra</option><option value="sai">sai</option></select><input id="escPo" maxlength="80" placeholder="Observação (opcional)"><button class="btn sm ghost" data-act="escptadd">Adicionar alteração</button></div></div>
-  <div style="display:flex;gap:8px;margin-top:12px"><button class="btn" data-act="escfersalvar" ${mud?"":"disabled"}>Salvar férias e ajustes</button>${mud?`<button class="btn ghost" data-act="escferdesc">Descartar mudanças</button>`:""}</div>`;
+  <div style="display:flex;gap:8px;margin-top:12px"><button class="btn" data-act="escfersalvar" ${mud?"":"disabled"}>Salvar férias</button>${mud?`<button class="btn ghost" data-act="escferdesc">Descartar mudanças</button>`:""}</div>`;
 }
 const $v=id=>{const e=document.getElementById(id);return e?e.value:"";};
 function vMapaTopo(bloco){ const ag=mapaAg();
