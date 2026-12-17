@@ -287,6 +287,8 @@ const isJJ=n=>/^duplo j( bilateral)?$/i.test(n||"");
 function pfNome(o){ if(!o) return ""; const ex=(o.extras||[]).map(n=>isJJ(n)?(/bilateral/i.test(n)?"JJ bilateral":"JJ"):n==="Troca de duplo J"?"troca de JJ":n==="Outro"?(o.outro||"outro procedimento"):n.charAt(0).toLowerCase()+n.slice(1));
   return [o.nome?procNome(o.nome,o.outro,o.via):"procedimento a definir",...ex].join(" + ")+(o.lado&&LADO_TXT[o.lado]?" "+LADO_TXT[o.lado]:""); }
 const temJJ=o=>!!o&&[o.nome,...(o.extras||[])].some(n=>isJJ(n)||n==="Troca de duplo J");
+/* paciente com duplo J: dispositivo marcado, cirurgia com duplo J (registro ou procedimento feito), retirada programada ou orientação de alta citando o duplo J */
+const djTem=p=>!!p&&(((p.clinica&&p.clinica.disp)||[]).includes("Duplo J")||temJJ(p.procFeito)||(p.procFeito&&/duplo j/i.test(procNome(p.procFeito.nome,p.procFeito.outro)))||(p.cirurgias||[]).some(c=>temJJ(c)||/duplo j/i.test(procNome(c.nome,c.outro)))||!!(p.ret&&p.ret.dj)||/duplo j|\bjj\b/i.test(p.orientOutra||""));
 const GERMES_B=["Escherichia coli","Klebsiella pneumoniae","Proteus mirabilis","Enterobacter spp.","Citrobacter spp.","Serratia marcescens","Morganella morganii","Pseudomonas aeruginosa","Acinetobacter baumannii","Enterococcus faecalis","Enterococcus faecium","Staphylococcus aureus","Staphylococcus saprophyticus","Staphylococcus coagulase-negativo","Streptococcus agalactiae"];
 const GERMES_F=["Candida albicans","Candida glabrata","Candida tropicalis","Candida parapsilosis","Candida auris"];
 const GERMES=[...GERMES_B,...GERMES_F,"Outra bactéria","Outro fungo"];
@@ -588,7 +590,7 @@ function alertas(p){
    (cl.drenos||[]).forEach(d=>{ if(d.asp==="Hemático"||d.asp==="Purulento") a.push({n:"warn",t:`Dreno ${d.local||""} com débito ${d.asp.toLowerCase()}${d.deb!=null?" ("+d.deb+" mL/24 h)":""}.`.replace("  "," ")}); });}
   if(temCalc(p)&&calcs(p).some(k=>k.alvo&&!k.mm)) a.push({n:"warn",t:"Cálculo sem maior diâmetro informado."});
   dispPend(p).forEach(x=>a.push({n:"warn",t:`Confirmar se ${x} permanece (Evolução > Dispositivos).`}));
-  {const temDJ=((p.clinica&&p.clinica.disp)||[]).includes("Duplo J")||(p.cirurgias||[]).some(c=>temJJ(c)||/duplo j/i.test(procNome(c.nome,c.outro)));
+  {const temDJ=djTem(p);
     if(temDJ&&!(p.ret&&p.ret.dj&&p.ret.dj.data)) a.push({n:"warn",t:"Paciente com duplo J sem data de retirada programada."});}
   if(eletAg(p)){const e=p.elet||{}; if(!e.data||!e.turno) a.push({n:"warn",t:"Eletivo sem data ou turno da cirurgia."}); else if(new Date(e.data+"T23:59")<new Date()) a.push({n:"crit",t:`Cirurgia eletiva de ${eletTxt(p)} não registrada como feita. Registre a suspensão ou marque Operado.`});}
   if(!p.residente) a.push({n:"warn",t:"Sem residente responsável."});
@@ -1814,7 +1816,7 @@ function prodBloco(){
     <div class="inline"><button class="btn sm" data-act="csvprod">Baixar produção (Excel)</button><span class="note">Do mês selecionado no resumo.</span></div></div>`;
 }
 
-function djPend(){ const hj=new Date();hj.setHours(0,0,0,0); const L=(S.audit||[]).filter(r=>r.dj&&!r.dj.retirado); return {n:L.length, venc:L.filter(r=>!r.dj.data||new Date(r.dj.data+"T00:00")<hj).length}; }
+function djPend(){ const hj=new Date();hj.setHours(0,0,0,0); const L=(S.audit||[]).filter(r=>r.dj&&!r.dj.retirado); return {n:L.length+S.patients.filter(djTem).length, venc:L.filter(r=>!r.dj.data||new Date(r.dj.data+"T00:00")<hj).length}; }
 function djBloco(){ const A=S.audit||[];
 const hj=new Date();hj.setHours(0,0,0,0);const lst=A.filter(r=>r.dj&&!r.dj.retirado).sort((a,b)=>(a.dj.data||"0").localeCompare(b.dj.data||"0"));
     const feitos=A.filter(r=>r.dj&&r.dj.retirado).length;
@@ -1823,9 +1825,15 @@ const hj=new Date();hj.setHours(0,0,0,0);const lst=A.filter(r=>r.dj&&!r.dj.retir
       <div class="small">${r.dj.data?r.dj.data.split("-").reverse().join("/"):"—"} · ${esc(r.dj.local||"local a definir")}${r.dj.fio?" · "+esc(r.dj.fio.toLowerCase()):""} · alta em ${fmtD(r.alta)}</div>
       <div class="inline" style="gap:14px"><button class="del" data-act="djok" data-id="${r.id}">marcar como retirado</button>${(S.fila||[]).some(x=>x.aud===r.id)?`<span class="small muted">na fila de LECO</span>`:`<button class="del" data-act="flenvia" data-id="${r.id}">enviar para a fila de LECO</button>`}</div></li>`;}).join("")}</ul>`:`<div class="note">Nenhum duplo J pendente.</div>`}
       <div class="note">${feitos} retirado${feitos===1?"":"s"} registrado${feitos===1?"":"s"}. Confirme a retirada no MV antes de marcar.</div></div>`;}
+function djInt(){ const L=S.patients.filter(djTem).sort(cmpLoc);
+  return `<div class="block"><h3>Internados com duplo J (${L.length})</h3>${L.length?`<ul class="log">${L.map(p=>{const r=(p.ret||{}).dj;return `<li><button class="del" style="text-align:left" data-act="open" data-id="${p.id}"><b>${esc(locTxt(p))}</b> · ${esc(p.nome)} <span class="mono small muted">${esc(p.pront)}</span></button>
+    <div class="small">${esc(condNome(p))}${p.procFeito&&p.procFeito.nome?" · "+esc(pfNome(p.procFeito)):""}</div>
+    <div>${r&&r.data?`<span class="tag ok">Retirada programada ${r.data.split("-").reverse().join("/")}${r.local?" · "+esc(r.local):""}</span>`:`<span class="tag warn">Sem data de retirada programada</span>`}</div></li>`;}).join("")}</ul>`:`<div class="note">Nenhum internado com duplo J marcado.</div>`}
+    <div class="note">Entra aqui quem tem duplo J marcado em Dispositivos, em qualquer cirurgia registrada, na retirada programada da alta ou citado em "Outra orientação". Na alta, o paciente passa para a lista abaixo, mesmo sem data de retirada.</div></div>`;}
 function vDJ(){
   return `${banner()}<div class="dhead"><div class="r"><button class="back" data-act="back">‹ Quadro</button><h2 style="font-size:17px">Duplo J</h2></div></div>
-  <div class="block"><div class="note">Pacientes que tiveram alta com duplo J. Entram aqui quando a retirada é programada na alta. Marque como retirado só depois de conferir no MV.</div></div>
+  <div class="block"><div class="note">Internados com duplo J e pacientes que tiveram alta com duplo J. Marque como retirado só depois de conferir no MV.</div></div>
+  ${djInt()}
   ${djBloco()}`;
 }
 function vAudit(){
@@ -2041,7 +2049,7 @@ function registroAuditoria(p){
     poDias:p.procFeito&&p.procFeito.data?Math.floor((Date.now()-new Date(p.procFeito.data))/864e5):null,
     judPrazoOk:p.judicial&&p.judicial.prazo&&(p.cirurgias||[]).length?new Date(p.cirurgias[0].data)<=new Date(p.judicial.prazo):null,
     tipo:eletivo(p)?"Eletiva":"Urgência", suspensoes:(p.suspensoes||[]).map(x=>({data:x.data,turno:x.turno,motivo:x.motivo})),
-    dj:(()=>{const r=(p.ret||{}).dj, tem=((p.clinica&&p.clinica.disp)||[]).includes("Duplo J")||(p.cirurgias||[]).some(c=>temJJ(c)||/duplo j/i.test(procNome(c.nome,c.outro)));
+    dj:(()=>{const r=(p.ret||{}).dj, tem=djTem(p);
       return (r||tem)?{data:r&&r.data||null,local:r&&r.local||null,fio:r&&r.fio||null,retirado:null,implante:(flJJPac(p)||{}).data||null,calc:(()=>{const c=flCalcPac(p);return c.loc||c.mm?{lado:c.lado,loc:c.loc,mm:c.mm,dims:c.dims}:null;})()}:null;})(),
     torcao:(()=>{const tt=torcaoT(p);return tt?{h:tt.h,faixa:tt.faixa,operado:tt.op}:null;})(),
     estouros:(p.estouros||[]).map(e=>({nivel:e.nivel,motivo:e.motivo})),
