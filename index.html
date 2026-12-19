@@ -964,14 +964,18 @@ function banner(){
 
 const FLOC=[["ps","Pronto-Socorro",isPS],["srpa","SRPA",isSRPA],["enfuti","Enfermaria/UTI",p=>!isPS(p)&&!isSRPA(p)],["andar","7º andar",p=>isAndar(p)],["fora","Fora do andar",p=>isForaAndar(p)],["parecer","Pareceres (somos consultados)",p=>!!p.parecer]];
 const FSIT=[["alerta","Com pendência",p=>alertas(p).some(a=>a.n!=="info")],["naorev","Não revisados",p=>!revisadoOk(p)],["nefro","Aguardando nefrostomia",p=>p.status==="aguardando"&&/nefrostomia/i.test(p.proc||"")]];
-function flGet(){ if(!S.fl){ let o=null; try{o=JSON.parse(sessionStorage.getItem("urobase-filtros")||"null");}catch(e){} S.fl={loc:(o&&o.loc||[]).filter(v=>FLOC.some(x=>x[0]===v)),sit:(o&&o.sit||[]).filter(v=>FSIT.some(x=>x[0]===v))}; } return S.fl; }
+function flGet(){ if(!S.fl){ let o=null; try{o=JSON.parse(sessionStorage.getItem("urobase-filtros")||"null");}catch(e){} S.fl={loc:(o&&o.loc||[]).filter(v=>FLOC.some(x=>x[0]===v)),sit:(o&&o.sit||[]).filter(v=>FSIT.some(x=>x[0]===v)),meus:!!(o&&o.meus)}; } return S.fl; }
+const sameN=x=>String(x||"").replace(/\D/g,"").replace(/^0+/,"");
+const sameAtivo=(x,exceto)=>{ const k=sameN(x); return k?S.patients.find(p=>p.id!==exceto&&sameN(p.pront)===k):null; };
+const souRes=()=>!!(S.user&&S.user.perfil==="res");
+const meuPac=p=>!!(S.user&&p.residente&&p.residente===S.user.nome);
 function flSave(){ try{sessionStorage.setItem("urobase-filtros",JSON.stringify(S.fl));}catch(e){} }
 function vList(){
   if(SH.mode==="live"&&!SH.ready) return `${banner()}<header class="top"><div class="toprow"><div><h1 class="brand">Uro<span>Base</span></h1><div class="small muted">${!SH.ready?(SH.stale?"Não foi possível carregar os dados ainda. Verifique a conexão; a página continua tentando.":"Carregando o quadro compartilhado…"):"Quadro vazio. Toque em “Restaurar exemplo”, no topo, para carregar os pacientes fictícios."}</div></div>${roleSeg()}</div></header>`;
   const {q,f,el}=ordenar(S.patients);
   const counts=[...LV.slice(0,1),"J",...LV.slice(1)].map(l=>[l,q.filter(p=>l==="J"?isJ(p):!isJ(p)&&p.nivel===l).length]).filter(x=>x[1]);
-  const FL=flGet(), fLoc=FLOC.filter(x=>FL.loc.includes(x[0])), fSit=FSIT.filter(x=>FL.sit.includes(x[0])), nAt=fLoc.length+fSit.length;
-  const flt=p=>(!fLoc.length||fLoc.some(x=>x[2](p)))&&(!fSit.length||fSit.some(x=>x[2](p)));
+  const FL=flGet(), fLoc=FLOC.filter(x=>FL.loc.includes(x[0])), fSit=FSIT.filter(x=>FL.sit.includes(x[0])), fMeus=FL.meus&&souRes(), nAt=fLoc.length+fSit.length+(fMeus?1:0);
+  const flt=p=>(!fMeus||meuPac(p))&&(!fLoc.length||fLoc.some(x=>x[2](p)))&&(!fSit.length||fSit.some(x=>x[2](p)));
   const qf=q.filter(flt), ff=f.filter(flt), ef=el.filter(flt), porLeito=S.ord==="leito";
   const lf=porLeito?[...qf,...ef,...ff].sort((a,b)=>ordLeitoG(a)-ordLeitoG(b)||String(ordLeitoK(a)).localeCompare(String(ordLeitoK(b)),"pt",{numeric:true})):[];
   const now=new Date();
@@ -979,9 +983,10 @@ function vList(){
     <div class="toprow"><div><h1 class="brand">Uro<span>Base</span></h1><div class="small muted">${pad(now.getDate())}/${pad(now.getMonth()+1)} · ${S.patients.length} internados${podeMapa()?` · <button class="del" data-act="mapa">Mapa cirúrgico</button>`:""}${escPode()?` · <button class="del" data-act="escala">Escala</button>`:""}${["staff","res"].includes(S.role)?(()=>{const d=djPend();return ` · <button class="del" data-act="djver">Duplo J${d.n?` (${d.n}${d.venc?`, ${d.venc} vencido${d.venc>1?"s":""}`:""})`:""}</button>`;})():""}${S.role==="staff"?` · <button class="del" data-act="equipe">Usuários</button>${isChefe()?` · <button class="del" data-act="auditoria">Auditoria</button>`:""}`:""}</div></div>${roleSeg()}</div>
     <div class="counts">${counts.map(([l,n])=>`<span class="count"><span class="pill ${l}">${l}</span><span class="mono">${n}</span></span>`).join("")}${el.length?`<span class="count"><span class="pill fora">ELET</span><span class="mono">${el.length}</span></span>`:""}${f.length?`<span class="count"><span class="pill fora">PÓS</span><span class="mono">${f.length}</span></span>`:""}</div>
     <div class="flmenu"><button type="button" class="btn sm ${nAt?"":"ghost"}" data-act="flmenu" aria-expanded="${!!S.flOpen}">Filtros${nAt?` (${nAt})`:""} ${S.flOpen?"▴":"▾"}</button>
-      <span class="small muted" style="flex:1;min-width:0">${nAt?esc([...fLoc,...fSit].map(x=>x[1]).join(" + "))+` · ${qf.length+ff.length+ef.length} paciente${qf.length+ff.length+ef.length===1?"":"s"}`:"Todos os pacientes"} · ${porLeito?"ordem por leito":"ordem por gravidade"}</span>
+      <span class="small muted" style="flex:1;min-width:0">${nAt?esc([...(fMeus?[[0,"Meus pacientes"]]:[]),...fLoc,...fSit].map(x=>x[1]).join(" + "))+` · ${qf.length+ff.length+ef.length} paciente${qf.length+ff.length+ef.length===1?"":"s"}`:"Todos os pacientes"} · ${porLeito?"ordem por leito":"ordem por gravidade"}</span>
       ${nAt?`<button type="button" class="del" data-act="flclear">Limpar</button>`:""}</div>
     ${S.flOpen?`<div class="flpanel" role="group" aria-label="Filtros">
+      ${souRes()?`<div class="chips" style="margin-bottom:8px"><button type="button" class="chip" data-act="flmeus" aria-pressed="${!!FL.meus}">${FL.meus?"☑":"☐"} Meus pacientes <span class="mono">${S.patients.filter(meuPac).length}</span></button></div>`:""}
       <div class="small muted">Local (mostra quem está em qualquer um dos marcados)</div>
       <div class="chips">${FLOC.map(([v,t,fn])=>`<button type="button" class="chip" data-act="flck" data-k="loc" data-v="${v}" aria-pressed="${FL.loc.includes(v)}">${FL.loc.includes(v)?"☑":"☐"} ${t} <span class="mono">${S.patients.filter(fn).length}</span></button>`).join("")}</div>
       <div class="small muted" style="margin-top:8px">Situação</div>
@@ -2244,7 +2249,8 @@ document.addEventListener("click",ev=>{
     case "floc": S.floc=v; break;
     case "flmenu": S.flOpen=!S.flOpen; break;
     case "flck": { const F=flGet(), a=F[b.dataset.k], i=a.indexOf(v); i>=0?a.splice(i,1):a.push(v); flSave(); break; }
-    case "flclear": S.fl={loc:[],sit:[]}; flSave(); break;
+    case "flclear": S.fl={loc:[],sit:[],meus:false}; flSave(); break;
+    case "flmeus": { const F=flGet(); F.meus=!F.meus; flSave(); break; }
     case "ord": S.ord=v==="leito"?"leito":"grav"; try{localStorage.setItem("urobase-ordem",S.ord);}catch(e){} break;
     case "open": S.sel=b.dataset.id; S.view="detail"; S.tab="resumo"; S.pendLv=null; S.confirmAlta=false; S.exB=null; S.askReg=null; newBase(); window.scrollTo(0,0); break;
     case "back": guard(()=>{S.view="list"; S.sel=null; S.base=null; window.scrollTo(0,0);}); break;
@@ -2405,6 +2411,7 @@ document.addEventListener("change",ev=>{
   if(/^[ni]_(setor|cuid)$/.test(t.id)){const x=t.id[0], v=t.value;
     if(t.id.endsWith("setor")){document.getElementById(x+"_wl").hidden=v==="ps"; document.getElementById(x+"_wp").hidden=v!=="ps"; document.getElementById(x+"_ll").textContent=leitoOpc(v)?"Leito (opcional)":"Leito";}
     else document.getElementById(x+"_we").hidden=v!=="par"; return;}
+  if(t.id==="n_pront"){ const dup=sameAtivo(t.value); if(dup) toast(`Este paciente já está no quadro (SAME ${dup.pront}: ${locTxt(dup)} · ${dup.nome}).`); return; }
   if(t.id==="mp_real"){document.getElementById("mp_wm").hidden=t.value!=="Não"; return;}
   if(t.id==="mp_proc"){const sp=procSplit(t.value), el=document.getElementById("mp_sigtap"); if(sp){ t.value=sp.proc; if(el) el.value=sp.sigtap; return; } const c=procConhecidos()[t.value.trim()]; if(c&&el&&!el.value) el.value=c; return;}
   if(t.id==="i_jud"){document.getElementById("i_wj").hidden=t.value!=="sim"; return;}
@@ -2494,6 +2501,7 @@ document.addEventListener("submit",ev=>{
     if(nome.split(/\s+/).filter(x=>x.replace(/\./g,"").length>2).length>1){toast("Use só o primeiro nome e as iniciais");return;}
     const cond=document.getElementById("n_cond").value, tipo=document.getElementById("n_tipo").value;
     const lc=readLoc("n"); if(lc.err){toast(lc.err);return;}
+    { const dup=sameAtivo(document.getElementById("n_pront").value); if(dup){ toast(`Este paciente já está no quadro (SAME ${dup.pront}: ${locTxt(dup)} · ${dup.nome}).`); const el=document.getElementById("n_pront"); if(el) el.focus(); return; } }
     const np={id:uid(),setor:lc.setor,setorInicial:lc.setor,setorDesde:new Date().toISOString(),leito:lc.leito,parecer:lc.parecer,nome,pront:document.getElementById("n_pront").value.trim(),
       dih:fromLocal(document.getElementById("n_dih").value||toLocal(new Date().toISOString())),cond,lado:"—",flags:[],status:"aguardando",proc:null,decisao:null,
       nivel:COND[cond].base,tipo,elet:tipo==="eletivo"?{data:"",turno:null}:undefined,clinica:{},plano:[],obs:"",exames:[],estouros:[],hist:[{em:new Date().toISOString(),por:roleName(S.role),de:null,para:COND[cond].base,motivo:"Nível padrão da condição"}],revisado:null};
@@ -2529,6 +2537,7 @@ document.addEventListener("submit",ev=>{
     p.exames.push({id:uid(),tipo,valor:val,coleta:fromLocal(dt)}); touch(p); save(); render(); toast(`${EX[tipo].n} lançado`); return;
   }
   if(f.id==="fid"&&p){
+    { const dup=sameAtivo(document.getElementById("i_pront").value,p.id); if(dup){ toast(`Este SAME já é de outro paciente no quadro (${locTxt(dup)} · ${dup.nome}).`); return; } }
     {const lc=readLoc("i"); if(lc.err){toast(lc.err);return;} if(lc.setor!==setorDe(p)){ if(isSRPA(p)) p.srpaAcum=(p.srpaAcum||0)+srpaH(p); p.setorDesde=new Date().toISOString(); } p.setor=lc.setor; p.leito=lc.leito; p.parecer=lc.parecer;} p.pront=document.getElementById("i_pront").value.trim()||p.pront;
     {const js=document.getElementById("i_jud").value==="sim", jp=document.getElementById("i_jprazo").value;
       if(js){ const pr=jp?fromLocal(jp):null; if(!p.judicial||p.judicial.prazo!==pr) p.judicial={em:(p.judicial&&p.judicial.em)||new Date().toISOString(),por:(p.judicial&&p.judicial.por)||roleName(S.role),prazo:pr}; }
