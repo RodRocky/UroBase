@@ -990,6 +990,8 @@ const FSIT=[["alerta","Com pendência",p=>alertas(p).some(a=>a.n!=="info")],["na
 function flGet(){ if(!S.fl){ let o=null; try{o=JSON.parse(sessionStorage.getItem("urobase-filtros")||"null");}catch(e){} S.fl={loc:(o&&o.loc||[]).filter(v=>FLOC.some(x=>x[0]===v)),sit:(o&&o.sit||[]).filter(v=>FSIT.some(x=>x[0]===v)),meus:!!(o&&o.meus)}; } return S.fl; }
 const sameN=x=>String(x||"").replace(/\D/g,"").replace(/^0+/,"");
 const sameAtivo=(x,exceto)=>{ const k=sameN(x); return k?S.patients.find(p=>p.id!==exceto&&sameN(p.pront)===k):null; };
+const bNorm=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+const bOk=(p,q)=>{ q=bNorm(q).trim(); if(!q) return true; const d=q.replace(/\D/g,""); if(d&&/^[\d\s.\-/]+$/.test(q)) return sameN(p.pront).includes(d.replace(/^0+/,"")||d); const w=bNorm(p.nome).split(/[\s.]+/).filter(Boolean); return q.split(/\s+/).every(t=>w.some(x=>x.startsWith(t))); };
 const souRes=()=>!!(S.user&&S.user.perfil==="res");
 const meuPac=p=>!!(S.user&&p.residente&&p.residente===S.user.nome);
 function flSave(){ try{sessionStorage.setItem("urobase-filtros",JSON.stringify(S.fl));}catch(e){} }
@@ -1008,6 +1010,7 @@ function vList(){
     <div class="flmenu"><button type="button" class="btn sm ${nAt?"":"ghost"}" data-act="flmenu" aria-expanded="${!!S.flOpen}">Filtros${nAt?` (${nAt})`:""} ${S.flOpen?"▴":"▾"}</button>
       <span class="small muted" style="flex:1;min-width:0">${nAt?esc([...(fMeus?[[0,"Meus pacientes"]]:[]),...fLoc,...fSit].map(x=>x[1]).join(" + "))+` · ${qf.length+ff.length+ef.length} paciente${qf.length+ff.length+ef.length===1?"":"s"}`:"Todos os pacientes"} · ${porLeito?"ordem por leito":"ordem por gravidade"}</span>
       ${nAt?`<button type="button" class="del" data-act="flclear">Limpar</button>`:""}</div>
+    <div class="field" style="margin:8px 0 0"><input id="qbusca" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="🔍 Buscar paciente pelo nome (ou SAME)" aria-label="Buscar paciente pelo nome" value="${esc(S.busca||"")}"></div>
     ${S.flOpen?`<div class="flpanel" role="group" aria-label="Filtros">
       ${souRes()?`<div class="chips" style="margin-bottom:8px"><button type="button" class="chip" data-act="flmeus" aria-pressed="${!!FL.meus}">${FL.meus?"☑":"☐"} Meus pacientes <span class="mono">${S.patients.filter(meuPac).length}</span></button></div>`:""}
       <div class="small muted">Local (mostra quem está em qualquer um dos marcados)</div>
@@ -1019,14 +1022,16 @@ function vList(){
       <div class="inline" style="margin-top:8px;justify-content:flex-end"><button type="button" class="btn sm" data-act="flmenu">Fechar</button></div></div>`:""}
   </header>
   <div class="list">
-    ${porLeito?(lf.length?`<div class="sectionlabel">Por leito: 7º andar primeiro, depois outros andares, UTI, SRPA e PS</div>`+lf.map(card).join(""):""):`
-    ${qf.length?`<div class="sectionlabel">Fila cirúrgica, em ordem de prioridade</div>`+qf.map(card).join(""):""}
-    ${ef.length?`<div class="sectionlabel">Cirurgias eletivas programadas</div>`+ef.map(card).join(""):""}
-    ${ff.length?`<div class="sectionlabel">Pós-operatório e conservador</div>`+ff.map(card).join(""):""}`}
-    ${!qf.length&&!ff.length&&!ef.length?`<div class="empty">Nenhum paciente neste filtro.</div>`:""}
+    ${porLeito?(lf.length?`<div class="sectionlabel"${bHid(lf)}>Por leito: 7º andar primeiro, depois outros andares, UTI, SRPA e PS</div>`+lf.map(cardB).join(""):""):`
+    ${qf.length?`<div class="sectionlabel"${bHid(qf)}>Fila cirúrgica, em ordem de prioridade</div>`+qf.map(cardB).join(""):""}
+    ${ef.length?`<div class="sectionlabel"${bHid(ef)}>Cirurgias eletivas programadas</div>`+ef.map(cardB).join(""):""}
+    ${ff.length?`<div class="sectionlabel"${bHid(ff)}>Pós-operatório e conservador</div>`+ff.map(cardB).join(""):""}`}
+    <div class="empty" id="qbvazio" ${[...qf,...ff,...ef].some(p=>bOk(p,S.busca))?"hidden":""}>${S.busca&&S.busca.trim()?"Nenhum paciente encontrado com esse nome.":"Nenhum paciente neste filtro."}</div>
   </div>
   <button class="fab" data-act="novo">+ Internar paciente</button>`;
 }
+function cardB(p){ const h=card(p); return bOk(p,S.busca)?h:h.replace('<button class="card"','<button hidden class="card"'); }
+const bHid=a=>a.some(p=>bOk(p,S.busca))?"":" hidden";
 function card(p){
   const c=COND[p.cond]||COND.outro, al=alertas(p), pz=prazo(p), fo=fora(p), s=sugerir(p);
   const lvl=fo?"var(--line)":isJ(p)?"var(--pj)":`var(--${p.nivel.toLowerCase()})`;
@@ -2540,7 +2545,7 @@ document.addEventListener("click",ev=>{
     case "drdel": { const cl=p.clinica||{}; (cl.drenos||[]).splice(+v,1); touch(p); save(); break; }
     case "drfist": { const d=((p.clinica||{}).drenos||[])[+b.dataset.k]; if(d){ d.fist=v==="sim"?true:null; touch(p); save(); } break; }
     case "drasp": { const d=((p.clinica||{}).drenos||[])[+b.dataset.k]; if(d){ d.asp=d.asp===v?null:v; touch(p); save(); } break; }
-    case "sair": guard(()=>{try{sessionStorage.removeItem("urobase-filtros");}catch(e){} S.fl=null; S.flOpen=false; S.user=null; S.loginSel=null; S.loginPw=false; S.view="list"; S.sel=null; S.base=null; save();}); break;
+    case "sair": guard(()=>{S.busca="";try{sessionStorage.removeItem("urobase-filtros");}catch(e){} S.fl=null; S.flOpen=false; S.user=null; S.loginSel=null; S.loginPw=false; S.view="list"; S.sel=null; S.base=null; save();}); break;
     case "dsave": { if(isDirty()){ commitDraft(); toast("Alterações salvas"); } const f=S.askNext; S.askNext=null; if(f) f(); break; }
     case "ddisc": { discardDraft(); toast("Alterações descartadas"); const f=S.askNext; S.askNext=null; if(f) f(); break; }
     case "dkeep": S.askNext=null; break;
@@ -2761,6 +2766,11 @@ document.addEventListener("change",ev=>{
 });
 
 document.addEventListener("input",ev=>{
+  if(ev.target.id==="qbusca"){ S.busca=ev.target.value; const L=document.querySelector(".list"); if(!L) return; let n=0;
+    L.querySelectorAll(".card[data-id]").forEach(c=>{ const p=S.patients.find(x=>x.id===c.dataset.id); const ok=!p||bOk(p,S.busca); c.hidden=!ok; if(ok) n++; });
+    // a busca é aplicada sobre os filtros já ativos: cards fora do filtro nem estão na lista
+    L.querySelectorAll(".sectionlabel").forEach(h=>{ let e=h.nextElementSibling, v=false; while(e&&!e.classList.contains("sectionlabel")){ if(e.classList.contains("card")&&!e.hidden) v=true; e=e.nextElementSibling; } h.hidden=!v; });
+    const vz=document.getElementById("qbvazio"); if(vz){ vz.hidden=n>0; vz.textContent=S.busca.trim()?"Nenhum paciente encontrado com esse nome.":"Nenhum paciente neste filtro."; } return; }
   if(ev.target.id==="evo"){const p=cur(); if(p) S.evoDraft={id:p.id,tipo:p.evoTipo||(p.admFeita?"dia":"adm"),texto:ev.target.value}; return;}
   if(ev.target.id==="n_leito"||ev.target.id==="i_leito"){ if(ev.target.value.includes(",")) ev.target.value=ev.target.value.replace(/,/g,"."); return; }
   if(ev.target.dataset&&ev.target.dataset.xb&&S.exB){ S.exB.v[ev.target.dataset.xb]=ev.target.value; return; }
