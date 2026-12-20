@@ -485,10 +485,10 @@ function sugerir(p){
       if(has(p,"choque")||L>=4){meta=3;m.push("Choque ou lactato ≥ 4: meta ≤ 2–3 h; considerar nefrostomia se a sala atrasar.");}
       else if(L>2) m.push("Lactato > 2 confirma gravidade.");
       break;
-    case "torcao": { const tt=torcaoT(p), hc=p.inicioDor&&p.dih?(new Date(p.dih).getTime()-new Date(p.inicioDor).getTime())/H:null;
+    case "torcao": { const tt=torcaoT(p);
       if(tt&&!tt.op&&tt.h<6){ n="P0"; m.push("Torção com dor < 6 h: P0, cirurgia imediata."); }
-      else if(hc!=null&&hc>24){ n="P3"; m.push(`Torção com dor > 24 h na chegada (${fmtDur(hc)}): P3.`); }
-      else { n="P1"; meta=2; m.push("Torção com dor entre 6 e 24 h: P1, meta ≤ 2 h."+(hc!=null&&hc<=24&&tt&&tt.h>24?" Passou de 24 h já internado: o atraso não rebaixa o nível.":"")); }
+      else if(tt&&tt.h>24){ n="P3"; m.push(`Torção com dor há mais de 24 h (${fmtDur(tt.h)} desde o início da dor): P3.`); }
+      else { n="P1"; meta=2; m.push("Torção com dor entre 6 e 24 h: P1, meta ≤ 2 h."); }
       if(tt) m.push(`Dor há ${fmtDur(tt.h)} (faixa ${tt.faixa}).`); else m.push("Registre a hora do início da dor."); } break;
     case "fournier":
       if(p.status==="operado"){n="P2";m.push("Fournier desbridado: revisão programada em 24–48 h (P2 automático).");}
