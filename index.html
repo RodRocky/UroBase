@@ -237,7 +237,7 @@ const FLAGS4 = { febre_nova:"Febre nova", pas90:"PAS < 90 mmHg", fc120:"FC > 120
 
 const COND = {
   rim_inf:{nome:"Pielonefrite obstrutiva", obstr:true, base:"P1", flags:["hidronefrose","qsofa","choque"], procs:["Duplo J","Nefrostomia percutânea","Troca de duplo J"], sept:true, lado:true},
-  torcao:{nome:"Torção testicular", base:"P1", flags:[], procs:["Exploração escrotal + orquidopexia bilateral","Orquiectomia + orquidopexia contralateral"], lado:true},
+  torcao:{nome:"Torção testicular", base:"P1", flags:[], procs:["Exploração escrotal","Orquidopexia direita","Orquidopexia esquerda","Orquiectomia direita","Orquiectomia esquerda"], lado:true},
   orquiepid:{nome:"Orquiepididimite complicada", base:"P3", flags:["refrat_tto","abscesso_escrotal","infarto_testicular"], procs:["Drenagem de abscesso escrotal","Orquiectomia","Exploração escrotal"], lado:true},
   fournier:{nome:"Gangrena de Fournier", base:"P1", flags:["qsofa","choque"], procs:["Desbridamento","Revisão de desbridamento","Orquiectomia","Cistostomia","Colostomia (com cirurgia geral)","Enxerto / retalho (com plástica)"], sept:true},
   priapismo:{nome:"Priapismo isquêmico", base:"P1", flags:["falha_aspiracao"], procs:["Aspiração/irrigação + fenilefrina","Shunt distal","Shunt proximal","Prótese peniana"]},
@@ -285,7 +285,8 @@ const LADO_TXT={D:"à direita",E:"à esquerda",Bil:"bilateral"};
 const isJJ=n=>/^duplo j( bilateral)?$/i.test(n||"");
 /* nome do que foi operado: principal + auxiliares (duplo J auxiliar vira "JJ") + lado */
 function pfNome(o){ if(!o) return ""; const ex=(o.extras||[]).map(n=>isJJ(n)?(/bilateral/i.test(n)?"JJ bilateral":"JJ"):n==="Troca de duplo J"?"troca de JJ":n==="Outro"?(o.outro||"outro procedimento"):n.charAt(0).toLowerCase()+n.slice(1));
-  return [o.nome?procNome(o.nome,o.outro,o.via):"procedimento a definir",...ex].join(" + ")+(o.lado&&LADO_TXT[o.lado]?" "+LADO_TXT[o.lado]:""); }
+  const ladoNoNome=[o.nome,...(o.extras||[])].some(n=>/(direit|esquerd)[ao]$/i.test(String(n||"")));
+  return [o.nome?procNome(o.nome,o.outro,o.via):"procedimento a definir",...ex].join(" + ")+(!ladoNoNome&&o.lado&&LADO_TXT[o.lado]?" "+LADO_TXT[o.lado]:""); }
 const temJJ=o=>!!o&&[o.nome,...(o.extras||[])].some(n=>isJJ(n)||n==="Troca de duplo J");
 /* paciente com duplo J: dispositivo marcado, cirurgia com duplo J (registro ou procedimento feito), retirada programada ou orientação de alta citando o duplo J */
 const djTem=p=>!!p&&(((p.clinica&&p.clinica.disp)||[]).includes("Duplo J")||temJJ(p.procFeito)||(p.procFeito&&/duplo j/i.test(procNome(p.procFeito.nome,p.procFeito.outro)))||(p.cirurgias||[]).some(c=>temJJ(c)||/duplo j/i.test(procNome(c.nome,c.outro)))||!!(p.ret&&p.ret.dj)||/duplo j|\bjj\b/i.test(p.orientOutra||""));
@@ -484,9 +485,11 @@ function sugerir(p){
       if(has(p,"choque")||L>=4){meta=3;m.push("Choque ou lactato ≥ 4: meta ≤ 2–3 h; considerar nefrostomia se a sala atrasar.");}
       else if(L>2) m.push("Lactato > 2 confirma gravidade.");
       break;
-    case "torcao": n="P1"; meta=2; m.push("Torção: meta ≤ 2 h. Tempo de sintomas > 6 h não rebaixa: ainda explorar.");
-      {const tt=torcaoT(p); if(tt&&tt.h<6&&!tt.op) m.push("Dor < 6 h: passa à frente dos outros pacientes estáveis do mesmo nível.");}
-      {const tt=torcaoT(p); if(tt) m.push(`Dor há ${fmtDur(tt.h)} (faixa ${tt.faixa}).`); else m.push("Registre a hora do início da dor.");} break;
+    case "torcao": { const tt=torcaoT(p), hc=p.inicioDor&&p.dih?(new Date(p.dih).getTime()-new Date(p.inicioDor).getTime())/H:null;
+      if(tt&&!tt.op&&tt.h<6){ n="P0"; m.push("Torção com dor < 6 h: P0, cirurgia imediata."); }
+      else if(hc!=null&&hc>24){ n="P3"; m.push(`Torção com dor > 24 h na chegada (${fmtDur(hc)}): P3.`); }
+      else { n="P1"; meta=2; m.push("Torção com dor entre 6 e 24 h: P1, meta ≤ 2 h."+(hc!=null&&hc<=24&&tt&&tt.h>24?" Passou de 24 h já internado: o atraso não rebaixa o nível.":"")); }
+      if(tt) m.push(`Dor há ${fmtDur(tt.h)} (faixa ${tt.faixa}).`); else m.push("Registre a hora do início da dor."); } break;
     case "fournier":
       if(p.status==="operado"){n="P2";m.push("Fournier desbridado: revisão programada em 24–48 h (P2 automático).");}
       else {n="P1";m.push("Fournier: desbridamento em P1.");} break;
@@ -745,7 +748,7 @@ function seed(){
       ant:{comorb:["HAS","Arritmia / FA"],alerg:["Dipirona"],meds:["Rivaroxabana","Anlodipino"],cir:["RTU de bexiga"],hda:""},
       exames:[E("hb",11.8,60),E("hb",10.9,44),E("hb",10.1,26),E("hb",7.9,5),E("plaq",210000,5),E("inr",1.2,5),E("ttpa",1.1,5)],
       atualizado:{por:"Residente",em:ago(2)},revisado:{por:"Staff",em:ago(1.5)},hist:[{em:ago(19),por:"Staff",de:"P3",para:"P2",motivo:"Gatilho clínico"}]},
-    {...base,id:uid(),setor:"ps",leito:"P1",nome:"Pedro H. C.",pront:"615208",dih:ago(1.2),cond:"torcao",lado:"E",residente:"R1 Bruno",flags:[],status:"aguardando",proc:"Exploração escrotal + orquidopexia bilateral",decisao:ago(0.8),nivel:"P1",inicioDor:ago(4),
+    {...base,id:uid(),setor:"ps",leito:"P1",nome:"Pedro H. C.",pront:"615208",dih:ago(1.2),cond:"torcao",lado:"E",residente:"R1 Bruno",flags:[],status:"aguardando",proc:"Exploração escrotal",decisao:ago(0.8),nivel:"P1",inicioDor:ago(4),
       ant:{comorb:["Nega comorbidades"],alerg:["Nega alergias"],meds:["Nega medicações"],cir:["Nega cirurgias"],hda:"Dor escrotal esquerda súbita ao acordar, náuseas; testículo horizontalizado, reflexo cremastérico ausente."},
       clinica:{estado:"BEG",dor:"Dor não controlada",febre:"Afebril 24 h",hemo:"Estável hemodinamicamente",diurese:"Diurese adequada",urina:"Urina clara",disp:["AVP"],dieta:"Dieta zero"},
       plano:["Aguardar sala","Explicado ao paciente sobre o planejamento terapêutico bem como riscos e benefícios e esclarecido dúvidas. Paciente compreende as informações."],admFeita:false,
@@ -1125,7 +1128,7 @@ function tCirurgia(p){
       <div class="chips">${[...new Set([...(p.procFeito?[p.procFeito.nome,...(p.procFeito.extras||[])].filter(Boolean):[]),...procOpts.filter(o=>o!=="Outro"),"Duplo J","Troca de duplo J","Outro"])].map(o=>{const pf=p.procFeito||{}, on=pf.nome===o||(pf.extras||[]).includes(o); return `<button type="button" class="chip" data-act="pfproc" data-v="${esc(o)}" aria-pressed="${on}">${esc(o)}${pf.nome===o&&(pf.extras||[]).length?" (principal)":""}</button>`;}).join("")}</div>
       ${p.procFeito&&temVia(p.procFeito.nome)?`<span class="note">Via do principal</span><div class="chips">${["Aberta","VLP","Endourológico"].map(o=>`<button type="button" class="chip" data-act="pfset" data-k="via" data-v="${o}" aria-pressed="${p.procFeito.via===o}">${o}</button>`).join("")}</div>`:""}
       ${p.procFeito&&[p.procFeito.nome,...(p.procFeito.extras||[])].includes("Outro")?`<input id="f_pfo" data-f="procFeito.outro" placeholder="Descreva o procedimento" maxlength="80" value="${esc(p.procFeito.outro||"")}">`:""}
-      <span class="flabel" style="margin-top:8px">Lado da cirurgia</span><div class="chips">${[["D","Direito"],["E","Esquerdo"],["Bil","Bilateral"]].map(([k,t])=>`<button type="button" class="chip" data-act="pfset" data-k="lado" data-v="${k}" aria-pressed="${p.procFeito&&p.procFeito.lado===k}">${t}</button>`).join("")}</div>
+      ${p.cond==="torcao"?`<span class="note" style="margin-top:8px">Na torção, marque o lado em cada procedimento (orquidopexia e orquiectomia direita/esquerda).</span>`:`<span class="flabel" style="margin-top:8px">Lado da cirurgia</span><div class="chips">${[["D","Direito"],["E","Esquerdo"],["Bil","Bilateral"]].map(([k,t])=>`<button type="button" class="chip" data-act="pfset" data-k="lado" data-v="${k}" aria-pressed="${p.procFeito&&p.procFeito.lado===k}">${t}</button>`).join("")}</div>`}
       ${p.procFeito&&p.procFeito.nome?`<div class="small" style="margin-top:6px">Na evolução: <b>${esc(pfNome(p.procFeito))}</b></div>`:`<div class="alert warn" style="margin-top:6px">Marque o procedimento realizado.</div>`}</div>
       <div class="row2"><div class="field"><label for="f_pfd">Data</label><input id="f_pfd" type="datetime-local" data-f="procFeito.data" value="${p.procFeito?toLocal(p.procFeito.data):toLocal(new Date().toISOString())}"></div></div>
       <div class="field"><span class="flabel">Residente que operou</span><div class="chips">${S.res.map(n=>`<button type="button" class="chip" data-act="pfset" data-k="res" data-v="${esc(n)}" aria-pressed="${p.procFeito&&p.procFeito.res===n}">${esc(n)}</button>`).join("")}</div></div>
