@@ -1780,7 +1780,7 @@ document.addEventListener("submit",ev=>{ const f=ev.target; if(!f||f.id!=="ffila
 
 /* ---- Judicializados aguardando marcação ---- */
 const JD={ed:null,conf:null,ops:false};
-const jdPode=()=>!!S.user&&S.user.perfil==="staff";
+const jdPode=()=>!!S.user&&["staff","sec"].includes(S.user.perfil);
 const jdEdita=()=>isChefe();
 const jdDias=d=>d?Math.floor((Date.now()-new Date(d+"T12:00").getTime())/864e5):null;
 function jdSalvar(x){ return SH.db.doc("judic/"+x.id).set({j:JSON.stringify(x)}); }
@@ -1835,10 +1835,10 @@ function jdLer(){ const f=JD.ed; if(!f||f.confirm) return; const g=id=>{const e=
   const M={same:"jd_same",nome:"jd_nome",processo:"jd_proc_n",sei:"jd_sei",origem:"jd_origem",medico:"jd_med",dataSol:"jd_dsol",prazo:"jd_prazo",diag:"jd_diag",obs:"jd_obs"};
   Object.entries(M).forEach(([k,id])=>{ const v=g(id); if(v!=null) f[k]=v; });
   const pr=g("jd_proc"); if(pr!=null){ const sp=procSplit(pr)||(()=>{const m=pr.match(/^(\d{2}\.\d{2}\.\d{2}\.\d{3}-\d)\s+(.+)$/); return m?{sigtap:m[1],proc:m[2]}:null;})(); if(sp){ f.sigtap=sp.sigtap; f.proc=sp.proc; } else { f.sigtap=""; f.proc=pr; } } }
-function vJud(){ if(!jdPode()) return `<div class="block"><div class="note">Lista visível só para os staffs.</div></div>`;
+function vJud(){ if(!jdPode()) return `<div class="block"><div class="note">Lista visível só para staffs e secretaria.</div></div>`;
   loadSigtap(); const {ag,op}=jdLista(), ed=jdEdita();
   return `<div class="small muted" style="margin-top:4px">${ag.length} aguardando marcação${op.length?` · ${op.length} operado${op.length===1?"":"s"}`:""}</div>
-    <div class="note">${ed?"Só o chefe inclui e edita.":"Só o chefe inclui e edita; os staffs veem."} O paciente sai da lista quando é operado: sozinho, se a cirurgia for marcada como realizada no mapa eletivo (mesmo SAME) ou registrada no quadro; ou pelo botão "operado".</div>
+    <div class="note">${ed?"Só o chefe inclui e edita.":"Só o chefe inclui e edita; staffs e secretaria veem."} O paciente sai da lista quando é operado: sozinho, se a cirurgia for marcada como realizada no mapa eletivo (mesmo SAME) ou registrada no quadro; ou pelo botão "operado".</div>
     ${ed&&!JD.ed?`<button class="btn" style="width:100%;margin-top:10px" data-act="jdnovo">+ Incluir paciente judicializado</button>`:""}</div>
     ${ed&&JD.ed?jdForm(JD.ed):""}
     <div class="block"><h3>Aguardando marcação</h3>${ag.length?`<ul class="log">${ag.map(x=>jdLinha(x,false)).join("")}</ul>`:`<div class="note">Nenhum paciente judicializado aguardando.</div>`}</div>
@@ -3223,6 +3223,7 @@ function startData(perfil){
     const _l2=sn=>{const L=[]; sn.docs.forEach(d=>{try{L.push(JSON.parse(d.data().j));}catch(e){}}); return L;};
     AU.unsub.push(db.collection("mapa").onSnapshot(sn=>{ S.mapa=_l2(sn); if(SH.ready&&!S.mapaEd) liveRender(); },e=>console.warn("mapa:",e&&e.code)));
     AU.unsub.push(db.collection("agenda_amb").onSnapshot(sn=>{ S.amb=lstAmb(sn); if(SH.ready&&!S.mapaEd) liveRender(); },e=>console.warn("agenda_amb:",e&&e.code)));
+    AU.unsub.push(db.collection("judic").onSnapshot(sn=>{ S.judic=_l2(sn); if(SH.ready&&!JD.ed) liveRender(); },e=>console.warn("judic:",e&&e.code)));
     AU.unsub.push(db.collection("fila_leco").onSnapshot(sn=>{ S.fila=_l2(sn); if(SH.ready&&!FL.ed) liveRender(); },e=>console.warn("fila_leco:",e&&e.code)));
   } else if(perfil==="enf"){
     SH.gotA=true;
