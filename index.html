@@ -2484,9 +2484,35 @@ function vEquipeOld(){
   ${sec("staff","Staffs","Aparecem em \"Caso discutido com\", na equipe cirúrgica e no ambulatório de destino. Nomes de exemplo fictícios.","Ex.: Dra. Fulana S.")}
   ${sec("res","Residentes","Aparecem em residente responsável e na equipe cirúrgica. Nomes de exemplo fictícios.","Ex.: R2 Fulano")}`;
 }
+
+/* ---- ficha do staff (só o chefe) ---- */
+const SI={ab:null,ed:null};
+const siDe=n=>(S.sinfo||{})[String(emailDe(n)||"").toLowerCase()]||null;
+function siResumo(n){ const x=siDe(n); if(!x) return ""; const L=[x.seiFerias&&"SEI férias "+x.seiFerias,x.seiAbonos&&"SEI abonos "+x.seiAbonos,x.seiTrocas&&"SEI trocas "+x.seiTrocas].filter(Boolean);
+  return (L.length?`<br><span class="small mono">${esc(L.join(" · "))}</span>`:"")+(x.info?`<br><span class="small">${esc(x.info.length>120?x.info.slice(0,120)+"…":x.info)}</span>`:""); }
+function siForm(n){ const f=SI.ed;
+  if(f.confirm) return `<div class="alert info" style="margin-top:6px"><b>Salvar a ficha de ${esc(n)}?</b><br>SEI férias: ${esc(f.seiFerias||"—")}<br>SEI abonos: ${esc(f.seiAbonos||"—")}<br>SEI trocas: ${esc(f.seiTrocas||"—")}${f.info?`<br>Informações: ${esc(f.info)}`:""}</div>
+    <div class="inline" style="margin-top:6px"><button class="btn sm" data-act="siok">Salvar</button><button class="btn sm ghost" data-act="sivolta">Voltar e corrigir</button></div>`;
+  return `<div style="margin-top:8px;width:100%">
+    <div class="field"><label for="si_fer">Nº SEI – férias</label><input id="si_fer" maxlength="40" autocomplete="off" placeholder="00060-00000000/0000-00" value="${esc(f.seiFerias||"")}"></div>
+    <div class="field"><label for="si_abo">Nº SEI – abonos</label><input id="si_abo" maxlength="40" autocomplete="off" value="${esc(f.seiAbonos||"")}"></div>
+    <div class="field"><label for="si_tro">Nº SEI – trocas</label><input id="si_tro" maxlength="40" autocomplete="off" value="${esc(f.seiTrocas||"")}"></div>
+    <div class="field"><label for="si_info">Informações adicionais</label><textarea id="si_info" maxlength="1000" rows="3">${esc(f.info||"")}</textarea></div>
+    <div class="inline"><button class="btn sm" data-act="sisalvar">Revisar e salvar</button><button class="btn sm ghost" data-act="sicancel">Cancelar</button></div></div>`; }
+document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.closest("[data-act^=si]"); if(!b) return; const a=b.dataset.act;
+  if(!["siabrir","sicancel","sisalvar","siok","sivolta"].includes(a)) return; ev.stopImmediatePropagation(); ev.preventDefault(); if(!isChefe()) return;
+  const g=id=>{const e=document.getElementById(id); return e?e.value.trim():"";};
+  if(a==="siabrir"){ const n=b.dataset.v, x=siDe(n)||{}; SI.ab=n; SI.ed={info:x.info||"",seiFerias:x.seiFerias||"",seiAbonos:x.seiAbonos||"",seiTrocas:x.seiTrocas||""}; }
+  else if(a==="sicancel"){ SI.ab=null; SI.ed=null; }
+  else if(a==="sivolta"&&SI.ed){ SI.ed.confirm=false; }
+  else if(a==="sisalvar"&&SI.ed){ Object.assign(SI.ed,{seiFerias:g("si_fer").slice(0,40),seiAbonos:g("si_abo").slice(0,40),seiTrocas:g("si_tro").slice(0,40),info:g("si_info").slice(0,1000),confirm:true}); }
+  else if(a==="siok"&&SI.ed&&SI.ab){ const n=SI.ab, k=String(emailDe(n)||"").toLowerCase(), f=SI.ed; if(!k){ toast("Usuário sem e-mail"); return; }
+    const o={nome:n,info:f.info,seiFerias:f.seiFerias,seiAbonos:f.seiAbonos,seiTrocas:f.seiTrocas,por:S.user.nome,em:new Date().toISOString()};
+    b.disabled=true; SH.db.doc("staff_info/"+k).set({j:JSON.stringify(o)}).then(()=>{ SI.ab=null; SI.ed=null; toast("Ficha salva"); render(); },()=>{ b.disabled=false; toast("Não foi possível salvar. Só o chefe edita."); }); return; }
+  render(); },true);
 function vEquipe(){
   const ch=isChefe();
-  const row=(n,perfil)=>`<li class="inline" style="justify-content:space-between;flex-wrap:nowrap"><span style="min-width:0"><b>${esc(n)}</b>${n===S.chefe?` <span class="tag info">chefe</span>`:""}<br><span class="small muted">${esc(emailDe(n))}</span></span>${ch&&n!==S.chefe?`<button class="del" data-act="stdel" data-k="${perfil}" data-v="${esc(n)}">remover</button>`:""}</li>`;
+  const row=(n,perfil)=>`<li class="inline" style="justify-content:space-between;flex-wrap:${ch&&perfil==="staff"&&SI.ab===n?"wrap":"nowrap"}"><span style="min-width:0"><b>${esc(n)}</b>${n===S.chefe?` <span class="tag info">chefe</span>`:""}<br><span class="small muted">${esc(emailDe(n))}</span>${ch&&perfil==="staff"?siResumo(n):""}${ch&&perfil==="staff"&&SI.ab!==n?`<br><button class="del" data-act="siabrir" data-v="${esc(n)}">${siDe(n)?"editar ficha":"ficha: SEI e informações"}</button>`:""}</span>${ch&&n!==S.chefe?`<button class="del" data-act="stdel" data-k="${perfil}" data-v="${esc(n)}">remover</button>`:""}${ch&&perfil==="staff"&&SI.ab===n&&SI.ed?siForm(n):""}</li>`;
   const outros=S.staff.filter(n=>n!==S.chefe);
   return `${banner()}<div class="dhead"><div class="r"><button class="back" data-act="back">‹ Quadro</button><h2 style="font-size:17px">Usuários</h2></div></div>
   <div class="block"><div class="note">${ch?"Você é o chefe do serviço: só você adiciona, remove usuários e transfere a chefia.":`Somente o chefe do serviço (${esc(S.chefe)}) adiciona ou remove usuários.`} Depois de cadastrar, a pessoa entra em "Primeiro acesso" com o mesmo e-mail.</div></div>
@@ -3210,6 +3236,7 @@ function startData(perfil){
     AU.unsub.push(db.collection("agenda_amb").onSnapshot(sn=>{ S.amb=lstAmb(sn); if(SH.ready&&S.view==="mapa"&&!S.mapaEd) liveRender(); },e=>console.warn("agenda_amb:",e&&e.code)));
     AU.unsub.push(db.collection("fila_leco").onSnapshot(sn=>{ S.fila=_lst(sn); if(SH.ready&&S.view==="mapa"&&!FL.ed) liveRender(); },e=>console.warn("fila_leco:",e&&e.code)));
     if(perfil==="staff") AU.unsub.push(db.collection("judic").onSnapshot(sn=>{ S.judic=_lst(sn); if(SH.ready&&S.view==="mapa"&&!JD.ed) liveRender(); },e=>console.warn("judic:",e&&e.code)));
+    if(perfil==="staff") AU.unsub.push(db.collection("staff_info").onSnapshot(sn=>{ const M={}; sn.docs.forEach(d=>{ try{ M[d.id.toLowerCase()]=JSON.parse(d.data().j); }catch(e){} }); S.sinfo=M; if(SH.ready&&S.view==="equipe"&&!SI.ed) liveRender(); },()=>{ S.sinfo={}; }));
     if(perfil==="staff") AU.unsub.push(db.doc("escala/semana").onSnapshot(sn=>{ ESC.semana=sn.exists?escParse(sn.data()):null; if(SH.ready&&S.view==="escala") liveRender(); if(SH.ready) escAnoSync(); },e=>console.warn("escala:",e&&e.code)));
     if(perfil==="staff") AU.unsub.push(db.doc("escala/ano").onSnapshot(sn=>{ ESC.ano=sn.exists?escParse(sn.data()):null; if(SH.ready&&S.view==="escala"&&S.escAba==="ano"&&!isChefe()) liveRender(); },e=>console.warn("escala/ano:",e&&e.code)));
     if(perfil==="staff") AU.unsub.push(db.doc("escala/ferias").onSnapshot(sn=>{ ESC.fer=sn.exists?escParse(sn.data()):null; if(SH.ready&&S.view==="escala") liveRender(); if(SH.ready) escAnoSync(); },()=>{ ESC.fer=null; }));
