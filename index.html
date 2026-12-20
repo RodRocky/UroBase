@@ -1618,7 +1618,7 @@ function vEscFer(){
 const $v=id=>{const e=document.getElementById(id);return e?e.value:"";};
 function vMapaTopo(bloco){ const ag=mapaAg();
   return `${banner()}${isSec()?`<div class="toprow"><div><h1 class="brand">Uro<span>Base</span></h1><div class="small muted">Mapa cirúrgico</div></div>${roleSeg()}</div>`:`<div class="dhead"><div class="r"><button class="back" data-act="back">‹ Quadro</button><h2 style="font-size:17px">Mapa cirúrgico</h2></div></div>`}
-  ${bloco?"":`<div class="block">`}<div class="filters" role="group" aria-label="Agenda" style="margin-bottom:8px;flex-wrap:wrap"><button data-act="mapaag" data-v="cir" aria-pressed="${ag==="cir"}">Eletivas</button>${isSec()?"":`<button data-act="mapaag" data-v="urg" aria-pressed="${ag==="urg"}">Urgência${urgLst(urgHoje()).length?` (${urgLst(urgHoje()).length})`:""}</button>`}<button data-act="mapaag" data-v="amb" aria-pressed="${ag==="amb"}">LECO e biópsia</button><button data-act="mapaag" data-v="fila" aria-pressed="${ag==="fila"}">Fila LECO${(S.fila||[]).length?` (${(S.fila||[]).length})`:""}</button></div>`; }
+  ${bloco?"":`<div class="block">`}<div class="filters" role="group" aria-label="Agenda" style="margin-bottom:8px;flex-wrap:wrap"><button data-act="mapaag" data-v="cir" aria-pressed="${ag==="cir"}">Eletivas</button>${isSec()?"":`<button data-act="mapaag" data-v="urg" aria-pressed="${ag==="urg"}">Urgência${urgLst(urgHoje()).length?` (${urgLst(urgHoje()).length})`:""}</button>`}<button data-act="mapaag" data-v="amb" aria-pressed="${ag==="amb"}">LECO e biópsia</button><button data-act="mapaag" data-v="fila" aria-pressed="${ag==="fila"}">Fila LECO${(S.fila||[]).length?` (${(S.fila||[]).length})`:""}</button>${jdPode()?`<button data-act="mapaag" data-v="jud" aria-pressed="${ag==="jud"}">⚖ Judicializados${jdLista().ag.length?` (${jdLista().ag.length})`:""}</button>`:""}</div>`; }
 
 const urgOrd=L=>{const o=ordenar(L); return [...o.q,...o.f,...o.el];};
 /* ---- Mapa de urgência do dia ---- Só o staff inclui, ordena e retira; residentes veem. */
@@ -1777,7 +1777,99 @@ document.addEventListener("submit",ev=>{ const f=ev.target; if(!f||f.id!=="ffila
   if((S.fila||[]).some(y=>y.sisreg===x.sisreg&&y.id!==x.id)){ FL.err="Este SISREG já está na fila."; render(); return; }
   flSalvar(x).then(()=>{ FL.ed=null; FL.err=""; toast(ed?"Alterações salvas":"Paciente incluído na fila de LECO"); render(); }).catch(()=>{ FL.err="Não foi possível salvar."; render(); });
 },true);
+
+/* ---- Judicializados aguardando marcação ---- */
+const JD={ed:null,conf:null,ops:false};
+const jdPode=()=>!!S.user&&S.user.perfil==="staff";
+const jdEdita=()=>isChefe();
+const jdDias=d=>d?Math.floor((Date.now()-new Date(d+"T12:00").getTime())/864e5):null;
+function jdSalvar(x){ return SH.db.doc("judic/"+x.id).set({j:JSON.stringify(x)}); }
+function jdMapa(x){ const k=sameN(x.same); return k?(S.mapa||[]).filter(m=>sameN(m.same)===k):[]; }
+function jdAuto(x){ // operado detectado fora da lista
+  const k=sameN(x.same); if(!k) return null;
+  const m=jdMapa(x).filter(m=>m.real==="sim"&&(!x.dataSol||m.data>=x.dataSol)).sort((a,b)=>a.data.localeCompare(b.data))[0];
+  if(m) return {opData:m.data,opComo:"Mapa eletivo: "+(m.proc||"cirurgia")+" realizada"};
+  const p=S.patients.find(p=>sameN(p.pront)===k); if(p){ const C=[...(p.cirurgias||[]),p.status==="operado"&&p.procFeito?p.procFeito:null].filter(c=>c&&c.data);
+    const c=C.map(c=>({d:isoD(new Date(c.data)),c})).filter(o=>!x.dataSol||o.d>=x.dataSol).sort((a,b)=>a.d.localeCompare(b.d))[0];
+    if(c) return {opData:c.d,opComo:"Quadro: "+(c.c.nome?pfNome(c.c):"cirurgia registrada")}; }
+  return null; }
+function jdLista(){ const L=S.judic||[];
+  if(jdEdita()) L.forEach(x=>{ if(x.st!=="operado"){ const a=jdAuto(x); if(a&&!x._auto){ x._auto=1; jdSalvar(Object.assign({},x,{st:"operado",opData:a.opData,opComo:a.opComo,opPor:"automático"})).catch(()=>{}); } } });
+  const ag=L.filter(x=>x.st!=="operado"&&!jdAuto(x)), op=L.filter(x=>x.st==="operado"||jdAuto(x));
+  const ord=(a,b)=>(a.prazo||"9999").localeCompare(b.prazo||"9999")||(a.dataSol||"9999").localeCompare(b.dataSol||"9999");
+  return {ag:ag.sort(ord),op:op.sort((a,b)=>String(b.opData||"").localeCompare(String(a.opData||"")))}; }
+const jdChk=(v,sim,nao,inv)=>`<span class="tag ${v?(inv?"warn":"ok"):(inv?"info":"warn")}">${v?sim:nao}</span>`;
+function jdLinha(x,op){ const ed=jdEdita(), d=jdDias(x.dataSol), ag=jdMapa(x).filter(m=>!m.real&&m.data>=isoD(new Date())).sort((a,b)=>a.data.localeCompare(b.data))[0], a=op?(x.st==="operado"?x:jdAuto(x)):null, cf=JD.conf&&JD.conf.id===x.id;
+  const pz=x.prazo?Math.floor((new Date(x.prazo+"T23:59").getTime()-Date.now())/864e5):null;
+  return `<li style="${op?"opacity:.8":""}">
+    <div><b>${esc(x.nome)}</b> <span class="mono small muted">SAME ${esc(x.same)}</span>${pz!=null&&!op?` <span class="tag ${pz<0?"crit":pz<=7?"warn":"info"}">${pz<0?"prazo vencido há "+(-pz)+" d":"prazo "+dataBR_(x.prazo)+" ("+pz+" d)"}</span>`:""}</div>
+    <div class="small">${esc(x.proc)}${x.sigtap?` <span class="mono muted">(${esc(x.sigtap)})</span>`:""}</div>
+    <div class="small">Diagnóstico: ${esc(x.diag||"—")}</div>
+    <div class="small muted">Origem: ${esc(x.origem||"—")} · Solicitante: ${esc(x.medico||"—")} · Solicitado em ${dataBR_(x.dataSol)}${d!=null?` (há ${d} dia${d===1?"":"s"})`:""}</div>
+    <div class="small muted">Processo judicial nº <span class="mono">${esc(x.processo||"—")}</span> · SEI nº <span class="mono">${esc(x.sei||"—")}</span></div>
+    <div class="tags" style="margin-top:4px">${x.uti?`<span class="tag warn">🛏 Precisa de UTI</span>`:`<span class="tag info">Sem UTI</span>`}${jdChk(x.risco,"Risco cirúrgico ✓","Risco cirúrgico pendente")}${jdChk(x.exames,"Exames atualizados ✓","Exames desatualizados")}${ag?`<span class="tag info">🗓 Agendado no mapa ${ddmm(ag.data)}${ag.hora?" "+esc(ag.hora):""}</span>`:""}${op&&a?`<span class="tag ok">Operado ${a.opData?dataBR_(a.opData):""}</span>`:""}</div>
+    ${op&&a&&a.opComo?`<div class="small muted">${esc(a.opComo)}</div>`:""}
+    ${x.obs?`<div class="small">Obs.: ${esc(x.obs)}</div>`:""}
+    ${ed?(cf?`<div class="inline" style="margin-top:6px"><span class="small"><b>${JD.conf.t==="del"?"Excluir da lista?":JD.conf.t==="volta"?"Voltar para a lista de espera?":"Marcar como operado hoje? Sai da lista."}</b></span><button class="btn sm ${JD.conf.t==="del"?"danger":""}" data-act="jdconfok" data-id="${x.id}">${JD.conf.t==="del"?"Excluir":"Confirmar"}</button><button class="btn sm ghost" data-act="jdconfnao">Cancelar</button></div>`
+      :`<div class="inline" style="margin-top:6px;gap:14px">${op?(x.st==="operado"&&x.opPor!=="automático"?`<button class="del" data-act="jdvolta" data-id="${x.id}">voltar para a espera</button>`:""):`<button class="del" data-act="jded" data-id="${x.id}">editar</button><button class="del" data-act="jdagendar" data-id="${x.id}">agendar no mapa</button><button class="del" data-act="jdop" data-id="${x.id}">operado</button>`}<button class="del" data-act="jddel" data-id="${x.id}">excluir</button></div>`):""}</li>`; }
+function jdForm(f){ const v=k=>esc(f[k]||""), ck=(k,t)=>`<button type="button" class="chip" data-act="jdck" data-k="${k}" aria-pressed="${!!f[k]}">${f[k]?"☑":"☐"} ${t}</button>`;
+  if(f.confirm) return `<div class="block"><h3>Salvar na lista de judicializados?</h3><div class="alert info">${esc(f.nome)} (SAME ${esc(f.same)}) · ${esc(f.proc)}${f.sigtap?" ("+esc(f.sigtap)+")":""}<br>Diagnóstico: ${esc(f.diag)}<br>Origem: ${esc(f.origem)} · Solicitante: ${esc(f.medico)} · Solicitado em ${dataBR_(f.dataSol)}<br>Processo nº ${esc(f.processo)} · SEI nº ${esc(f.sei||"—")}${f.prazo?" · prazo "+dataBR_(f.prazo):""}<br>${f.uti?"Precisa de UTI":"Sem UTI"} · Risco cirúrgico ${f.risco?"feito":"pendente"} · Exames ${f.exames?"atualizados":"desatualizados"}${f.obs?"<br>Obs.: "+esc(f.obs):""}</div>
+    <div class="inline" style="margin-top:8px"><button class="btn" data-act="jdok">Salvar</button><button class="btn ghost" data-act="jdvoltaform">Voltar e corrigir</button></div></div>`;
+  const T=SIGT?SIGT.procedimentos.map(x=>x.c+" "+nomeProc(x.n)):[];
+  return `<div class="block"><h3>${f.novo?"Incluir paciente judicializado":"Editar paciente judicializado"}</h3>
+    <div class="row2"><div class="field"><label for="jd_same">SAME</label><input id="jd_same" inputmode="numeric" maxlength="20" value="${v("same")}"></div>
+    <div class="field"><label for="jd_nome">Primeiro nome + iniciais</label><input id="jd_nome" maxlength="40" autocomplete="off" placeholder="Ex.: Maria J. S." value="${v("nome")}"></div></div>
+    <div class="row2"><div class="field"><label for="jd_proc_n">Nº do processo judicial</label><input id="jd_proc_n" maxlength="40" autocomplete="off" placeholder="0000000-00.0000.0.00.0000" value="${v("processo")}"></div>
+    <div class="field"><label for="jd_sei">Nº SEI</label><input id="jd_sei" maxlength="40" autocomplete="off" placeholder="00000-00000000/0000-00" value="${v("sei")}"></div></div>
+    <div class="row2"><div class="field"><label for="jd_origem">Origem (hospital)</label><input id="jd_origem" maxlength="80" autocomplete="off" list="jd_origs" value="${v("origem")}"><datalist id="jd_origs">${[...new Set((S.judic||[]).map(x=>x.origem).filter(Boolean))].map(o=>`<option value="${esc(o)}">`).join("")}</datalist></div>
+    <div class="field"><label for="jd_med">Médico solicitante</label><input id="jd_med" maxlength="60" autocomplete="off" value="${v("medico")}"></div></div>
+    <div class="row2"><div class="field"><label for="jd_dsol">Data da solicitação</label><input id="jd_dsol" type="date" value="${v("dataSol")}"></div>
+    <div class="field"><label for="jd_prazo">Prazo da decisão (opcional)</label><input id="jd_prazo" type="date" value="${v("prazo")}"></div></div>
+    <div class="field"><label for="jd_proc">Procedimento</label><input id="jd_proc" list="jd_procs" maxlength="120" autocomplete="off" placeholder="Digite parte do nome ou do código SIGTAP" value="${esc(f.sigtap?f.sigtap+" "+f.proc:f.proc||"")}"><datalist id="jd_procs">${T.map(o=>`<option value="${esc(o)}">`).join("")}</datalist></div>
+    <div class="field"><label for="jd_diag">Diagnóstico</label><input id="jd_diag" maxlength="120" autocomplete="off" value="${v("diag")}"></div>
+    <div class="chips" style="margin:6px 0">${ck("uti","Precisa de UTI")}${ck("risco","Risco cirúrgico feito")}${ck("exames","Exames atualizados")}</div>
+    <div class="field"><label for="jd_obs">Observações (opcional)</label><textarea id="jd_obs" maxlength="300" rows="2">${v("obs")}</textarea></div>
+    ${f.err?`<div class="alert crit">${esc(f.err)}</div>`:""}
+    <div class="inline" style="margin-top:8px"><button class="btn" data-act="jdsalvar">Revisar e salvar</button><button class="btn ghost" data-act="jdcancel">Cancelar</button></div></div>`; }
+function jdLer(){ const f=JD.ed; if(!f||f.confirm) return; const g=id=>{const e=document.getElementById(id); return e?e.value.trim():null;};
+  const M={same:"jd_same",nome:"jd_nome",processo:"jd_proc_n",sei:"jd_sei",origem:"jd_origem",medico:"jd_med",dataSol:"jd_dsol",prazo:"jd_prazo",diag:"jd_diag",obs:"jd_obs"};
+  Object.entries(M).forEach(([k,id])=>{ const v=g(id); if(v!=null) f[k]=v; });
+  const pr=g("jd_proc"); if(pr!=null){ const sp=procSplit(pr)||(()=>{const m=pr.match(/^(\d{2}\.\d{2}\.\d{2}\.\d{3}-\d)\s+(.+)$/); return m?{sigtap:m[1],proc:m[2]}:null;})(); if(sp){ f.sigtap=sp.sigtap; f.proc=sp.proc; } else { f.sigtap=""; f.proc=pr; } } }
+function vJud(){ if(!jdPode()) return `<div class="block"><div class="note">Lista visível só para os staffs.</div></div>`;
+  loadSigtap(); const {ag,op}=jdLista(), ed=jdEdita();
+  return `<div class="small muted" style="margin-top:4px">${ag.length} aguardando marcação${op.length?` · ${op.length} operado${op.length===1?"":"s"}`:""}</div>
+    <div class="note">${ed?"Só o chefe inclui e edita.":"Só o chefe inclui e edita; os staffs veem."} O paciente sai da lista quando é operado: sozinho, se a cirurgia for marcada como realizada no mapa eletivo (mesmo SAME) ou registrada no quadro; ou pelo botão "operado".</div>
+    ${ed&&!JD.ed?`<button class="btn" style="width:100%;margin-top:10px" data-act="jdnovo">+ Incluir paciente judicializado</button>`:""}</div>
+    ${ed&&JD.ed?jdForm(JD.ed):""}
+    <div class="block"><h3>Aguardando marcação</h3>${ag.length?`<ul class="log">${ag.map(x=>jdLinha(x,false)).join("")}</ul>`:`<div class="note">Nenhum paciente judicializado aguardando.</div>`}</div>
+    ${op.length?`<div class="block">${JD.ops?`<h3>Operados</h3><ul class="log">${op.map(x=>jdLinha(x,true)).join("")}</ul><button class="del" data-act="jdops">ocultar operados</button>`:`<button class="del" data-act="jdops">ver operados (${op.length})</button>`}</div>`:""}`; }
+document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.closest("[data-act^=jd]"); if(!b) return; const a=b.dataset.act;
+  if(!["jdnovo","jded","jdck","jdsalvar","jdok","jdvoltaform","jdcancel","jdop","jddel","jdvolta","jdconfok","jdconfnao","jdagendar","jdops"].includes(a)) return;
+  ev.stopImmediatePropagation(); ev.preventDefault(); const ed=jdEdita(), x=(S.judic||[]).find(y=>y.id===b.dataset.id);
+  if(a==="jdops"){ JD.ops=!JD.ops; }
+  else if(!ed){ return; }
+  else if(a==="jdnovo"){ JD.ed={novo:true,id:uid()+uid(),same:"",nome:"",processo:"",sei:"",origem:"",medico:"",dataSol:"",prazo:"",proc:"",sigtap:"",diag:"",uti:false,risco:false,exames:false,obs:"",st:"aguardando"}; JD.conf=null; }
+  else if(a==="jded"&&x){ JD.ed=Object.assign({},x); delete JD.ed._auto; JD.conf=null; window.scrollTo(0,0); }
+  else if(a==="jdck"&&JD.ed){ jdLer(); JD.ed[b.dataset.k]=!JD.ed[b.dataset.k]; }
+  else if(a==="jdcancel"){ JD.ed=null; }
+  else if(a==="jdvoltaform"&&JD.ed){ JD.ed.confirm=false; }
+  else if(a==="jdsalvar"&&JD.ed){ jdLer(); const f=JD.ed, k=sameN(f.same);
+    const err=!k?"Informe o SAME.":!f.nome?"Informe o nome (primeiro nome + iniciais).":!f.processo?"Informe o número do processo judicial.":!f.origem?"Informe a origem (hospital).":!f.medico?"Informe o médico solicitante.":!f.dataSol?"Informe a data da solicitação.":!f.proc?"Informe o procedimento.":!f.diag?"Informe o diagnóstico.":
+      (S.judic||[]).some(y=>y.id!==f.id&&y.st!=="operado"&&sameN(y.same)===k)?"Este SAME já está na lista de espera.":f.nome.split(/\s+/).filter(w=>w.replace(/\./g,"").length>2).length>1?"Use só o primeiro nome e as iniciais dos sobrenomes.":"";
+    f.err=err; if(!err) f.confirm=true; }
+  else if(a==="jdok"&&JD.ed&&JD.ed.confirm){ const f=JD.ed, o={}; ["id","same","nome","processo","sei","origem","medico","dataSol","prazo","proc","sigtap","diag","uti","risco","exames","obs","st","opData","opComo","opPor"].forEach(k=>{ if(f[k]!==undefined&&f[k]!==null) o[k]=f[k]; });
+    o.uti=!!o.uti; o.risco=!!o.risco; o.exames=!!o.exames; o.st=o.st||"aguardando"; o.por=S.user.nome; o.em=new Date().toISOString(); if(f.novo){ o.criadoPor=S.user.nome; o.criadoEm=o.em; }
+    b.disabled=true; jdSalvar(o).then(()=>{ JD.ed=null; toast(f.novo?"Paciente incluído na lista":"Lista atualizada"); render(); },()=>{ b.disabled=false; toast("Não foi possível salvar. Só o chefe edita."); }); return; }
+  else if(["jdop","jddel","jdvolta"].includes(a)&&x){ JD.conf={id:x.id,t:a==="jdop"?"op":a==="jddel"?"del":"volta"}; }
+  else if(a==="jdconfnao"){ JD.conf=null; }
+  else if(a==="jdconfok"&&x&&JD.conf){ const t=JD.conf.t; JD.conf=null;
+    const pr=t==="del"?SH.db.doc("judic/"+x.id).delete():jdSalvar(Object.assign({},x,t==="op"?{st:"operado",opData:isoD(new Date()),opComo:"Marcado pelo chefe",opPor:S.user.nome}:{st:"aguardando",opData:null,opComo:null,opPor:null}));
+    pr.then(()=>toast(t==="del"?"Excluído da lista":t==="op"?"Marcado como operado":"Voltou para a lista de espera")).catch(()=>toast("Não foi possível salvar")); }
+  else if(a==="jdagendar"&&x){ S.mapaAg="cir"; JD.ed=null; S.mapaEd={novo:true,amb:false,id:uid()+uid(),same:x.same,nome:x.nome,proc:x.proc,sigtap:x.sigtap||"",data:"",hora:"",dih:"",jud:true,uti:!!x.uti,staff:"",res:"",real:null,motivo:""}; window.scrollTo(0,0); }
+  render();
+},true);
 function vMapa(){
+  if(mapaAg()==="jud") return vMapaTopo()+vJud();
   if(mapaAg()==="fila") return vMapaTopo()+vFila();
   if(mapaAg()==="urg") return vMapaTopo()+vUrg();
   const sem=S.mapaVis!=="mes", ym=S.mapaMes||mesAtual(), sg=S.mapaSem||segDe(), fim=diaMais(sg,6);
@@ -2681,7 +2773,7 @@ document.addEventListener("click",ev=>{
     case "djver": guard(()=>{S.view="dj"; S.sel=null; S.base=null; window.scrollTo(0,0);}); break;
     case "mapa": guard(()=>{S.view="mapa"; S.sel=null; S.base=null; S.mapaEd=null; window.scrollTo(0,0);}); break;
     case "mapavis": S.mapaVis=v; S.mapaEd=null; break;
-    case "mapaag": FL.ed=null; S.filaConf=null; S.mapaAg=["amb","fila",...(isSec()?[]:["urg"])].includes(v)?v:"cir"; URG.sel=null; URG.conf=null; S.mapaEd=null; S.mapaDia=null; break;
+    case "mapaag": FL.ed=null; S.filaConf=null; S.mapaAg=["amb","fila",...(isSec()?[]:["urg"]),...(jdPode()?["jud"]:[])].includes(v)?v:"cir"; JD.ed=null; JD.conf=null; URG.sel=null; URG.conf=null; S.mapaEd=null; S.mapaDia=null; break;
     case "mapadia": S.mapaDia=S.mapaDia===v?null:v; break;
     case "mapanav": if(S.mapaVis!=="mes") S.mapaSem=diaMais(S.mapaSem||segDe(),7*(+v)); else S.mapaMes=mesMove(S.mapaMes||mesAtual(),+v); S.mapaEd=null; break;
     case "mapanovo": if(!editaMapa()) return; S.mapaEd={novo:true,amb:ehAmb(),id:uid()+uid(),same:"",nome:"",proc:"",sigtap:"",data:S.mapaVis==="mes"&&S.mapaDia||"",hora:"",dih:"",jud:false,staff:"",res:"",real:null,motivo:""}; break;
@@ -3013,7 +3105,11 @@ function demoSeed(db){
    .forEach(([sisreg,nome,tel,lado,loc,mm,dims,uh,jjData,ped,jjRet,por],i)=>{ const x={id:"demofl"+i,sisreg,nome,tel,lado,loc,mm,dims,uh,jjData,jjRet,em:new Date(Date.now()-ped*864e5).toISOString(),por,aud:null};
      db.doc("fila_leco/"+x.id).set({j:JSON.stringify(x)}); });
 }
-function demoStart(){ AU.db=mkDbLocal(); if(AU.db._vazio()) demoSeed(AU.db); AU.view="demo"; render(); }
+function demoJudSeed(db){ const h=new Date(), d=n=>isoD(new Date(h.getTime()-n*864e5)), f=n=>isoD(new Date(h.getTime()+n*864e5));
+  [{id:"demojud1",same:"5512345",nome:"Antônio R. L.",processo:"0701234-56.2026.8.07.0018",sei:"00060-00512345/2026-11",origem:"Hospital Regional de Taguatinga",medico:"Dr. Paulo S.",dataSol:d(62),prazo:f(5),proc:"Nefrolitotomia percutânea",sigtap:"04.09.01.023-5",diag:"Cálculo coraliforme à direita",uti:false,risco:true,exames:false,obs:"",st:"aguardando"},
+   {id:"demojud2",same:"7788123",nome:"Helena M. C.",processo:"0709876-12.2026.8.07.0001",sei:"00060-00498761/2026-71",origem:"Hospital Regional de Ceilândia",medico:"Dra. Ana P.",dataSol:d(25),prazo:"",proc:"Nefrectomia parcial em oncologia",sigtap:"04.16.01.021-0",diag:"Tumor renal esquerdo 4 cm",uti:true,risco:false,exames:true,obs:"Aguarda vaga de UTI",st:"aguardando"}]
+   .forEach(x=>db.doc("judic/"+x.id).set({j:JSON.stringify(Object.assign(x,{por:"Dr. Rodrigo",em:new Date().toISOString()}))})); }
+function demoStart(){ AU.db=mkDbLocal(); if(AU.db._vazio()) demoSeed(AU.db); try{ if(!localStorage.getItem("urobase-demo-jud")){ demoJudSeed(AU.db); localStorage.setItem("urobase-demo-jud","1"); } }catch(e){} AU.view="demo"; render(); }
 function demoLogin(){
   const U=AU.db?AU.db._usuarios().filter(([e,u])=>u&&u.ativo!==false):[];
   const grp=(t,pf)=>{ const L=U.filter(([e,u])=>u.perfil===pf); return L.length?`<div class="field"><span class="flabel">${t}</span><div class="chips">${L.map(([e,u])=>`<button type="button" class="chip" data-act="demopick" data-v="${esc(e)}">${esc(u.nome)}${e==="chefe@demo.urobase"?" (chefe)":""}</button>`).join("")}</div></div>`:""; };
@@ -3025,7 +3121,7 @@ document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closes
   e.stopPropagation(); e.preventDefault();
   if(b.dataset.act==="demopick"){ const em=b.dataset.v; AU.fbu={email:em,emailVerified:true}; AU.lastEmail=em; watchMe({email:em}); return; }
   if(!S.confirmDemoReset){ S.confirmDemoReset=true; b.textContent="Toque de novo para confirmar"; setTimeout(()=>{S.confirmDemoReset=false;},5000); return; }
-  S.confirmDemoReset=false; if(AU.meUnsub){AU.meUnsub();AU.meUnsub=null;} S.user=null; stopData(); AU.db._limpar(); demoSeed(AU.db); AU.view="demo"; S.view="list"; S.sel=null; S.base=null; S.mapaEd=null; render(); toast("Exemplo restaurado");
+  S.confirmDemoReset=false; if(AU.meUnsub){AU.meUnsub();AU.meUnsub=null;} S.user=null; stopData(); AU.db._limpar(); demoSeed(AU.db); demoJudSeed(AU.db); AU.view="demo"; S.view="list"; S.sel=null; S.base=null; S.mapaEd=null; render(); toast("Exemplo restaurado");
 },true);
 function auOut(){ if(window.UROBASE_DEMO){ AU.fbu=null; if(AU.meUnsub){AU.meUnsub();AU.meUnsub=null;} AU.view="demo"; return Promise.resolve(); } try{ if(AU.auth) return FBM.U.signOut(AU.auth); }catch(e){} return Promise.resolve(); }
 const hasTotp=u=>{try{return FBM.U.multiFactor(u).enrolledFactors.some(f=>f.factorId==="totp");}catch(e){return false;}};
@@ -3113,6 +3209,7 @@ function startData(perfil){
     AU.unsub.push(db.collection("auditoria_amb").onSnapshot(sn=>{ S.audAmb=_lst(sn); if(SH.ready&&S.view==="auditoria") liveRender(); },e=>console.warn("auditoria_amb:",e&&e.code)));
     AU.unsub.push(db.collection("agenda_amb").onSnapshot(sn=>{ S.amb=lstAmb(sn); if(SH.ready&&S.view==="mapa"&&!S.mapaEd) liveRender(); },e=>console.warn("agenda_amb:",e&&e.code)));
     AU.unsub.push(db.collection("fila_leco").onSnapshot(sn=>{ S.fila=_lst(sn); if(SH.ready&&S.view==="mapa"&&!FL.ed) liveRender(); },e=>console.warn("fila_leco:",e&&e.code)));
+    if(perfil==="staff") AU.unsub.push(db.collection("judic").onSnapshot(sn=>{ S.judic=_lst(sn); if(SH.ready&&S.view==="mapa"&&!JD.ed) liveRender(); },e=>console.warn("judic:",e&&e.code)));
     if(perfil==="staff") AU.unsub.push(db.doc("escala/semana").onSnapshot(sn=>{ ESC.semana=sn.exists?escParse(sn.data()):null; if(SH.ready&&S.view==="escala") liveRender(); if(SH.ready) escAnoSync(); },e=>console.warn("escala:",e&&e.code)));
     if(perfil==="staff") AU.unsub.push(db.doc("escala/ano").onSnapshot(sn=>{ ESC.ano=sn.exists?escParse(sn.data()):null; if(SH.ready&&S.view==="escala"&&S.escAba==="ano"&&!isChefe()) liveRender(); },e=>console.warn("escala/ano:",e&&e.code)));
     if(perfil==="staff") AU.unsub.push(db.doc("escala/ferias").onSnapshot(sn=>{ ESC.fer=sn.exists?escParse(sn.data()):null; if(SH.ready&&S.view==="escala") liveRender(); if(SH.ready) escAnoSync(); },()=>{ ESC.fer=null; }));
