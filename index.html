@@ -2465,13 +2465,15 @@ function relAlta(p,af){
   { const fr=[]; if(cl.estado) fr.push({BEG:"bom estado geral",REG:"regular estado geral",MEG:"mau estado geral"}[cl.estado]||cl.estado); if(cl.dor) fr.push(String(cl.dor).toLowerCase());
     L.push(fr.length?fcMeio(fr.join(", ")).replace(/^./,x=>x.toUpperCase())+".":"Sem registro do estado clínico no dia da alta.");
     const d=(cl.disp||[]).filter(x=>x&&!/^Nenhum/.test(x)&&!["AVP","CVC","PICC"].includes(x)); L.push(d.length?`Dispositivos na alta: ${d.join(", ")}.`:"Sem dispositivos urológicos na alta."); }
+  if(!af.desfecho||af.desfecho==="Alta hospitalar") L.push("Paciente recebe alta hospitalar com estabilidade clínica e hemodinâmica, com boa evolução no período, recebendo orientações quanto ao agendamento para seguimento ambulatorial.");
   { const O=[], r=p.ret||{}, dataBR=d=>d?d.split("-").reverse().join("/"):"data a definir", lugar=l=>l==="PS"?"no PS":l==="Ambulatório"?"no ambulatório":"local a definir";
     if(r.dj) O.push(`Retirada de duplo J${r.dj.fio?" ("+r.dj.fio.toLowerCase()+")":""} programada para ${dataBR(r.dj.data)}, ${lugar(r.dj.local)}.`);
     else if(djTem(p)) O.push("Paciente com cateter duplo J: retirada a programar.");
     if(r.svd) O.push(`Retirada de sonda vesical de demora programada para ${dataBR(r.svd.data)}, ${lugar(r.svd.local)}.`);
     if(p.ambAlta) O.push(`Retorno ao ambulatório de ${String(p.ambAlta).replace(/\.+$/,"")}.`);
     if(p.orientOutra) O.push(fraseCase(p.orientOutra).replace(/\.?$/,"."));
-    if(djTem(p)) O.push("Orientado sobre o tempo máximo recomendado de permanência do cateter duplo J (90 dias) e sobre procurar o pronto-socorro caso o prazo seja ultrapassado.");
+    if(djTem(p)){ const cj=[...(p.cirurgias||[]),p.procFeito].filter(c=>c&&c.data&&(temJJ(c)||/duplo j|\bjj\b/i.test(pfNome(c)))).map(c=>new Date(c.data)).sort((x,y)=>y-x)[0], lim=cj?new Date(cj.getTime()+90*864e5):null;
+      O.push(`Orientado quanto ao tempo máximo de permanência do cateter duplo J (90 dias${lim?`, até ${dm(lim)}`:""}). Caso não tenha retornado em consulta até o prazo máximo, deverá procurar o pronto-socorro de urologia do HBDF portando este relatório para avaliação.`); }
     if(O.length){ L.push(""); L.push("Orientações e seguimento:"); O.forEach(x=>L.push("- "+x)); } }
   if(af.desfecho&&af.desfecho!=="Alta hospitalar"){ L.push(""); L.push(`Desfecho: ${af.desfecho}.`); }
   return L.join("\n"); }
