@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>UroBase</title>
 <meta name="theme-color" content="#12181d">
+<script>try{var _t=localStorage.getItem("urobase-tema");if(_t==="light"||_t==="dark")document.documentElement.dataset.theme=_t;}catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="UroBase">
@@ -207,6 +208,23 @@ h1.brand span{color:var(--accent)}
 </style>
 
 <div id="app"></div>
+<footer id="temaBar" style="max-width:860px;margin:16px auto 0;padding:0 16px 110px;text-align:center">
+  <div class="small muted" style="margin-bottom:6px">Aparência</div>
+  <div class="filters" role="group" aria-label="Aparência" style="justify-content:center;display:inline-flex">
+    <button type="button" data-tema="auto">Automático</button><button type="button" data-tema="light">Claro</button><button type="button" data-tema="dark">Escuro</button>
+  </div>
+</footer>
+<script>(function(){
+  function cur(){ try{ return localStorage.getItem("urobase-tema")||"auto"; }catch(e){ return "auto"; } }
+  function aplica(t){ const r=document.documentElement; if(t==="light"||t==="dark") r.dataset.theme=t; else delete r.dataset.theme;
+    document.querySelectorAll("#temaBar [data-tema]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.tema===t)));
+    const esc=(t==="dark")||(t==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches);
+    const m=document.querySelector('meta[name="theme-color"]'); if(m) m.setAttribute("content",esc?"#12181d":"#eef2f4"); }
+  document.getElementById("temaBar").addEventListener("click",ev=>{ const b=ev.target.closest("[data-tema]"); if(!b) return; ev.stopPropagation();
+    try{ if(b.dataset.tema==="auto") localStorage.removeItem("urobase-tema"); else localStorage.setItem("urobase-tema",b.dataset.tema); }catch(e){} aplica(b.dataset.tema); });
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>aplica(cur()));
+  aplica(cur());
+})();</script>
 <div id="toast" class="toast" hidden></div>
 
 <script>
