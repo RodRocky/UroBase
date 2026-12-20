@@ -876,6 +876,7 @@ function toast(t){const el=document.getElementById("toast");el.textContent=t;el.
 /* ---------- telas ---------- */
 const app=document.getElementById("app");
 function render(){
+  if(APAC&&(!S.user||(!isSec()&&S.view!=="mapa")||!ehAmb())){ APAC=null; const pr=document.getElementById("apacPrint"); if(pr) pr.remove(); }
   if(!S.user) { app.dataset.v="login"; app.innerHTML=vLogin(); return; }
   app.dataset.v=isTI()?"ti":isEnf()?"enf":isSec()?"mapa":S.view;
   if(isTI()) { app.innerHTML=vTI(); return; }
@@ -1483,7 +1484,7 @@ function mapaLinha(m){
     <div><span class="mono">${esc(m.hora||turnoDe(m))}</span> · <b>${esc(m.nome)}</b> <span class="mono small muted">${esc(m.same)}</span>
       <div class="small">${esc(m.proc)}${m.sigtap?` <span class="mono muted">${esc(m.sigtap)}</span>`:""}</div>
       ${m.amb?"":`<div class="small muted">${[m.staff,m.res].filter(Boolean).map(esc).join(" · ")||"Staff a definir"}${m.dih?` · internação ${ddmm(m.dih)}`:""}</div>`}</div>
-    <div style="text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:6px">${m.jud?`<span class="tag crit">⚖ Judicial</span>`:""}${m.uti?`<span class="tag warn">🛏 UTI PO</span>`:""}${tg}${editaMapa()?`<button class="del" data-act="mapaed" data-id="${esc(m.id)}">editar</button>`:""}</div></div>`;
+    <div style="text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:6px">${m.jud?`<span class="tag crit">⚖ Judicial</span>`:""}${m.uti?`<span class="tag warn">🛏 UTI PO</span>`:""}${tg}${m.amb?`<button class="del" data-act="apac" data-id="${esc(m.id)}">APAC</button>`:""}${editaMapa()?`<button class="del" data-act="mapaed" data-id="${esc(m.id)}">editar</button>`:""}</div></div>`;
 }
 
 /* ---- ESCALA (semana editável pelo chefe; ano 2027 calculado; férias e ajustes só o chefe vê) ---- */
@@ -1774,6 +1775,7 @@ function vMapa(){
     <div class="note">${amb?"Agenda separada de LECO e biópsia de próstata: a secretaria e o chefe do serviço editam.":"Só o chefe do serviço edita."} Cada ${nome1} some ${MAPA_DIAS} dias depois da data, apagado automaticamente pelo banco.</div>
     ${f||!editaMapa()?"":`<button class="btn" style="width:100%;margin-top:10px" data-act="mapanovo">${amb?"+ Agendar LECO ou biópsia":"+ Agendar cirurgia"}</button>`}</div>
   ${f&&editaMapa()?mapaForm(f):""}
+  ${amb&&APAC?apacForm():""}${amb&&!APAC?`<div class="block"><button class="btn ghost" style="width:100%" data-act="apacnova">Gerar APAC (paciente fora da agenda)</button><div class="note">Ou toque em APAC num procedimento da agenda. Nada é gravado.</div></div>`:""}
   ${sem?"":`<div class="block">${cal}${dsel?"":`<div class="note" style="margin-top:8px">Toque num dia para ver ${amb?"os procedimentos":"as cirurgias"}.</div>`}</div>`}
   ${dias.length?dias.map(d=>{const ms=L.filter(m=>m.data===d), dt=new Date(d+"T12:00");
     return `<div class="block"><h3>${DSEM[dt.getDay()]} ${ddmm(d)}</h3>${ms.length?ms.map(mapaLinha).join(""):`<div class="note">${amb?"Nenhum procedimento.":"Nenhuma cirurgia."}</div>`}</div>`;}).join(""):(sem?`<div class="empty">${amb?"Nenhum procedimento":"Nenhuma cirurgia"} neste período.</div>`:"")}`;
@@ -1967,6 +1969,114 @@ document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.clo
     const sh=[{nome:"Dados",titulo:e.titulo+(e.caae?" – CAAE "+e.caae:""),cols,rows}]; if(exr.length) sh.push({nome:"Exames",titulo:"Exames (uma linha por resultado)",cols:EXC,rows:exr}); if(evr.length) sh.push({nome:"Eventos",titulo:"Cirurgias, culturas, antimicrobianos e pareceres",cols:EVC,rows:evr});
     acLog("csv","","pesquisa "+e.titulo.slice(0,40)); XL.baixar("UroBase_pesquisa_"+e.id,[...sh,XL.legenda(cols)]); return; }
   render(); },true);
+
+// ===== APAC (só na memória da tela; nunca gravada) =====
+const APAC_EST={nome:"HOSPITAL DE BASE DO DISTRITO FEDERAL",cnes:"0010456"};
+const APAC_PROC=[
+ {c:"03.09.03.013-7",n:"LITOTRIPSIA EXTRACORPOREA (ONDA DE CHOQUE PARCIAL / COMPLETA EM 2 REGIOES RENAIS)",cid:"lit"},
+ {c:"03.09.03.012-9",n:"LITOTRIPSIA EXTRACORPOREA (ONDA DE CHOQUE PARCIAL / COMPLETA EM 1 REGIAO RENAL)",cid:"lit"},
+ {c:"03.09.03.011-0",n:"LITOTRIPSIA EXTRACORPOREA (ONDA DE CHOQUE - TRATATAMENTO SUBSEQUENTE EM 2 REGIOES RENAIS)",cid:"lit"},
+ {c:"03.09.03.010-2",n:"LITOTRIPSIA EXTRACORPOREA (ONDA DE CHOQUE - TRATATAMENTO SUBSEQUENTE EM 1 REGIAO RENAL)",cid:"lit"},
+ {c:"09.01.01.004-9",n:"OCI PROGRESSÃO DA AVALIAÇÃO DIAGNÓSTICA DE CÂNCER DE PRÓSTATA",cid:"pro",sec:[["02.01.01.041-0","BIÓPSIA DE PRÓSTATA","1"]]}];
+const APAC_CID={lit:[["N20.0","Calculose do rim"],["N20.1","Calculose do ureter"],["N20.2","Calculose do rim com cálculo do ureter"],["N20.9","Calculose urinária, não especificada"],["N21.0","Calculose na bexiga"],["N21.1","Cálculo uretral"],["N21.8","Outros cálculos do trato urinário inferior"],["N21.9","Cálculo do trato urinário inferior, porção não especificada"],["N22.8","Calculose do trato urinário em outras doenças classificadas em outra parte"]],
+ pro:[["C61","Neoplasia maligna da próstata"],["D29.1","Neoplasia benigna da próstata"],["D40.0","Neoplasia de comportamento incerto ou desconhecido da próstata"],["N40","Hiperplasia da próstata"],["N41","Doenças inflamatórias da próstata"],["N42","Outras afecções da próstata"]]};
+const APAC_RACA=["Branca","Preta","Parda","Amarela","Indígena","Sem informação"];
+var APAC=null;
+function apacNovo(m){ const pc=m&&m.sigtap==="02.01.01.041-0"?"09.01.01.004-9":(m&&APAC_PROC.some(x=>x.c===m.sigtap)?m.sigtap:"03.09.03.013-7"), P=APAC_PROC.find(x=>x.c===pc);
+  APAC={ref:m?`${m.nome||""} · ${m.same||""} · ${m.proc||""} em ${m.data?ddmm(m.data):""}`:"",pront:m&&m.same||"",nome:"",cns:"",nasc:"",sexo:pc==="09.01.01.004-9"?"M":"",raca:"",mae:"",tel:"",resp:"",telr:"",end:"",mun:"Brasília",ibge:"5300108",uf:"DF",cep:"",
+    proc:pc,qtd:"1",sec:(P.sec||[]).map(x=>x.slice()),cid:"",cid2:"",cid3:"",diag:"",obs:"",med:"",medOutro:"",doc:"CNS",docn:"",data:isoD(new Date())}; }
+function apacMedicos(){ return [...new Set([...(S.staff||[]),...(S.res||[])])]; }
+function apacLer(){ if(!APAC) return; document.querySelectorAll("[data-ap]").forEach(i=>{ const k=i.dataset.ap; if(k.startsWith("sec")){ const [_,r,c]=k.split("_"); (APAC.sec[+r]=APAC.sec[+r]||["","",""])[+c]=i.value; } else APAC[k]=i.value; }); }
+function apacMed(){ return APAC.med==="__outro"?APAC.medOutro.trim():APAC.med; }
+function apacForm(){ const A=APAC, P=APAC_PROC.find(x=>x.c===A.proc)||APAC_PROC[0], cids=APAC_CID[P.cid]||[], meds=apacMedicos();
+  const I=(k,l,o={})=>`<div class="field"${o.w?` style="flex:${o.w}"`:""}><label for="ap_${k}">${l}</label><input id="ap_${k}" data-ap="${k}" value="${esc(A[k]||"")}"${o.t?` type="${o.t}"`:""}${o.im?` inputmode="${o.im}"`:""}${o.ml?` maxlength="${o.ml}"`:""} autocomplete="off"></div>`;
+  const Sel=(k,l,ops,o={})=>`<div class="field"${o.w?` style="flex:${o.w}"`:""}><label for="ap_${k}">${l}</label><select id="ap_${k}" data-ap="${k}"${o.re?` data-re="1"`:""}><option value="">Selecione</option>${ops.map(([v,t])=>`<option value="${esc(v)}"${A[k]===v?" selected":""}>${esc(t)}</option>`).join("")}</select></div>`;
+  const row=h=>`<div class="inline" style="gap:8px;align-items:flex-end">${h}</div>`;
+  return `<div class="block" id="apacbox"><h3>APAC – laudo de solicitação</h3>
+  <div class="alert info">Nada desta tela é gravado. Os dados somem ao tocar em <b>Fechar</b>, ao sair do Mapa ou ao sair do app. Para guardar, use <b>Imprimir / salvar PDF</b>.</div>
+  ${A.ref?`<div class="note">Da agenda: ${esc(A.ref)}</div>`:""}
+  <div class="field"><span class="flabel">Estabelecimento solicitante e executante</span><div class="small">${esc(APAC_EST.nome)} · CNES <b class="mono">${APAC_EST.cnes}</b></div></div>
+  <h4 style="margin:12px 0 4px">Paciente</h4>
+  ${I("nome","3 · Nome completo",{ml:"80"})}
+  ${row(I("pront","4 · Prontuário (SAME)",{im:"numeric",w:1})+I("cns","5 · CNS",{im:"numeric",ml:"18",w:1}))}
+  ${row(I("nasc","6 · Nascimento",{t:"date",w:1})+Sel("sexo","7 · Sexo",[["M","Masculino"],["F","Feminino"]],{w:1})+Sel("raca","8 · Raça/cor",APAC_RACA.map(x=>[x,x]),{w:1}))}
+  ${row(I("mae","9 · Nome da mãe",{ml:"80",w:2})+I("tel","10 · Telefone (DDD + nº)",{im:"tel",ml:"16",w:1}))}
+  ${row(I("resp","11 · Responsável (se houver)",{ml:"80",w:2})+I("telr","12 · Telefone",{im:"tel",ml:"16",w:1}))}
+  ${I("end","13 · Endereço (rua, nº, bairro)",{ml:"120"})}
+  ${row(I("mun","14 · Município",{w:2})+I("ibge","15 · IBGE",{im:"numeric",ml:"7",w:1})+I("uf","16 · UF",{ml:"2",w:1})+I("cep","17 · CEP",{im:"numeric",ml:"9",w:1}))}
+  <h4 style="margin:12px 0 4px">Procedimento</h4>
+  ${row(Sel("proc","18/19 · Procedimento principal",APAC_PROC.map(x=>[x.c,x.c+" · "+nomeProc(x.n)]),{w:4,re:1})+I("qtd","20 · Qtde.",{im:"numeric",ml:"2",w:1}))}
+  ${P.c==="09.01.01.004-9"?`<div class="note">Biópsia de próstata (02.01.01.041-0) não abre APAC sozinha no SIGTAP: entra como procedimento secundário da OCI de câncer de próstata. Confirme com o faturamento.</div>`:""}
+  ${[0,1].map(r=>row(I(`sec_${r}_0`,`${21+3*r} · Secundário (código)`,{w:2}).replace(`value="${esc(A["sec_"+r+"_0"]||"")}"`,`value="${esc((A.sec[r]||[])[0]||"")}"`)+I(`sec_${r}_1`,`${22+3*r} · Nome`,{w:4}).replace(`value="${esc(A["sec_"+r+"_1"]||"")}"`,`value="${esc((A.sec[r]||[])[1]||"")}"`)+I(`sec_${r}_2`,`${23+3*r} · Qtde.`,{im:"numeric",w:1}).replace(`value="${esc(A["sec_"+r+"_2"]||"")}"`,`value="${esc((A.sec[r]||[])[2]||"")}"`))).join("")}
+  <h4 style="margin:12px 0 4px">Justificativa</h4>
+  ${row(Sel("cid","37 · CID-10 principal (compatíveis no SIGTAP)",cids.map(([c,n])=>[c,c+" · "+n]),{w:3,re:1})+I("cid2","38 · CID secundário",{ml:"5",w:1})+I("cid3","39 · Causas associadas",{ml:"5",w:1}))}
+  <div class="field"><label for="ap_diag">36 · Descrição do diagnóstico</label><textarea id="ap_diag" data-ap="diag" rows="2" maxlength="300">${esc(A.diag||"")}</textarea></div>
+  <div class="field"><label for="ap_obs">40 · Observações</label><textarea id="ap_obs" data-ap="obs" rows="3" maxlength="600">${esc(A.obs||"")}</textarea></div>
+  <h4 style="margin:12px 0 4px">Solicitante</h4>
+  ${row(Sel("med","41 · Médico solicitante",[...meds.map(x=>[x,x]),["__outro","Outro (digitar)"]],{w:2,re:1})+I("data","42 · Data",{t:"date",w:1}))}
+  ${A.med==="__outro"?I("medOutro","Nome do médico",{ml:"80"}):""}
+  ${row(Sel("doc","43 · Documento",[["CNS","CNS"],["CPF","CPF"]],{w:1})+I("docn","44 · Nº do documento do médico",{im:"numeric",ml:"18",w:2}))}
+  <div class="inline" style="margin-top:10px"><button class="btn" data-act="apacprint">Imprimir / salvar PDF</button><button class="btn ghost" data-act="apacfechar">Fechar e apagar</button></div></div>`;
+}
+function apacFolha(){ const A=APAC, P=APAC_PROC.find(x=>x.c===A.proc)||APAC_PROC[0], d=x=>x?x.split("-").reverse().join("/"):"", t=x=>esc(String(x||"").toUpperCase());
+  const ddd=v=>{const n=String(v||"").replace(/\D/g,""); return n.length>=10?[n.slice(0,2),n.slice(2)]:["",n];}, [d1,t1]=ddd(A.tel), [d2,t2]=ddd(A.telr);
+  const c=(n,l,v,w,extra="")=>`<td colspan="${w}"${extra}><div class="l">${n} - ${l}</div><div class="v">${v||"&nbsp;"}</div></td>`;
+  const H=x=>`<tr><th colspan="12">${x}</th></tr>`, sec=[0,1,2,3,4].map(r=>A.sec[r]||["","",""]);
+  return `<div class="ap-top"><div><b>Sistema Único de Saúde</b><br>Ministério da Saúde</div><div class="ap-tit">LAUDO PARA SOLICITAÇÃO/AUTORIZAÇÃO DE<br>PROCEDIMENTO AMBULATORIAL</div></div>
+  <table class="ap">${H("IDENTIFICAÇÃO DO ESTABELECIMENTO DE SAÚDE (SOLICITANTE)")}
+  <tr>${c(1,"NOME DO ESTABELECIMENTO DE SAÚDE SOLICITANTE",t(APAC_EST.nome),9)}${c(2,"CNES",APAC_EST.cnes,3)}</tr>
+  ${H("IDENTIFICAÇÃO DO PACIENTE")}
+  <tr>${c(3,"NOME DO PACIENTE",t(A.nome),9)}${c(4,"Nº DO PRONTUÁRIO",esc(A.pront),3)}</tr>
+  <tr>${c(5,"CARTÃO NACIONAL DE SAÚDE (CNS)",esc(A.cns),4)}${c(6,"DATA DE NASCIMENTO",d(A.nasc),3)}${c(7,"SEXO",A.sexo?`(${A.sexo==="M"?"X":"&nbsp;&nbsp;"}) Masc. &nbsp; (${A.sexo==="F"?"X":"&nbsp;&nbsp;"}) Fem.`:"( ) Masc. &nbsp; ( ) Fem.",3)}${c(8,"RAÇA/COR",t(A.raca),2)}</tr>
+  <tr>${c(9,"NOME DA MÃE",t(A.mae),8)}${c(10,"TELEFONE DE CONTATO",`DDD ${esc(d1)} &nbsp; Nº ${esc(t1)}`,4)}</tr>
+  <tr>${c(11,"NOME DO RESPONSÁVEL",t(A.resp),8)}${c(12,"TELEFONE DE CONTATO",A.telr?`DDD ${esc(d2)} &nbsp; Nº ${esc(t2)}`:"",4)}</tr>
+  <tr>${c(13,"ENDEREÇO (RUA, Nº, BAIRRO)",t(A.end),12)}</tr>
+  <tr>${c(14,"MUNICÍPIO DE RESIDÊNCIA",t(A.mun),6)}${c(15,"CÓD. IBGE MUNICÍPIO",esc(A.ibge),2)}${c(16,"UF",t(A.uf),1)}${c(17,"CEP",esc(A.cep),3)}</tr>
+  ${H("PROCEDIMENTO SOLICITADO")}
+  <tr>${c(18,"CÓDIGO DO PROCEDIMENTO PRINCIPAL",P.c,3)}${c(19,"NOME DO PROCEDIMENTO PRINCIPAL",esc(P.n),8)}${c(20,"QTDE.",esc(A.qtd),1)}</tr>
+  ${H("PROCEDIMENTO(S) SECUNDÁRIO(S)")}
+  ${sec.map((x,r)=>`<tr>${c(21+3*r,"CÓDIGO DO PROCEDIMENTO SECUNDÁRIO",esc(x[0]),3)}${c(22+3*r,"NOME DO PROCEDIMENTO SECUNDÁRIO",t(x[1]),8)}${c(23+3*r,"QTDE.",esc(x[2]),1)}</tr>`).join("")}
+  ${H("JUSTIFICATIVA DO(S) PROCEDIMENTO(S) SOLICITADO(S)")}
+  <tr>${c(36,"DESCRIÇÃO DO DIAGNÓSTICO",esc(A.diag),6)}${c(37,"CID10 PRINCIPAL",esc(A.cid),2)}${c(38,"CID10 SECUNDÁRIO",t(A.cid2),2)}${c(39,"CID10 CAUSAS ASSOCIADAS",t(A.cid3),2)}</tr>
+  <tr>${c(40,"OBSERVAÇÕES",esc(A.obs).replace(/\n/g,"<br>"),12,' class="obs"')}</tr>
+  ${H("SOLICITAÇÃO")}
+  <tr>${c(41,"NOME DO PROFISSIONAL SOLICITANTE",t(apacMed()),6)}${c(42,"DATA DA SOLICITAÇÃO",d(A.data),2)}${c(45,"ASSINATURA E CARIMBO (Nº REGISTRO DO CONSELHO)","",4,' rowspan="2"')}</tr>
+  <tr>${c(43,"DOCUMENTO",`(${A.doc==="CNS"?"X":"&nbsp;&nbsp;"}) CNS &nbsp; (${A.doc==="CPF"?"X":"&nbsp;&nbsp;"}) CPF`,2)}${c(44,"Nº DOCUMENTO (CNS/CPF) DO PROFISSIONAL SOLICITANTE",esc(A.docn),6)}</tr>
+  ${H("AUTORIZAÇÃO")}
+  <tr>${c(46,"NOME DO PROFISSIONAL AUTORIZADOR","",6)}${c(47,"CÓD. ÓRGÃO EMISSOR","",2)}${c(52,"Nº DA AUTORIZAÇÃO (APAC)","",4)}</tr>
+  <tr>${c(48,"DOCUMENTO","( ) CNS &nbsp; ( ) CPF",2)}${c(49,"Nº DOCUMENTO (CNS/CPF) DO PROFISSIONAL AUTORIZADOR","",6)}${c(53,"PERÍODO DE VALIDADE DA APAC","____/____/______ a ____/____/______",4)}</tr>
+  <tr>${c(50,"DATA DA AUTORIZAÇÃO","",3)}${c(51,"ASSINATURA E CARIMBO (Nº DO REGISTRO DO CONSELHO)","",9,' class="ass"')}</tr>
+  ${H("IDENTIFICAÇÃO DO ESTABELECIMENTO DE SAÚDE (EXECUTANTE)")}
+  <tr>${c(54,"NOME FANTASIA DO ESTABELECIMENTO DE SAÚDE EXECUTANTE",t(APAC_EST.nome),9)}${c(55,"CNES",APAC_EST.cnes,3)}</tr></table>`;
+}
+(function(){ const st=document.createElement("style");
+  st.textContent=`#apacPrint{display:none}
+@media print{@page{size:A4;margin:8mm} body>*:not(#apacPrint){display:none!important} #apacPrint{display:block!important;color:#000;background:#fff;font:7.5pt Arial,Helvetica,sans-serif}
+#apacPrint .ap-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:8pt}
+#apacPrint .ap-tit{font-weight:bold;font-size:10pt;text-align:center;flex:1}
+#apacPrint table.ap{width:100%;border-collapse:collapse;table-layout:fixed}
+#apacPrint .ap th{background:#ddd!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-size:7pt;padding:2px;border:1px solid #000}
+#apacPrint .ap td{border:1px solid #000;padding:1px 3px;vertical-align:top;height:30px}
+#apacPrint .ap td.obs{height:80px} #apacPrint .ap td.ass{height:40px}
+#apacPrint .l{font-size:5.5pt;color:#000} #apacPrint .v{font-size:8.5pt;font-weight:bold;word-break:break-word}}`;
+  document.head.appendChild(st); })();
+document.addEventListener("input",ev=>{ const i=ev.target; if(!APAC||!i.dataset||!i.dataset.ap) return; apacLer(); },true);
+document.addEventListener("change",ev=>{ const i=ev.target; if(!APAC||!i.dataset||!i.dataset.ap) return; apacLer();
+  if(i.dataset.ap==="proc"){ const P=APAC_PROC.find(x=>x.c===APAC.proc); APAC.sec=(P&&P.sec||[]).map(x=>x.slice()); APAC.cid=""; if(APAC.proc==="09.01.01.004-9") APAC.sexo="M"; }
+  if(i.dataset.ap==="cid"){ const P=APAC_PROC.find(x=>x.c===APAC.proc), r=(APAC_CID[P&&P.cid]||[]).find(x=>x[0]===APAC.cid); const prev=Object.values(APAC_CID).flat().some(x=>x[1]===APAC.diag); if(r&&(!APAC.diag||prev)) APAC.diag=r[1]; }
+  if(i.dataset.re) render(); },true);
+document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.closest("[data-act^=apac]"); if(!b) return; const a=b.dataset.act; ev.stopImmediatePropagation(); ev.preventDefault();
+  if(a==="apac"){ const m=(S.amb||[]).find(x=>x.id===b.dataset.id); apacNovo(m||null); render(); setTimeout(()=>{ const e=document.getElementById("apacbox"); if(e) e.scrollIntoView({behavior:"smooth"}); },50); return; }
+  if(a==="apacnova"){ apacNovo(null); render(); setTimeout(()=>{ const e=document.getElementById("apacbox"); if(e) e.scrollIntoView({behavior:"smooth"}); },50); return; }
+  if(a==="apacfechar"){ APAC=null; const pr=document.getElementById("apacPrint"); if(pr) pr.remove(); render(); return; }
+  if(a==="apacprint"&&APAC){ apacLer(); const falta=[[APAC.nome,"nome do paciente"],[APAC.cns,"CNS"],[APAC.nasc,"nascimento"],[APAC.sexo,"sexo"],[APAC.mae,"nome da mãe"],[APAC.cid,"CID principal"],[apacMed(),"médico solicitante"]].filter(x=>!String(x[0]||"").trim()).map(x=>x[1]);
+    if(falta.length&&b.dataset.ok!=="1"){ toast("Faltando: "+falta.join(", ")+". Toque de novo para imprimir assim mesmo."); b.dataset.ok="1"; return; }
+    if(APAC.cns&&String(APAC.cns).replace(/\D/g,"").length!==15) toast("Atenção: o CNS tem 15 dígitos");
+    let pr=document.getElementById("apacPrint"); if(!pr){ pr=document.createElement("div"); pr.id="apacPrint"; document.body.appendChild(pr); }
+    pr.innerHTML=apacFolha(); try{ acLog("apac","",APAC.proc); }catch(e){}
+    const limpa=()=>{ const x=document.getElementById("apacPrint"); if(x) x.innerHTML=""; window.removeEventListener("afterprint",limpa); }; window.addEventListener("afterprint",limpa);
+    window.print(); return; }
+},true);
 function vDJ(){
   return `${banner()}<div class="dhead"><div class="r"><button class="back" data-act="back">‹ Quadro</button><h2 style="font-size:17px">Duplo J</h2></div></div>
   <div class="block"><div class="note">Internados com duplo J e pacientes que tiveram alta com duplo J. Marque como retirado só depois de conferir no MV.</div></div>
