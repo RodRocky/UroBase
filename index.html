@@ -2629,9 +2629,23 @@ function tReg(p){
         <div class="note">Só o corpo do documento: o MV já coloca o cabeçalho com os dados do paciente. Confira antes de colar. Gere antes de dar alta: depois os dados são apagados.</div></div>
       ${S.af.avisoRel?`<div class="alert warn">Você ainda não copiou o relatório de alta. Depois da alta ele não pode mais ser gerado. Toque de novo em "Dar alta e apagar" para seguir sem ele.</div>`:""}
       <div class="alert crit">Apagar definitivamente os dados de ${esc(locEvo(p))} (${esc(p.nome)})? Fica só o registro de auditoria com o SAME. Confira se a última evolução já está no MV.</div>
-      <div class="inline"><button class="btn sm danger" data-act="altaok" ${S.af.desfecho?"":"disabled"}>Dar alta e apagar</button><button class="btn sm ghost" data-act="altacancel">Cancelar</button>${S.af.desfecho?"":`<span class="note">Escolha o desfecho.</span>`}</div>`:`<button class="btn sm ghost" data-act="alta">Dar alta e apagar dados</button>`}</div>`;
+      <div class="inline"><button class="btn sm danger" data-act="altaok" ${S.af.desfecho?"":"disabled"}>Dar alta e apagar</button><button class="btn sm ghost" data-act="altacancel">Cancelar</button>${S.af.desfecho?"":`<span class="note">Escolha o desfecho.</span>`}</div>`:(S.confirmDup?dupHtml(p):`<div class="inline"><button class="btn sm ghost" data-act="alta">Dar alta e apagar dados</button>${S.role==="staff"?`<button class="btn sm ghost" data-act="dup">Apagar cadastro duplicado</button>`:""}</div>`)}</div>`;
 }
 
+function dupDist(a,b){ a=sameN(a||""); b=sameN(b||""); if(!a||!b) return 99; const m=a.length,n=b.length; let d=Array.from({length:n+1},(_,j)=>j);
+  for(let i=1;i<=m;i++){ let pr=d[0]; d[0]=i; for(let j=1;j<=n;j++){ const t=d[j]; d[j]=Math.min(d[j]+1,d[j-1]+1,pr+(a[i-1]===b[j-1]?0:1)); pr=t; } } return d[n]; }
+function dupHtml(p){
+  const pn=String(p.nome||"").toLowerCase().split(/\s+/)[0]||"";
+  const L=S.patients.filter(x=>x.id!==p.id).map(x=>({x,d:dupDist(p.pront,x.pront),nm:pn&&String(x.nome||"").toLowerCase().split(/\s+/)[0]===pn}))
+    .sort((a,b)=>(a.d-b.d)||(b.nm-a.nm)||String(a.x.nome).localeCompare(String(b.x.nome)));
+  const f=S.confirmDup.fica, o=f&&S.patients.find(x=>x.id===f);
+  return `<div class="field"><label for="dupSel">Este cadastro repete qual paciente? (o escolhido fica; este é apagado)</label>
+    <select id="dupSel"><option value="">Escolha o cadastro que fica…</option>${L.map(({x,d,nm})=>`<option value="${esc(x.id)}" ${f===x.id?"selected":""}>${esc(x.nome||"")} · SAME ${esc(x.pront||"—")} · ${esc(locEvo(x))}${d<=2?" · SAME parecido":nm?" · mesmo 1º nome":""}</option>`).join("")}</select></div>
+    ${o?`<div class="alert crit">Apagar definitivamente este cadastro (${esc(p.nome||"")}, SAME ${esc(p.pront||"—")})? Fica o de ${esc(o.nome||"")}, SAME ${esc(o.pront||"—")}. Não gera alta nem auditoria. Antes, passe para o cadastro que fica tudo o que só existe neste (exames, evoluções, cirurgias).</div>`:""}
+    <div class="inline"><button class="btn sm danger" data-act="dupok" ${o?"":"disabled"}>Apagar duplicado</button><button class="btn sm ghost" data-act="dupcancel">Cancelar</button></div>
+    <div class="note">Use só quando for o mesmo paciente cadastrado duas vezes (ex.: SAME digitado errado). Fica no registro de acessos.</div>`;
+}
+document.addEventListener("change",e=>{ const t=e.target; if(t&&t.id==="dupSel"&&S.confirmDup){ S.confirmDup.fica=t.value||null; render(); } },true);
 /* ---------- eventos ---------- */
 function setPath(o,path,v){const ks=path.split(".");let x=o;for(let i=0;i<ks.length-1;i++){if(x[ks[i]]==null||typeof x[ks[i]]!=="object")x[ks[i]]={};x=x[ks[i]];}x[ks[ks.length-1]]=v;}
 function getPath(o,path){return path.split(".").reduce((x,k)=>x==null?undefined:x[k],o);}
@@ -2675,7 +2689,7 @@ document.addEventListener("click",ev=>{
     case "flclear": S.fl={loc:[],sit:[],meus:false}; flSave(); break;
     case "flmeus": { const F=flGet(); F.meus=!F.meus; flSave(); break; }
     case "ord": S.ord=v==="leito"?"leito":"grav"; try{localStorage.setItem("urobase-ordem",S.ord);}catch(e){} break;
-    case "open": S.sel=b.dataset.id; S.view="detail"; S.tab="resumo"; S.pendLv=null; S.confirmAlta=false; S.exB=null; S.askReg=null; newBase(); window.scrollTo(0,0); break;
+    case "open": S.sel=b.dataset.id; S.view="detail"; S.tab="resumo"; S.pendLv=null; S.confirmAlta=false; S.confirmDup=null; S.exB=null; S.askReg=null; newBase(); window.scrollTo(0,0); break;
     case "back": guard(()=>{S.view="list"; S.sel=null; S.base=null; window.scrollTo(0,0);}); break;
     case "tab": if(v===S.tab) break; guard(()=>{S.tab=v; newBase(); window.scrollTo(0,0);}); break;
     case "novo": guard(()=>{S.view="novo"; window.scrollTo(0,0);}); break;
@@ -2821,6 +2835,10 @@ document.addEventListener("click",ev=>{
     case "audxls": { if(!isChefe()) return; audBaixarTudo(audMesSel()); break; }
     case "audres": { if(!isChefe()) return; const t=audResumoTxt(audMesSel()); try{navigator.clipboard.writeText(t).then(()=>toast("Resumo copiado"),()=>toast("O navegador bloqueou a cópia"));}catch(e){toast("O navegador bloqueou a cópia");} break; }
     case "altacancel": S.confirmAlta=false; break;
+    case "dup": if(S.role!=="staff") return; S.confirmAlta=false; S.confirmDup={fica:null}; break;
+    case "dupcancel": S.confirmDup=null; break;
+    case "dupok": { if(S.role!=="staff"||!S.confirmDup||!S.confirmDup.fica) return; const o=S.patients.find(x=>x.id===S.confirmDup.fica); if(!o||o.id===p.id) return;
+      S.patients=S.patients.filter(x=>x.id!==p.id); S.view="list"; S.sel=null; S.confirmDup=null; save(); toast("Cadastro duplicado apagado. Fica o de SAME "+(o.pront||"—")+"; nada foi para a auditoria"); break; }
     case "relgerar": { if(!S.af) return; const c=document.getElementById("af_cid"); S.af.cid=c?c.value.trim().slice(0,40):""; S.af.rel=relAlta(p,S.af); S.af.relOk=false; break; }
     case "relcopiar": { if(!S.af||!S.af.rel) return; const t=S.af.rel; try{ navigator.clipboard.writeText(t).then(()=>{ S.af.relOk=true; S.af.avisoRel=false; toast("Relatório copiado. Cole no MV."); render(); },()=>toast("O navegador bloqueou a cópia")); }catch(e){ toast("O navegador bloqueou a cópia"); } return; }
     case "altaok": if(!S.af||!S.af.desfecho) return; if(!S.af.relOk&&!S.af.avisoRel){ S.af.avisoRel=true; break; } try{ pqSync(p,S.af); }catch(e){} { const ra=registroAuditoria(p); S.audit.push(ra); (SH.audNew=SH.audNew||{})[ra.id]=1; try{ if(SH.mode==="live"&&SH.db) (p.cirurgias||[]).forEach((c,i)=>{ SH.db.doc("producao/a_"+ra.id+"_"+i).set({j:JSON.stringify({fonte:"Alta",data:c.data,proc:procNome(c.nome,c.outro,c.via),sigtap:"",staff:c.staff||"",res:c.res||"",tipo:c.nivel==="ELET"?"Eletiva":"Urgência",jud:!!p.judicial,nivel:c.nivel})}).catch(e=>console.warn("producao",e)); }); }catch(e){} } S.patients=S.patients.filter(x=>x.id!==p.id); S.view="list"; S.sel=null; S.confirmAlta=false; save(); toast("Alta registrada. Dados apagados; auditoria guardada"); break;
@@ -3427,7 +3445,7 @@ function vErros(){
 const AC_DIAS=365;
 const AC_NOMES={entrou:"Entrou",saiu:"Saiu",abriu_pac:"Abriu paciente",internou:"Internou paciente",alta:"Deu alta",copiou_evo:"Copiou evolução",gerou_evo:"Gerou evolução",
   abriu_aud:"Abriu auditoria",copiou_csv:"Exportou planilha",copiou_resumo:"Copiou resumo do mês",abriu_mapa:"Abriu mapa cirúrgico",abriu_escala:"Abriu escala",abriu_dj:"Abriu duplo J",
-  salvou_escala:"Salvou escala",salvou_ferias:"Salvou férias/ajustes",liberou_usuario:"Liberou usuário",removeu_usuario:"Removeu usuário",trocou_chefia:"Trocou chefia",abriu_registro:"Abriu registro de acessos",copiou_registro:"Exportou registro de acessos"};
+  salvou_escala:"Salvou escala",salvou_ferias:"Salvou férias/ajustes",liberou_usuario:"Liberou usuário",removeu_usuario:"Removeu usuário",trocou_chefia:"Trocou chefia",apagou_dup:"Apagou cadastro duplicado",abriu_registro:"Abriu registro de acessos",copiou_registro:"Exportou registro de acessos"};
 function acLog(a,pid,det){
   try{ if(!AU.db||!AU.fbu||!S.user||!AC_NOMES[a]) return Promise.resolve();
     const d={u:lc(AU.fbu.email),n:String(S.user.nome||"").slice(0,79),pf:String(S.user.perfil||""),a,p:String(pid||"").slice(0,63),d:String(det||"").slice(0,159),
@@ -3436,7 +3454,7 @@ function acLog(a,pid,det){
     return Promise.race([pr,new Promise(r=>setTimeout(r,1500))]);
   }catch(e){ console.warn(e); return Promise.resolve(); }
 }
-const AC_ACT={open:["abriu_pac",(v,p,b)=>b&&b.dataset.id],copiar:["copiou_evo",(v,p)=>p&&p.id],gerar:["gerou_evo",(v,p)=>p&&p.id],altaok:["alta",(v,p)=>p&&p.id],
+const AC_ACT={open:["abriu_pac",(v,p,b)=>b&&b.dataset.id],copiar:["copiou_evo",(v,p)=>p&&p.id],gerar:["gerou_evo",(v,p)=>p&&p.id],altaok:["alta",(v,p)=>p&&p.id],dupok:["apagou_dup",(v,p)=>p&&p.id,"cadastro duplicado"],
   auditoria:["abriu_aud"],mapa:["abriu_mapa"],escala:["abriu_escala"],djver:["abriu_dj"],escsalvar:["salvou_escala"],escfersalvar:["salvou_ferias"],
   csv:["copiou_csv",0,"auditoria"],csvamb:["copiou_csv",0,"LECO e biópsia"],csvmapa:["copiou_csv",0,"mapa"],csvprod:["copiou_csv",0,"produção"],audxls:["copiou_csv",0,"planilha completa do mês"],audres:["copiou_resumo"]};
 function acAct(a,v,p,b){ const x=AC_ACT[a]; if(!x) return; acLog(x[0],x[1]?x[1](v,p,b):"",x[2]||""); }
