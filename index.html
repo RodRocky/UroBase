@@ -21,6 +21,7 @@ if(!window.UROBASE_DEMO) try{ const [A,U,F]=await Promise.all([import(V+"firebas
 </script>
 <script src="qrcode.js"></script>
 <script src="config.js"></script>
+<script src="pext_parse.js"></script>
 <script src="labpdf.js"></script>
 </head>
 <body>
@@ -2778,6 +2779,8 @@ function vPext(){ pxLoad(); if(PX.ind&&isChefe()) return vPextInd(); if(PX.sel){
     <div class="chips" style="margin-top:8px"><button type="button" class="chip" data-act="pxaba" data-v="pend" aria-pressed="${PX.ver==="pend"}">Pendentes (${P.length})</button><button type="button" class="chip" data-act="pxaba" data-v="amb" aria-pressed="${PX.ver==="amb"}">Aguardando avaliação presencial (${A.length})</button><button type="button" class="chip" data-act="pxaba" data-v="feito" aria-pressed="${PX.ver==="feito"}">Respondidos (${F.length})</button></div></div>
   <div class="block">${PX.ver==="amb"?(A.map(pxLinhaAmb).join("")||`<div class="note">Nenhum paciente aguardando avaliação no ambulatório.</div>`)+`<div class="note" style="margin-top:10px">Encaminhados ao ambulatório ainda sem chegada registrada, pela data marcada. Ao atender, abra e toque em "Chegou ao ambulatório".</div>`:(PX.ver==="pend"?P:F).map(pxLinha).join("")||`<div class="note">${PX.ver==="pend"?"Nenhum pedido aguardando resposta.":"Nenhum pedido respondido."}</div>`}
     ${PX.ver==="pend"?`<div class="note" style="margin-top:10px">Mais antigo primeiro.</div>`:""}</div>
+  ${pxResp()?`<div class="block"><h3>Receber pedido (teste do fluxo real)</h3><div class="note">Escolha juntos o PDF da ficha preenchida no computador e o laudo da TC. O app lê os campos do formulário (sem IA), guarda os anexos neste aparelho e cria o pedido, como o robô do Gmail fará.</div>
+    <label class="btn sm" style="margin-top:8px;display:inline-block">📥 Importar ficha + laudo (PDF)<input id="pxfile" type="file" accept="application/pdf" multiple hidden></label>${PX.impMsg?`<div class="alert ${PX.impErr?"crit":"info"}" style="margin-top:8px">${esc(PX.impMsg)}</div>`:""}</div>`:""}
   <div class="block"><button type="button" class="btn sm ghost" data-act="pxsimular">Simular chegada de um novo pedido</button><span class="note"> (só no teste: mostra o aviso que staffs e residentes recebem)</span></div>`; }
 function pxKV(L){ const r=L.filter(([k,v])=>v!=null&&String(v).trim()!==""); return r.length?`<dl class="pxkv">${r.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>`:`<div class="note">Não informado.</div>`; }
 function vPextUm(x){ const sv=x.sv||{}, l=x.lab||{}, im=x.img||{}, r=x.resp;
@@ -2792,6 +2795,9 @@ function vPextUm(x){ const sv=x.sv||{}, l=x.lab||{}, im=x.img||{}, r=x.resp;
       ${d.conf?`<div class="alert crit">Enviar esta resposta (${esc(d.tipo)}) por e-mail para ${esc(x.origem)}? Ela fica registrada com o seu nome.</div><div class="inline"><button class="btn sm" data-act="pxenviar">Enviar resposta</button><button class="btn sm ghost" data-act="pxnaoconf">Voltar</button></div>`
         :`<div class="inline"><button class="btn sm" data-act="pxconf" ${d.tipo?"":"disabled"}>Revisar e enviar</button><button class="btn sm ghost" data-act="pxrespcancel">Cancelar</button></div>`}</div>`; };
   return `${banner()}<div class="dhead"><div class="r"><button class="back" data-act="pxvolta">‹ Pareceres</button><h2 style="font-size:17px">${esc(x.origem)}</h2></div><div class="small muted">Recebido ${fmtDT(x.recebido)} (${pxAgo(x.recebido)}) · ${pxTag(x)}</div></div>
+  ${(x.alertas||[]).map(a=>`<div class="alert warn" style="margin:8px 0">${esc(a)}</div>`).join("")}
+  ${x.faltam&&x.faltam.length?`<div class="alert crit" style="margin:8px 0"><b>Ficha incompleta:</b> ${esc(x.faltam.join(", "))}.${x.st==="pendente"?" Considere responder DEVOLVIDO indicando o que falta.":""}</div>`:""}
+  ${x.anexos&&x.anexos.length?`<div class="block"><h3>Anexos recebidos</h3><div class="inline">${x.anexos.map(a=>`<button type="button" class="btn sm ghost" data-act="pxanexo" data-v="${esc(a.id)}">📄 ${esc(a.nome)}</button>`).join("")}</div></div>`:x.anexosApagados?`<div class="block"><div class="note">Anexos apagados em ${fmtDT(x.anexosApagados)} (paciente internado).</div></div>`:""}
   <div class="block"><h3>Dúvida do solicitante</h3><div>${esc(x.duvida||"—")}</div><div class="small muted" style="margin-top:6px">Hipótese: ${esc(x.hd||"—")}</div></div>
   ${r?`<div class="block"><h3>Resposta da Urologia</h3>${pxKV([["Resposta",r.tipo],["CID-10",r.cid],["Por",r.por],["Em",fmtDT(r.em)],["Encaminhamento",r.data?pxBR(r.data)+(r.hora?" às "+r.hora:""):""],["Local de chegada",r.local],["Trazer / destino / falta",r.texto],["Conduta até lá",r.conduta],["Chegada do paciente",x.chegou?fmtDT(x.chegou)+(x.chegouLocal?" · "+x.chegouLocal:"")+(x.chegouPor?" · registrado por "+x.chegouPor:""):""]])}
     ${x.st!=="pendente"&&!x.chegou&&["ACEITO","URGENTE","ENCAMINHADO AO AMBULATÓRIO"].includes(r.tipo)?`<div class="inline" style="margin-top:8px"><button class="btn sm ghost" data-act="pxchegou" data-v="PS">Chegou ao PS</button><button class="btn sm ghost" data-act="pxchegou" data-v="Ambulatório">Chegou ao ambulatório</button></div><div class="note">Registre quando o paciente for atendido. Conta o tempo do pedido até a chegada na auditoria.</div>`:""}</div>`:""}
@@ -2823,7 +2829,32 @@ function pxAplicar(np){ if(!PX.imp) return; const x=pxLoad().find(y=>y.id===PX.i
   const l=x.lab||{}, co=l.data||new Date().toISOString(), E=[];
   [["hb",l.hb],["leuc",l.leuc],["plaq",l.plaq],["cr",l.cr],["ur",l.ur],["na",l.na],["k",l.k],["lact",l.lact],["pcr",l.pcr],["inr",l.inr]].forEach(([t,v])=>{ const n=pxNum(v); if(n) E.push({id:uid(),tipo:t,valor:n,coleta:co}); });
   np.exames=E; np.pextOrig=x.id;
-  if(!x.chegou){ x.chegou=new Date().toISOString(); x.chegouLocal="PS"; x.chegouPor=S.user.nome; } x.st="internado"; x.internadoEm=new Date().toISOString(); x.internadoPor=S.user.nome; pxSave(); }
+  if(!x.chegou){ x.chegou=new Date().toISOString(); x.chegouLocal="PS"; x.chegouPor=S.user.nome; } pxApagarAnexos(x); x.st="internado"; x.internadoEm=new Date().toISOString(); x.internadoPor=S.user.nome; pxSave(); }
+
+function pxIdb(op,k,v){ return new Promise((res)=>{ try{ const rq=indexedDB.open("urobase-demo-pext",1); rq.onupgradeneeded=()=>rq.result.createObjectStore("anexos");
+  rq.onsuccess=()=>{ const db=rq.result, tx=db.transaction("anexos",op==="get"?"readonly":"readwrite"), st=tx.objectStore("anexos"); const r=op==="get"?st.get(k):op==="put"?st.put(v,k):st.delete(k);
+    r.onsuccess=()=>res(op==="get"?r.result:true); r.onerror=()=>res(null); }; rq.onerror=()=>res(null); }catch(e){ res(null); } }); }
+function pxApagarAnexos(x){ (x.anexos||[]).forEach(a=>pxIdb("del",a.id)); if(x.anexos&&x.anexos.length) x.anexosApagados=new Date().toISOString(); x.anexos=[]; }
+async function pxCampos(buf){ const lib=await import("./vendor/pdfjs/pdf.min.mjs"); lib.GlobalWorkerOptions.workerSrc=new URL("./vendor/pdfjs/pdf.worker.min.mjs",location.href).href;
+  const doc=await lib.getDocument({data:buf,isEvalSupported:false,disableFontFace:true,useSystemFonts:false}).promise; const fo=await doc.getFieldObjects(); const F={};
+  if(fo) Object.entries(fo).forEach(([n,arr])=>{ const a=(arr||[]).filter(o=>o&&o.type); if(!a.length) return; const tp=a[0].type;
+    if(tp==="checkbox"){ F[n]=a.some(o=>o.value&&o.value!=="Off"&&o.value===o.exportValues); return; }
+    if(tp==="radiobutton"){ const sel=a.find(o=>o.value&&o.value!=="Off"&&o.value!==""); F[n]=sel?String(sel.value):""; return; }
+    F[n]=a[0].value==null?"":String(a[0].value); });
+  let texto=""; try{ const pg=await doc.getPage(1); const tc=await pg.getTextContent(); texto=tc.items.map(i=>i.str).join(" ").replace(/\s+/g," ").trim(); }catch(e){}
+  await doc.destroy(); return {F,texto,n:Object.keys(F).length}; }
+async function pxImportar(files){ PX.impMsg="Lendo…"; PX.impErr=false; render();
+  let ficha=null, anexos=[];
+  for(const f of files){ if(f.size>15e6){ PX.impMsg="Arquivo grande demais: "+f.name; PX.impErr=true; render(); return; }
+    const buf=await f.arrayBuffer(); let info=null; try{ info=await pxCampos(buf.slice(0)); }catch(e){ info=null; }
+    const id="ax"+uid(); await pxIdb("put",id,{nome:f.name,blob:new Blob([buf],{type:"application/pdf"})});
+    if(info&&("pac_nome" in info.F)&&!ficha){ ficha={info,anexo:{id,nome:"Pedido de parecer (PDF original)"}}; } else anexos.push({id,nome:f.name.replace(/\.pdf$/i,""),texto:info?info.texto:""}); }
+  if(!ficha){ anexos.forEach(a=>pxIdb("del",a.id)); PX.impMsg="Nenhum dos arquivos é a ficha preenchível de pedido de parecer. Ficha escaneada ou impressa não é lida sem IA: peça à unidade que preencha no computador."; PX.impErr=true; render(); return; }
+  const r=PextParse.lerFicha(ficha.info.F); if(!r.ok){ PX.impMsg=r.erro; PX.impErr=true; render(); return; }
+  const x=Object.assign({},r.pedido,{id:"px"+uid(),st:"pendente",recebido:new Date().toISOString(),faltam:r.faltam,alertas:r.alertas,importado:true,anexos:[ficha.anexo,...anexos.map(a=>({id:a.id,nome:a.nome}))]});
+  const ld=anexos.find(a=>/tomogr|laudo|\bTC\b/i.test(a.texto+" "+a.nome)); if(ld&&ld.texto) x.img=Object.assign({},x.img,{laudo:ld.texto.slice(0,1500)});
+  pxLoad().push(x); pxSave(); PX.impMsg=`Pedido de ${x.origem||"origem não informada"} importado${r.faltam.length?` (ficha incompleta: ${r.faltam.length} campo${r.faltam.length>1?"s":""})`:""}.`; PX.impErr=false; PX.ver="pend"; render(); pxNotificar(x); }
+document.addEventListener("change",ev=>{ const t=ev.target; if(t&&t.id==="pxfile"&&t.files&&t.files.length){ const fs=[...t.files]; t.value=""; pxImportar(fs).catch(e=>{ console.warn(e); PX.impMsg="Não foi possível ler o PDF."; PX.impErr=true; render(); }); } },true);
 function pxNotificar(x){ PX.notif=x.id; document.querySelectorAll(".pxnotif").forEach(e=>e.remove());
   const d=document.createElement("div"); d.className="pxnotif"; d.setAttribute("role","status");
   d.innerHTML=`<div class="ic">UB</div><div class="t"><b>Novo parecer externo</b>${esc(x.origem)} · ${esc(pxAbrev(x.nome))}<br><span style="color:#555">${esc(x.hd||"")}</span></div>`;
@@ -2851,6 +2882,7 @@ document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.clo
   else if(a==="pximp"){ if(!x) return; PX.imp=x.id; guard(()=>{ S.view="novo"; S.sel=null; S.base=null; window.scrollTo(0,0); });
     render(); const nm=document.getElementById("n_nome"); if(nm){ nm.value=pxAbrev(x.nome); } const pr=document.getElementById("n_pront"); if(pr) pr.focus(); return; }
   else if(a==="pximpcancel"){ PX.imp=null; }
+  else if(a==="pxanexo"){ const w=window.open("about:blank","_blank"); pxIdb("get",v).then(r=>{ if(!r){ if(w) w.close(); toast("Anexo não encontrado neste aparelho"); return; } const u=URL.createObjectURL(r.blob); if(w) w.location=u; else location.href=u; setTimeout(()=>URL.revokeObjectURL(u),60000); }); return; }
   else if(a==="pxchegou"){ if(!x||x.chegou) return; x.chegou=new Date().toISOString(); x.chegouLocal=v==="Ambulatório"?"Ambulatório":"PS"; x.chegouPor=S.user.nome; pxSave(); toast("Avaliação presencial registrada"); }
   else if(a==="pxind"){ if(!isChefe()) return; PX.ind=!PX.ind; PX.sel=null; window.scrollTo(0,0); }
   else if(a==="pxdias"){ PX.dias=+v||30; }
