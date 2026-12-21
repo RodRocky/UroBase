@@ -156,6 +156,17 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .exname{font-weight:600}
 .hist{font-size:12px;color:var(--muted)}
 .del{border:0;background:none;color:var(--muted);font-size:12px;text-decoration:underline;padding:0}
+.pxbtn{position:relative;display:inline-flex;align-items:center;gap:6px;margin-top:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:12px;padding:7px 12px;font-size:13.5px;font-weight:600}
+.pxbadge{position:absolute;top:-8px;right:-8px;min-width:21px;height:21px;padding:0 6px;border-radius:999px;background:#ff3b30;color:#fff;font-size:12.5px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px var(--bg)}
+.pxnotif{position:fixed;left:50%;top:10px;transform:translateX(-50%);width:min(94vw,420px);z-index:40;background:rgba(245,245,247,.97);color:#111;border-radius:16px;padding:10px 14px;box-shadow:0 8px 30px rgba(0,0,0,.25);display:flex;gap:10px;align-items:flex-start;animation:pxin .35s ease-out}
+.pxnotif .ic{width:34px;height:34px;border-radius:9px;background:#123;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;flex:none}
+.pxnotif .t{font-size:13px;line-height:1.3}.pxnotif .t b{display:block}
+@keyframes pxin{from{transform:translate(-50%,-120%)}to{transform:translate(-50%,0)}}
+.pxcard{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;background:var(--card);text-align:left;width:100%;display:block;color:var(--fg)}
+.pxcard .h{display:flex;justify-content:space-between;gap:8px;font-size:13px}
+.pxkv{display:grid;grid-template-columns:minmax(110px,38%) 1fr;gap:3px 10px;font-size:13.5px}.pxkv dt{color:var(--muted)}.pxkv dd{margin:0}
+.pxtag{display:inline-block;border-radius:999px;padding:1px 8px;font-size:11.5px;font-weight:700}
+.pxtag.pend{background:#ff3b30;color:#fff}.pxtag.ok{background:#e3f4e8;color:#1b6b34}.pxtag.dev{background:#fff1d6;color:#8a5a00}.pxtag.urg{background:#7a0010;color:#fff}.pxtag.np{background:#eee;color:#444}.pxtag.int{background:#dfeefd;color:#114a85}
 .evo{font-family:var(--mono);font-size:12.5px;line-height:1.5;min-height:420px;white-space:pre-wrap}
 .footer-act{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);padding-block:10px calc(10px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .footer-act .in{max-width:528px;margin:0 auto;display:flex;gap:10px;align-items:center;justify-content:space-between}
@@ -912,6 +923,7 @@ function render(){
   else if(S.view==="escala"){ if(!escPode()) app.innerHTML=""; else { const k=escKey(); if(!(ESC.key===k&&app.querySelector("#escHost,.escadd"))){ app.innerHTML=vEscala(); ESC.key=k; escMount(); } } }
   else if(S.view==="dj") app.innerHTML=["staff","res"].includes(S.role)?vDJ():"";
   else if(S.view==="pesquisa") app.innerHTML=["staff","res"].includes(S.role)?vPesq():"";
+  else if(S.view==="pext") app.innerHTML=["staff","res"].includes(S.role)?vPext():"";
   else app.innerHTML=vDetail();
   if(S.askReg&&S.view==="detail"&&S.askReg.id===S.sel&&!S.askNext) app.insertAdjacentHTML("beforeend",vReg());
   if(S.askNext) { if(isDirty()) app.insertAdjacentHTML("beforeend",vAsk()); else { const f=S.askNext; S.askNext=null; f(); render(); } }
@@ -1006,7 +1018,7 @@ function vList(){
   const lf=porLeito?[...qf,...ef,...ff].sort((a,b)=>ordLeitoG(a)-ordLeitoG(b)||String(ordLeitoK(a)).localeCompare(String(ordLeitoK(b)),"pt",{numeric:true})):[];
   const now=new Date();
   return `${banner()}<header class="top">
-    <div class="toprow"><div><h1 class="brand">Uro<span>Base</span></h1><div class="small muted">${pad(now.getDate())}/${pad(now.getMonth()+1)} · ${S.patients.length} internados${podeMapa()?` · <button class="del" data-act="mapa">Mapa cirúrgico</button>`:""}${escPode()?` · <button class="del" data-act="escala">Escala</button>`:""}${["staff","res"].includes(S.role)?(()=>{const d=djPend();return ` · <button class="del" data-act="pqver">Pesquisa</button> · <button class="del" data-act="djver">Duplo J${d.n?` (${d.n}${d.venc?`, ${d.venc} vencido${d.venc>1?"s":""}`:""})`:""}</button>`;})():""}${S.role==="staff"?` · <button class="del" data-act="equipe">Usuários</button>${isChefe()?` · <button class="del" data-act="auditoria">Auditoria</button>`:""}`:""}</div></div>${roleSeg()}</div>
+    <div class="toprow"><div><h1 class="brand">Uro<span>Base</span></h1><div class="small muted">${pad(now.getDate())}/${pad(now.getMonth()+1)} · ${S.patients.length} internados${podeMapa()?` · <button class="del" data-act="mapa">Mapa cirúrgico</button>`:""}${escPode()?` · <button class="del" data-act="escala">Escala</button>`:""}${["staff","res"].includes(S.role)?(()=>{const d=djPend();return ` · <button class="del" data-act="pqver">Pesquisa</button> · <button class="del" data-act="djver">Duplo J${d.n?` (${d.n}${d.venc?`, ${d.venc} vencido${d.venc>1?"s":""}`:""})`:""}</button>`;})():""}${S.role==="staff"?` · <button class="del" data-act="equipe">Usuários</button>${isChefe()?` · <button class="del" data-act="auditoria">Auditoria</button>`:""}`:""}</div>${pxBotao()}</div>${roleSeg()}</div>
     <div class="counts">${counts.map(([l,n])=>`<span class="count"><span class="pill ${l}">${l}</span><span class="mono">${n}</span></span>`).join("")}${el.length?`<span class="count"><span class="pill fora">ELET</span><span class="mono">${el.length}</span></span>`:""}${f.length?`<span class="count"><span class="pill fora">PÓS</span><span class="mono">${f.length}</span></span>`:""}</div>
     <div class="flmenu"><button type="button" class="btn sm ${nAt?"":"ghost"}" data-act="flmenu" aria-expanded="${!!S.flOpen}">Filtros${nAt?` (${nAt})`:""} ${S.flOpen?"▴":"▾"}</button>
       <span class="small muted" style="flex:1;min-width:0">${nAt?esc([...(fMeus?[[0,"Meus pacientes"]]:[]),...fLoc,...fSit].map(x=>x[1]).join(" + "))+` · ${qf.length+ff.length+ef.length} paciente${qf.length+ff.length+ef.length===1?"":"s"}`:"Todos os pacientes"} · ${porLeito?"ordem por leito":"ordem por gravidade"}</span>
@@ -1082,6 +1094,7 @@ function vNovo(){
     <div class="field"><label for="n_tipo">Tipo de internação</label><select id="n_tipo"><option value="urgencia">Urgência</option><option value="eletivo">Eletiva (cirurgia programada)</option></select></div>
     <div class="field"><label for="n_cond">Condição</label><select id="n_cond">${Object.entries(COND).map(([k,c])=>`<option value="${k}">${esc(c.nome)}</option>`).join("")}</select></div>
     <div class="field"><label for="n_dih">Data e hora da internação</label><input id="n_dih" type="datetime-local" value="${toLocal(new Date().toISOString())}"></div>
+    ${pxImpAviso()}
     <button class="btn" type="submit">Internar e abrir ficha</button>
   </form>`;
 }
@@ -2649,6 +2662,140 @@ function dupHtml(p){
     <div class="note">Use só quando for o mesmo paciente cadastrado duas vezes (ex.: SAME digitado errado). Fica no registro de acessos.</div>`;
 }
 document.addEventListener("change",e=>{ const t=e.target; if(t&&t.id==="dupSel"&&S.confirmDup){ S.confirmDup.fica=t.value||null; render(); } },true);
+
+/* ===== Pareceres Externos (simulação no teste) ===== */
+const PX={k:"urobase-demo-pext",lst:null,sel:null,resp:null,ver:"pend",imp:null,notif:null};
+function pxLoad(){ if(PX.lst) return PX.lst; try{ PX.lst=JSON.parse(localStorage.getItem(PX.k)||"null"); }catch(e){ PX.lst=null; } if(!Array.isArray(PX.lst)){ PX.lst=pxSeed(); pxSave(); } return PX.lst; }
+function pxSave(){ try{ localStorage.setItem(PX.k,JSON.stringify(PX.lst)); }catch(e){} }
+const pxPode=()=>!!S.user&&["staff","res"].includes(S.role);
+const pxResp=()=>!!S.user&&S.role==="staff";
+const pxPend=()=>pxLoad().filter(x=>x.st==="pendente");
+function pxAgo(iso){ const m=Math.round((Date.now()-new Date(iso))/6e4); return m<60?`há ${Math.max(m,1)} min`:m<1440?`há ${Math.round(m/60)} h`:`há ${Math.round(m/1440)} d`; }
+function pxIdade(n){ if(!n) return ""; const d=new Date(n+"T12:00"), h=new Date(); let a=h.getFullYear()-d.getFullYear(); if(h<new Date(h.getFullYear(),d.getMonth(),d.getDate())) a--; return a+" anos"; }
+function pxAbrev(n){ const w=String(n||"").trim().split(/\s+/).filter(Boolean); if(!w.length) return ""; return [w[0],...w.slice(1).filter(x=>!/^(da|de|do|das|dos|e)$/i.test(x)).map(x=>x[0].toUpperCase()+".")].join(" "); }
+function pxBR(d){ if(!d) return ""; const [a,m,dd]=String(d).slice(0,10).split("-"); return dd?`${dd}/${m}/${a}`:d; }
+function pxSeed(){
+  const h=Date.now(), t=n=>new Date(h-n*36e5).toISOString(), dia=n=>isoD(new Date(h-n*36e5)), hr=n=>{const d=new Date(h-n*36e5);return pad(d.getHours())+":"+pad(d.getMinutes());};
+  const base={gest:"Não se aplica",img:{tipo:"",data:"",laudo:""},sv:{},lab:{},cond13:[],cond13det:"",anticoag:"",atb:"",meds:"",sonda:"",exfis:""};
+  return [
+    Object.assign({},base,{id:"px1",st:"pendente",recebido:t(1.2),origem:"UPA Ceilândia",data:dia(1.5),hora:hr(1.5),medico:"Dra. Paula Teixeira (fictícia)",crm:"00000-DF",tel:"(61) 0000-0001",
+      nome:"Joaquim Pereira Lima",nasc:"1968-03-14",sexo:"Masculino",prontOrig:"UPA-55231",cns:"000 0000 0000 0001",setor:"Observação adulto",leito:"Obs 04",obsDesde:t(9),
+      duvida:"Cálculo ureteral distal direito de 9 mm com dilatação moderada, sem urologia na regional. Solicito avaliação para tratamento.",
+      queixa:"Dor lombar direita em cólica desde ontem às 22h, com náuseas.",meds:"Dipirona 1 g 6/6 h, cetoprofeno 100 mg às 10h, morfina 2 mg às 12h; melhora parcial.",atb:"",sonda:"Não sondado",
+      comorb:"HAS, DM2",anticoag:"AAS 100 mg (última dose hoje às 8h)",cond13:["Cirurgia urológica prévia"],cond13det:"Ureteroscopia à esquerda em 2021",gest:"Não se aplica",
+      sv:{pa:"138x84",fc:"92",fr:"18",t:"36,9",sat:"97",dor:"5",diur:"600",horas:"8",hora:hr(2),consc:"Alerta"},exfis:"Giordano positivo à direita; abdome flácido; sem globo vesical.",
+      lab:{data:t(6),hb:"14,1",ht:"42",leuc:"11800",plaq:"245000",cr:"1,6",crb:"1,0",ur:"48",na:"138",k:"4,4",pcr:"18",lact:"1,2",inr:"1,0",bhcg:"",eas:"Hematúria ++, leucócitos 12/campo, nitrito negativo",urocult:"Sim"},
+      img:{tipo:"TC de abdome sem contraste",data:dia(5),laudo:"Cálculo de 9 mm no ureter distal direito, hidronefrose moderada à direita. Rim esquerdo sem alterações."},hd:"Ureterolitíase distal direita com hidronefrose moderada, sem sinais de infecção."}),
+    Object.assign({},base,{id:"px2",st:"pendente",recebido:t(3.4),origem:"Hospital Regional de Taguatinga",data:dia(3.6),hora:hr(3.6),medico:"Dr. Marcos Vieira (fictício)",crm:"00000-DF",tel:"(61) 0000-0002",
+      nome:"Antônia Rodrigues de Souza",nasc:"1955-11-02",sexo:"Feminino",prontOrig:"HRT-918273",cns:"000 0000 0000 0002",setor:"Sala amarela",leito:"12",obsDesde:t(20),
+      duvida:"Paciente com duplo J à esquerda há cerca de 8 meses, sem troca. Hematúria leve e disúria. Avaliar troca.",
+      queixa:"Disúria e hematúria leve há 3 dias.",meds:"Fenazopiridina 200 mg 8/8 h.",atb:"Ceftriaxona 1 g desde ontem às 18h",sonda:"",
+      comorb:"HAS, DRC (Cr basal 1,4)",anticoag:"Não",cond13:["Duplo J ou nefrostomia"],cond13det:"Duplo J à esquerda passado em abril/2026 no HBDF por cálculo",gest:"Não",
+      sv:{pa:"126x78",fc:"84",fr:"16",t:"37,2",sat:"98",dor:"3",diur:"1200",horas:"12",hora:hr(4),consc:"Alerta"},exfis:"Giordano negativo; abdome sem dor.",
+      lab:{data:t(10),hb:"11,8",ht:"35",leuc:"9600",plaq:"198000",cr:"1,5",crb:"1,4",ur:"52",na:"140",k:"4,9",pcr:"22",lact:"",inr:"",bhcg:"",eas:"Leucócitos incontáveis, nitrito positivo",urocult:"Sim"},
+      img:{tipo:"US de rins e vias urinárias",data:dia(30),laudo:"Duplo J à esquerda bem posicionado, com incrustação na extremidade vesical."},hd:"ITU baixa em paciente com duplo J de longa permanência."}),
+    Object.assign({},base,{id:"px3",st:"pendente",recebido:t(0.3),origem:"UPA Samambaia",data:dia(0.5),hora:hr(0.5),medico:"Dra. Lívia Campos (fictícia)",crm:"00000-DF",tel:"(61) 0000-0003",
+      nome:"Raimundo Alves Neto",nasc:"1949-07-21",sexo:"Masculino",prontOrig:"UPA-77102",cns:"000 0000 0000 0003",setor:"Observação",leito:"Obs 02",obsDesde:t(5),
+      duvida:"Retenção urinária, sondagem de demora feita com 3 tentativas (sonda 16 Fr). Avaliar seguimento e possível cistostomia.",
+      queixa:"Retenção urinária há 12 h.",meds:"Tansulosina 0,4 mg (já usava).",atb:"",sonda:"Foley 16 Fr, 3 tentativas, urina clara, sem irrigação",
+      comorb:"HPB, HAS",anticoag:"Não",cond13:[],cond13det:"",gest:"Não se aplica",
+      sv:{pa:"150x90",fc:"88",fr:"16",t:"36,4",sat:"96",dor:"2",diur:"900",horas:"4",hora:hr(1),consc:"Alerta"},exfis:"Após sondagem, sem globo vesical; toque retal: próstata aumentada, fibroelástica.",
+      lab:{data:t(4),hb:"13,2",ht:"40",leuc:"8200",plaq:"210000",cr:"1,3",crb:"",ur:"45",na:"139",k:"4,6",pcr:"",lact:"",inr:"",bhcg:"",eas:"",urocult:"Não"},
+      img:{tipo:"",data:"",laudo:""},hd:"Retenção urinária aguda por HPB."}),
+    Object.assign({},base,{id:"px4",st:"respondido",recebido:t(30),origem:"UPA Recanto das Emas",data:dia(31),hora:hr(31),medico:"Dr. Paulo Nunes (fictício)",crm:"00000-DF",tel:"(61) 0000-0004",
+      nome:"Francisca Gomes Batista",nasc:"1980-01-09",sexo:"Feminino",prontOrig:"UPA-11020",cns:"000 0000 0000 0004",setor:"Observação",leito:"Obs 07",obsDesde:t(36),
+      duvida:"Cólica renal esquerda, cálculo de 5 mm no ureter proximal, sem dilatação importante.",queixa:"Dor lombar esquerda.",comorb:"Nega",anticoag:"Não",gest:"Não",hd:"Ureterolitíase proximal esquerda não complicada.",
+      sv:{pa:"120x80",fc:"80",t:"36,5",sat:"99",dor:"2"},lab:{data:t(33),cr:"0,9",leuc:"7600"},
+      resp:{tipo:"NÃO É PERFIL DO HBDF",por:"Dr. Rodrigo",em:t(26),texto:"Cálculo pequeno, sem dilatação e sem infecção: tratamento clínico expulsivo e encaminhamento ao ambulatório da regional pelo SISREG.",conduta:"Tansulosina 0,4 mg/dia, analgesia; retorno se febre ou dor refratária."}})
+  ];
+}
+function pxBotao(){ if(!pxPode()) return ""; const n=pxPend().length;
+  return `<div><button type="button" class="pxbtn" data-act="pxver" aria-label="Pareceres Externos${n?`, ${n} pendente${n>1?"s":""}`:""}">📨 Pareceres Externos${n?`<span class="pxbadge">${n}</span>`:""}</button></div>`; }
+function pxTag(x){ if(x.st==="pendente") return `<span class="pxtag pend">Aguardando resposta</span>`; if(x.st==="internado") return `<span class="pxtag int">Internado</span>`;
+  const t=(x.resp||{}).tipo; return `<span class="pxtag ${t==="ACEITO"?"ok":t==="URGENTE"?"urg":t==="DEVOLVIDO"?"dev":"np"}">${esc(t||"Respondido")}</span>`; }
+function pxLinha(x){ return `<button type="button" class="pxcard" data-act="pxabrir" data-v="${esc(x.id)}"><div class="h"><b>${esc(x.origem)}</b><span class="muted">${pxAgo(x.recebido)}</span></div>
+  <div style="margin-top:3px">${esc(pxAbrev(x.nome))} · ${esc(pxIdade(x.nasc))} · ${esc((x.sexo||"").charAt(0))}</div>
+  <div class="small muted" style="margin-top:3px">${esc(x.hd||x.duvida||"")}</div><div style="margin-top:6px">${pxTag(x)}</div></button>`; }
+function vPext(){ pxLoad(); if(PX.sel){ const x=PX.lst.find(y=>y.id===PX.sel); if(x) return vPextUm(x); PX.sel=null; }
+  const P=PX.lst.filter(x=>x.st==="pendente").sort((a,b)=>a.recebido<b.recebido?-1:1), F=PX.lst.filter(x=>x.st!=="pendente").sort((a,b)=>a.recebido<b.recebido?1:-1);
+  return `${banner()}<div class="dhead"><div class="r"><button class="back" data-act="back">‹ Quadro</button><h2 style="font-size:17px">Pareceres Externos</h2></div></div>
+  <div class="block"><div class="note">Pedidos de parecer enviados por UPAs e hospitais regionais pela ficha formal da Urologia. ${pxResp()?"Staffs respondem pelo app.":"Residentes só visualizam; a resposta é do staff."} <b>Simulação com dados fictícios.</b></div>
+    <div class="chips" style="margin-top:8px"><button type="button" class="chip" data-act="pxaba" data-v="pend" aria-pressed="${PX.ver==="pend"}">Pendentes (${P.length})</button><button type="button" class="chip" data-act="pxaba" data-v="feito" aria-pressed="${PX.ver==="feito"}">Respondidos (${F.length})</button></div></div>
+  <div class="block">${(PX.ver==="pend"?P:F).map(pxLinha).join("")||`<div class="note">${PX.ver==="pend"?"Nenhum pedido aguardando resposta.":"Nenhum pedido respondido."}</div>`}
+    ${PX.ver==="pend"?`<div class="note" style="margin-top:10px">Mais antigo primeiro.</div>`:""}</div>
+  <div class="block"><button type="button" class="btn sm ghost" data-act="pxsimular">Simular chegada de um novo pedido</button><span class="note"> (só no teste: mostra o aviso que staffs e residentes recebem)</span></div>`; }
+function pxKV(L){ const r=L.filter(([k,v])=>v!=null&&String(v).trim()!==""); return r.length?`<dl class="pxkv">${r.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>`:`<div class="note">Não informado.</div>`; }
+function vPextUm(x){ const sv=x.sv||{}, l=x.lab||{}, im=x.img||{}, r=x.resp;
+  const respForm=()=>{ const d=PX.resp||{}; const T=["ACEITO","NÃO É PERFIL DO HBDF","DEVOLVIDO","URGENTE"];
+    return `<div class="block"><h3>Responder</h3><div class="chips">${T.map(t=>`<button type="button" class="chip" data-act="pxtipo" data-v="${t}" aria-pressed="${d.tipo===t}">${t}</button>`).join("")}</div>
+      <div class="note" style="margin-top:6px">${d.tipo==="ACEITO"?"Encaminhar ao HBDF em unidade de transporte básica na data e hora abaixo.":d.tipo==="NÃO É PERFIL DO HBDF"?"Indique o destino.":d.tipo==="DEVOLVIDO"?"Diga qual informação falta.":d.tipo==="URGENTE"?"A unidade deve ligar agora para o plantão da Urologia.":"Escolha a resposta."}</div>
+      ${d.tipo==="ACEITO"?`<div class="row2"><div class="field"><label for="px_d">Data do encaminhamento</label><input id="px_d" type="date" value="${esc(d.data||"")}"></div><div class="field"><label for="px_h">Hora</label><input id="px_h" type="time" value="${esc(d.hora||"")}"></div></div>
+        <div class="field"><label for="px_l">Local de chegada</label><select id="px_l">${["PS da Urologia","Ambulatório de Urologia"].map(o=>`<option ${d.local===o?"selected":""}>${o}</option>`).join("")}</select></div>`:""}
+      ${d.tipo?`<div class="field"><label for="px_t">${d.tipo==="ACEITO"?"Trazer":d.tipo==="DEVOLVIDO"?"Informação que falta":d.tipo==="NÃO É PERFIL DO HBDF"?"Destino indicado":"Observação"}</label><textarea id="px_t" rows="2" maxlength="600">${esc(d.texto||"")}</textarea></div>
+        <div class="field"><label for="px_c">Conduta na unidade até o encaminhamento</label><textarea id="px_c" rows="2" maxlength="600">${esc(d.conduta||"")}</textarea></div>`:""}
+      ${d.conf?`<div class="alert crit">Enviar esta resposta (${esc(d.tipo)}) por e-mail para ${esc(x.origem)}? Ela fica registrada com o seu nome.</div><div class="inline"><button class="btn sm" data-act="pxenviar">Enviar resposta</button><button class="btn sm ghost" data-act="pxnaoconf">Voltar</button></div>`
+        :`<div class="inline"><button class="btn sm" data-act="pxconf" ${d.tipo?"":"disabled"}>Revisar e enviar</button><button class="btn sm ghost" data-act="pxrespcancel">Cancelar</button></div>`}</div>`; };
+  return `${banner()}<div class="dhead"><div class="r"><button class="back" data-act="pxvolta">‹ Pareceres</button><h2 style="font-size:17px">${esc(x.origem)}</h2></div><div class="small muted">Recebido ${fmtDT(x.recebido)} (${pxAgo(x.recebido)}) · ${pxTag(x)}</div></div>
+  <div class="block"><h3>Dúvida do solicitante</h3><div>${esc(x.duvida||"—")}</div><div class="small muted" style="margin-top:6px">Hipótese: ${esc(x.hd||"—")}</div></div>
+  ${r?`<div class="block"><h3>Resposta da Urologia</h3>${pxKV([["Resposta",r.tipo],["Por",r.por],["Em",fmtDT(r.em)],["Encaminhamento",r.data?pxBR(r.data)+(r.hora?" às "+r.hora:""):""],["Local de chegada",r.local],["Trazer / destino / falta",r.texto],["Conduta até lá",r.conduta]])}</div>`:""}
+  ${x.st==="pendente"?(pxResp()?(PX.resp?respForm():`<div class="block"><button class="btn" data-act="pxresponder">Responder</button></div>`):`<div class="block"><div class="note">Aguardando resposta do staff.</div></div>`):""}
+  ${x.st!=="internado"&&(!r||r.tipo==="ACEITO"||r.tipo==="URGENTE"||x.st==="pendente")?`<div class="block"><button class="btn sm ghost" data-act="pximp">Internar com os dados deste pedido</button><div class="note">Use quando o paciente chegar e a equipe decidir internar: abre "Internar paciente" já preenchido.</div></div>`:""}
+  <div class="block"><h3>Paciente</h3>${pxKV([["Nome",x.nome],["Nascimento",pxBR(x.nasc)+(x.nasc?" ("+pxIdade(x.nasc)+")":"")],["Sexo",x.sexo],["Prontuário na origem",x.prontOrig],["Cartão SUS",x.cns],["Aguarda em",[x.setor,x.leito].filter(Boolean).join(", ")],["Em observação desde",x.obsDesde?fmtDT(x.obsDesde):""],["Gestante",x.gest]])}</div>
+  <div class="block"><h3>Solicitante</h3>${pxKV([["Médico",x.medico],["CRM",x.crm],["Telefone da unidade",x.tel],["Data e hora do pedido",pxBR(x.data)+" "+(x.hora||"")]])}</div>
+  <div class="block"><h3>Dados clínicos</h3>${pxKV([["Queixa e início",x.queixa],["Medicamentos e resposta",x.meds],["Antibiótico",x.atb],["Sondagem",x.sonda],["Comorbidades",x.comorb],["Anticoagulante / antiagregante",x.anticoag],["Condições",(x.cond13||[]).join(", ")],["Detalhes",x.cond13det],["Exame físico",x.exfis]])}</div>
+  <div class="block"><h3>Sinais vitais</h3>${pxKV([["PA",sv.pa&&sv.pa+" mmHg"],["FC",sv.fc&&sv.fc+" bpm"],["FR",sv.fr&&sv.fr+" irpm"],["Temperatura",sv.t&&sv.t+" °C"],["SatO2",sv.sat&&sv.sat+"%"],["Dor",sv.dor&&sv.dor+"/10"],["Diurese",sv.diur&&sv.diur+" mL"+(sv.horas?" em "+sv.horas+" h":"")],["Hora da medida",sv.hora],["Consciência",sv.consc]])}</div>
+  <div class="block"><h3>Exames</h3>${pxKV([["Coleta",l.data?fmtDT(l.data):""],["Hb / Ht",[l.hb,l.ht].filter(Boolean).join(" / ")],["Leucócitos",l.leuc],["Plaquetas",l.plaq],["Creatinina (basal)",l.cr?(l.cr+(l.crb?" ("+l.crb+")":"")):""],["Ureia",l.ur],["Na / K",[l.na,l.k].filter(Boolean).join(" / ")],["PCR",l.pcr],["Lactato",l.lact],["INR",l.inr],["β-hCG",l.bhcg],["EAS",l.eas],["Urocultura colhida",l.urocult]])}</div>
+  <div class="block"><h3>Imagem</h3>${pxKV([["Exame",im.tipo],["Data",pxBR(im.data)],["Laudo",im.laudo]])}</div>`; }
+function pxImpAviso(){ if(!PX.imp) return ""; const x=pxLoad().find(y=>y.id===PX.imp); if(!x){ PX.imp=null; return ""; }
+  return `<div class="alert info" style="margin:6px 0">Dados do pedido de ${esc(x.origem)} serão aproveitados: comorbidades, medicações e anticoagulante, cirurgias prévias e duplo J, resumo da admissão, antibiótico e exames laboratoriais. Confira tudo na ficha depois de internar. <button type="button" class="del" data-act="pximpcancel">não importar</button></div>`; }
+const pxNum=v=>{ const t=String(v||"").replace(/\s/g,"").replace(",","."); return t&&!isNaN(+t)?t:""; };
+function pxAplicar(np){ if(!PX.imp) return; const x=pxLoad().find(y=>y.id===PX.imp); PX.imp=null; if(!x) return;
+  const A=np.ant={comorb:[],alerg:["Nega alergias"],meds:[],cir:[],hda:""};
+  const parte=t=>String(t||"").split(/[,;]+/).map(z=>z.trim()).filter(z=>z&&!/^(nega|não|nao)$/i.test(z));
+  const mapa=[[/\bHAS\b|hipertens/i,"HAS"],[/DM ?2|diabetes tipo 2|\bDM\b(?! ?1)/i,"DM2"],[/DM ?1/i,"DM1"],[/\bDRC\b|renal cr[oô]n/i,"DRC"],[/\bICC\b|insufici[eê]ncia card/i,"ICC"],[/coronar|\bIAM\b/i,"Coronariopatia"],[/\bFA\b|arritmia|fibrila/i,"Arritmia / FA"],[/\bAVC\b/i,"AVC prévio"],[/DPOC|asma/i,"DPOC / asma"],[/hepat|cirrose/i,"Hepatopatia"],[/neoplas|c[aâ]ncer/i,"Neoplasia"],[/\bHIV\b/i,"HIV"],[/obes/i,"Obesidade"],[/tabag/i,"Tabagismo"],[/etil/i,"Etilismo"],[/dem[eê]ncia/i,"Demência"]];
+  parte(String(x.comorb||"").replace(/\([^)]*\)/g,"")).forEach(c=>{ const m=mapa.find(([re])=>re.test(c)); const v=m?m[1]:c.replace(/\s*\(.*\)$/,"").slice(0,60); if(!A.comorb.includes(v)) A.comorb.push(v); });
+  { const m=String(x.comorb||"").match(/Cr basal\s*([\d.,]+)/i)||String((x.lab||{}).crb||"").match(/([\d.,]+)/); if(m&&A.comorb.includes("DRC")){ const c=+String(m[1]).replace(",","."); if(c>0){ A.crBasal=c; A.crBasalData="pedido de parecer"; } } }
+  if(!A.comorb.length) A.comorb=["Nega comorbidades"];
+  const ac=String(x.anticoag||"").trim(); if(ac&&!/^n[aã]o$/i.test(ac)) A.meds.push(ac.slice(0,60));
+  parte(String(x.meds||"").replace(/\.$/,"")).filter(z=>/já usava|uso contínuo|em uso/i.test(z)).forEach(z=>A.meds.push(z.replace(/\s*\(.*\)/,"").slice(0,60)));
+  if(!A.meds.length) A.meds=["Nega medicações"];
+  if(x.cond13det) A.cir.push(String(x.cond13det).slice(0,60)); if(!A.cir.length) A.cir=["Nega cirurgias"];
+  A.hda=([x.queixa,x.hd&&("Hipótese da origem: "+x.hd),x.img&&x.img.tipo?`${x.img.tipo}${x.img.data?" ("+pxBR(x.img.data)+")":""}: ${x.img.laudo||""}`:"",x.sonda&&!/^não sondado$/i.test(x.sonda)?"Sondagem na origem: "+x.sonda:"",`Encaminhado por ${x.origem} (pedido de parecer).`].filter(Boolean).join(" ").trim()).slice(0,2000);
+  if(x.atb){ const m=String(x.atb).match(/^([^\d]+?)\s+\d/); np.clinica=np.clinica||{}; np.clinica.atbs=[{nome:(m?m[1]:String(x.atb)).trim().slice(0,40),inicio:x.lab&&x.lab.data||new Date().toISOString()}]; }
+  if(/duplo j|nefrostomia/i.test((x.cond13||[]).join(" ")+" "+(x.cond13det||""))){ np.clinica=np.clinica||{}; np.clinica.disp=[...new Set([...(np.clinica.disp||[]),/nefrostomia/i.test(x.cond13det||"")?"Nefrostomia":"Duplo J"])]; }
+  const l=x.lab||{}, co=l.data||new Date().toISOString(), E=[];
+  [["hb",l.hb],["leuc",l.leuc],["plaq",l.plaq],["cr",l.cr],["ur",l.ur],["na",l.na],["k",l.k],["lact",l.lact],["pcr",l.pcr],["inr",l.inr]].forEach(([t,v])=>{ const n=pxNum(v); if(n) E.push({id:uid(),tipo:t,valor:n,coleta:co}); });
+  np.exames=E; np.pextOrig=x.id;
+  x.st="internado"; x.internadoEm=new Date().toISOString(); x.internadoPor=S.user.nome; pxSave(); }
+function pxNotificar(x){ PX.notif=x.id; document.querySelectorAll(".pxnotif").forEach(e=>e.remove());
+  const d=document.createElement("div"); d.className="pxnotif"; d.setAttribute("role","status");
+  d.innerHTML=`<div class="ic">UB</div><div class="t"><b>Novo parecer externo</b>${esc(x.origem)} · ${esc(pxAbrev(x.nome))}<br><span style="color:#555">${esc(x.hd||"")}</span></div>`;
+  d.addEventListener("click",()=>{ d.remove(); guard(()=>{ S.view="pext"; PX.sel=x.id; PX.resp=null; S.sel=null; S.base=null; window.scrollTo(0,0); }); render(); });
+  document.body.appendChild(d); setTimeout(()=>d.remove(),6000); }
+document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.closest("[data-act^=px]"); if(!b) return; const a=b.dataset.act, v=b.dataset.v; ev.stopImmediatePropagation(); ev.preventDefault();
+  if(!pxPode()) return; pxLoad(); const x=PX.sel&&PX.lst.find(y=>y.id===PX.sel), g=id=>((document.getElementById(id)||{}).value||"").trim();
+  const lerResp=()=>{ if(!PX.resp) return; PX.resp.data=g("px_d")||PX.resp.data; PX.resp.hora=g("px_h")||PX.resp.hora; PX.resp.local=g("px_l")||PX.resp.local; if(document.getElementById("px_t")) PX.resp.texto=g("px_t"); if(document.getElementById("px_c")) PX.resp.conduta=g("px_c"); };
+  if(a==="pxver"){ guard(()=>{ S.view="pext"; PX.sel=null; PX.resp=null; PX.ver="pend"; S.sel=null; S.base=null; window.scrollTo(0,0); }); }
+  else if(a==="pxaba"){ PX.ver=v; }
+  else if(a==="pxabrir"){ PX.sel=v; PX.resp=null; window.scrollTo(0,0); }
+  else if(a==="pxvolta"){ PX.sel=null; PX.resp=null; }
+  else if(a==="pxresponder"){ if(!pxResp()) return; PX.resp={tipo:null,local:"PS da Urologia"}; }
+  else if(a==="pxtipo"){ if(!pxResp()||!PX.resp) return; lerResp(); PX.resp.tipo=v; PX.resp.conf=false; }
+  else if(a==="pxrespcancel"){ PX.resp=null; }
+  else if(a==="pxconf"){ if(!pxResp()||!PX.resp||!PX.resp.tipo) return; lerResp(); const r=PX.resp;
+    if(r.tipo==="ACEITO"&&(!r.data||!r.hora)){ toast("Informe data e hora do encaminhamento"); render(); return; }
+    if((r.tipo==="DEVOLVIDO"||r.tipo==="NÃO É PERFIL DO HBDF")&&!r.texto){ toast(r.tipo==="DEVOLVIDO"?"Diga qual informação falta":"Indique o destino"); render(); return; }
+    r.conf=true; }
+  else if(a==="pxnaoconf"){ if(PX.resp) PX.resp.conf=false; }
+  else if(a==="pxenviar"){ if(!pxResp()||!x||!PX.resp||!PX.resp.conf) return; const r=PX.resp;
+    x.resp={tipo:r.tipo,por:S.user.nome,em:new Date().toISOString(),data:r.tipo==="ACEITO"?r.data:"",hora:r.tipo==="ACEITO"?r.hora:"",local:r.tipo==="ACEITO"?r.local:"",texto:r.texto||"",conduta:r.conduta||""};
+    x.st="respondido"; PX.resp=null; pxSave(); toast("Resposta enviada por e-mail a "+x.origem+" (simulado)"); }
+  else if(a==="pximp"){ if(!x) return; PX.imp=x.id; guard(()=>{ S.view="novo"; S.sel=null; S.base=null; window.scrollTo(0,0); });
+    render(); const nm=document.getElementById("n_nome"); if(nm){ nm.value=pxAbrev(x.nome); } const pr=document.getElementById("n_pront"); if(pr) pr.focus(); return; }
+  else if(a==="pximpcancel"){ PX.imp=null; }
+  else if(a==="pxsimular"){ const n={...pxSeed()[0],id:"px"+uid(),recebido:new Date().toISOString(),origem:["UPA Gama","UPA São Sebastião","Hospital Regional de Planaltina"][Math.floor(Math.random()*3)],
+      nome:["Benedito Souza Ramos","Maria das Dores Lima","Severino Araújo Costa"][Math.floor(Math.random()*3)],st:"pendente"}; PX.lst.push(n); pxSave(); render(); pxNotificar(n); return; }
+  render(); },true);
 /* ---------- eventos ---------- */
 function setPath(o,path,v){const ks=path.split(".");let x=o;for(let i=0;i<ks.length-1;i++){if(x[ks[i]]==null||typeof x[ks[i]]!=="object")x[ks[i]]={};x=x[ks[i]];}x[ks[ks.length-1]]=v;}
 function getPath(o,path){return path.split(".").reduce((x,k)=>x==null?undefined:x[k],o);}
@@ -2955,6 +3102,7 @@ document.addEventListener("submit",ev=>{
     const np={id:uid(),setor:lc.setor,setorInicial:lc.setor,setorDesde:new Date().toISOString(),leito:lc.leito,parecer:lc.parecer,nome,pront:document.getElementById("n_pront").value.trim(),
       dih:fromLocal(document.getElementById("n_dih").value||toLocal(new Date().toISOString())),cond,lado:"—",flags:[],status:"aguardando",proc:null,decisao:null,
       nivel:COND[cond].base,tipo,elet:tipo==="eletivo"?{data:"",turno:null}:undefined,clinica:{},plano:[],obs:"",exames:[],estouros:[],hist:[{em:new Date().toISOString(),por:roleName(S.role),de:null,para:COND[cond].base,motivo:"Nível padrão da condição"}],revisado:null};
+    pxAplicar(np);
     touch(np); S.patients.push(np); if(SH.mode==="live") acLog("internou",np.id); S.sel=np.id; S.view="detail"; S.tab="adm"; newBase(); save(); render(); toast("Paciente internado"); return;
   }
   if(f.id==="fco"&&p){ const tipo=document.getElementById("co_tipo").value, nome=document.getElementById("co_nome").value.trim(), res=document.getElementById("co_res").value.trim(), data=document.getElementById("co_data").value;
