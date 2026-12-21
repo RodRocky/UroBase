@@ -977,7 +977,7 @@ function vTI(){
   <div class="block"><h3>Chefe atual</h3><div><b>${esc(S.chefe)}</b></div></div>
   <div class="block"><h3>Trocar chefia</h3>${S.confirmChefe?`<div class="alert crit">Passar a chefia de ${esc(S.chefe)} para ${esc(S.confirmChefe)}? Um aviso automático vai por e-mail para ${esc(emailDe(S.chefe))}, com cópia para ${esc(emailDe(S.confirmChefe))}.</div>
       <div class="inline"><button class="btn sm danger" data-act="chefeok">Confirmar</button><button class="btn sm ghost" data-act="chefecancel">Cancelar</button></div>`
-    :`<div class="chips">${S.staff.filter(n=>n!==S.chefe).map(n=>`<button type="button" class="chip" data-act="chefe" data-v="${esc(n)}">${esc(n)}</button>`).join("")}</div><div class="note">Só aparecem staffs já cadastrados. Use quando o chefe não puder transferir (saída, afastamento).</div>`}</div>
+    :`<div class="inline"><select id="chefeSel" aria-label="Novo chefe"><option value="">Escolha o staff…</option>${S.staff.filter(n=>n!==S.chefe).map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join("")}</select><button type="button" class="btn sm" data-act="chefe" data-sel="1">Continuar</button></div><div class="note">Só aparecem staffs já cadastrados. Use quando o chefe não puder transferir (saída, afastamento).</div>`}</div>
   <div class="block"><h3>Histórico da chefia</h3>${log.length?`<ul class="log">${log.map(x=>`<li class="small"><span class="mono">${fmtDT(x.em)}</span> · ${esc(x.de)} → ${esc(x.para)} · por ${esc(x.por)}${x.aviso?` · aviso enviado a ${esc(x.aviso)}`:""}</li>`).join("")}</ul>`:`<div class="note">Nenhuma troca registrada.</div>`}</div>`;
 }
 function banner(){
@@ -2530,7 +2530,7 @@ function vEquipe(){
     <button class="btn sm" data-act="uadd">Adicionar</button></div>
   <div class="block"><h3>Transferir chefia</h3>${outros.length?(S.confirmChefe?`<div class="alert crit">Transferir a chefia para ${esc(S.confirmChefe)}? Você continua como staff, mas perde a gestão de usuários.</div>
       <div class="inline"><button class="btn sm danger" data-act="chefeok">Transferir</button><button class="btn sm ghost" data-act="chefecancel">Cancelar</button></div>`
-    :`<div class="chips">${outros.map(n=>`<button type="button" class="chip" data-act="chefe" data-v="${esc(n)}">${esc(n)}</button>`).join("")}</div><div class="note">Use quando o cargo de chefe mudar.</div>`):`<div class="note">Cadastre outro staff antes de transferir.</div>`}</div>`:""}`;
+    :`<div class="inline"><select id="chefeSel" aria-label="Novo chefe"><option value="">Escolha o staff…</option>${outros.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join("")}</select><button type="button" class="btn sm" data-act="chefe" data-sel="1">Continuar</button></div><div class="note">Use quando o cargo de chefe mudar.</div>`):`<div class="note">Cadastre outro staff antes de transferir.</div>`}</div>`:""}`;
 }
 function tEvo(p){
   const tipo=p.evoTipo||(p.admFeita?"dia":"adm");
@@ -3474,7 +3474,7 @@ function vTI(){
   <div class="block"><h3>Chefe atual</h3><div><b>${esc(S.chefe)}</b></div></div>
   <div class="block"><h3>Trocar chefia</h3>${S.confirmChefe?`<div class="alert crit">Passar a chefia de ${esc(S.chefe)} para ${esc(S.confirmChefe)}?</div>
       <div class="inline"><button class="btn sm danger" data-act="chefeok">Confirmar</button><button class="btn sm ghost" data-act="chefecancel">Cancelar</button></div>`
-    :`<div class="chips">${S.staff.filter(n=>n!==S.chefe).map(n=>`<button type="button" class="chip" data-act="chefe" data-v="${esc(n)}">${esc(n)}</button>`).join("")}</div><div class="note">Só aparecem staffs cadastrados. Use quando o chefe não puder transferir.</div>`}</div>
+    :`<div class="inline"><select id="chefeSel" aria-label="Novo chefe"><option value="">Escolha o staff…</option>${S.staff.filter(n=>n!==S.chefe).map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join("")}</select><button type="button" class="btn sm" data-act="chefe" data-sel="1">Continuar</button></div><div class="note">Só aparecem staffs cadastrados. Use quando o chefe não puder transferir.</div>`}</div>
   <div class="block"><h3>Histórico da chefia</h3>${log.length?`<ul class="log">${log.map(x=>`<li class="small"><span class="mono">${fmtDT(x.em)}</span> · ${esc(x.de)} → ${esc(x.para)} · por ${esc(x.por)}</li>`).join("")}</ul>`:`<div class="note">Nenhuma troca registrada.</div>`}</div>${vAcessos()}${vErros()}`;
 }
 const auSet=(v,extra)=>{AU.view=v;AU.err="";AU.msg="";Object.assign(AU,extra||{});render();};
@@ -3559,6 +3559,9 @@ function adminBloco(){ if(!isAdmin()) return "";
 load(); S.user=null; render(); startAuth();
 new MutationObserver(scrollMx).observe(app,{childList:true});
 })();
+
+// troca de chefia por menu suspenso (pedido 21/12)
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest('[data-act="chefe"][data-sel]'); if(!b) return; const sel=document.getElementById("chefeSel"); const v=sel?sel.value:""; if(!v){ e.stopImmediatePropagation(); e.preventDefault(); if(typeof toast==="function") toast("Escolha o staff no menu"); if(sel) sel.focus(); return; } b.dataset.v=v; },true);
 </script>
 
 </body>
