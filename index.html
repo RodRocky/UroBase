@@ -2664,7 +2664,7 @@ function dupHtml(p){
 document.addEventListener("change",e=>{ const t=e.target; if(t&&t.id==="dupSel"&&S.confirmDup){ S.confirmDup.fica=t.value||null; render(); } },true);
 
 /* ===== Pareceres Externos (simulação no teste) ===== */
-const PX={k:"urobase-demo-pext2",lst:null,sel:null,resp:null,ver:"pend",imp:null,notif:null};
+const PX={k:"urobase-demo-pext3",lst:null,sel:null,resp:null,ver:"pend",imp:null,notif:null};
 function pxLoad(){ if(PX.lst) return PX.lst; try{ PX.lst=JSON.parse(localStorage.getItem(PX.k)||"null"); }catch(e){ PX.lst=null; } if(!Array.isArray(PX.lst)){ PX.lst=pxSeed(); pxSave(); } return PX.lst; }
 function pxSave(){ try{ localStorage.setItem(PX.k,JSON.stringify(PX.lst)); }catch(e){} }
 const pxPode=()=>!!S.user&&["staff","res"].includes(S.role);
@@ -2720,7 +2720,8 @@ function pxHist(){ // 45 pedidos fictícios dos últimos 30 dias, só para os in
     const ped=new Date(rec.getTime()-(10+rnd()*90)*6e4), m=pick(M), c=pick(C), tp=tipo(), resH=tp==="URGENTE"?0.3+rnd():1+rnd()*(hr>=17||hr<7?16:6), em=new Date(rec.getTime()+resH*36e5);
     const x={id:"pxh"+i,st:"respondido",hist:true,recebido:rec.toISOString(),origem:pick(O),data:isoD(ped),hora:pad(ped.getHours())+":"+pad(ped.getMinutes()),medico:m[0]+" (fictício)",crm:m[1],
       nome:"Paciente fictício "+(i+1),nasc:"1970-01-01",sexo:rnd()<.7?"Masculino":"Feminino",hd:c[1],duvida:c[1],resp:{tipo:tp,cid:c[0],por:pick(["Dr. Rodrigo","Dr. Fernando"]),em:em.toISOString()}};
-    if(tp==="ACEITO"||tp==="URGENTE"){ const ch=new Date(em.getTime()+(tp==="URGENTE"?1+rnd()*2:8+rnd()*20)*36e5); if(ch<new Date()){ x.chegou=ch.toISOString(); if(rnd()<.45){ x.st="internado"; x.internadoEm=x.chegou; } } }
+    if(tp==="ACEITO"||tp==="URGENTE"){ const ch=new Date(em.getTime()+(tp==="URGENTE"?1+rnd()*2:8+rnd()*20)*36e5); if(ch<new Date()){ x.chegou=ch.toISOString(); x.chegouLocal="PS"; if(rnd()<.45){ x.st="internado"; x.internadoEm=x.chegou; } } }
+    if(tp==="ENCAMINHADO AO AMBULATÓRIO"&&rnd()<.75){ const ch=new Date(em.getTime()+(3+rnd()*18)*864e5); if(ch<new Date()){ x.chegou=ch.toISOString(); x.chegouLocal="Ambulatório"; } }
     L.push(x); }
   return L; }
 function pxMed(a){ if(!a.length) return null; const b=a.slice().sort((x,y)=>x-y), m=Math.floor(b.length/2); return b.length%2?b[m]:(b[m-1]+b[m])/2; }
@@ -2731,12 +2732,18 @@ function pxHoras(L,f){ const b=[["00–06",0],["06–12",0],["12–18",0],["18�
 function vPextInd(){ const D=PX.dias||30, lim=Date.now()-D*864e5, L=pxLoad().filter(x=>new Date(x.recebido)>=lim), R_=L.filter(x=>x.resp);
   const tr=R_.map(x=>(new Date(x.resp.em)-new Date(x.recebido))/36e5), tc=L.filter(x=>x.chegou&&x.resp).map(x=>(new Date(x.chegou)-new Date(x.resp.em))/36e5);
   const n=t=>R_.filter(x=>x.resp.tipo===t).length, pct=(a,b)=>b?Math.round(a/b*100)+"%":"—";
+  const tPed=x=>{ const d=x.data&&x.hora?new Date(x.data+"T"+x.hora):null; return d&&!isNaN(d)?d:new Date(x.recebido); };
+  const pc=loc=>L.filter(x=>x.chegou&&(x.chegouLocal||"PS")===loc).map(x=>(new Date(x.chegou)-tPed(x))/36e5);
+  const pcPS=pc("PS"), pcAmb=pc("Ambulatório"), pcUrg=L.filter(x=>x.chegou&&x.resp&&x.resp.tipo==="URGENTE").map(x=>(new Date(x.chegou)-tPed(x))/36e5);
+  const pxDH=h=>h==null?"—":h<48?pxH(h):(Math.round(h/24*10)/10).toString().replace(".",",")+" dias";
   const hPed=x=>{ const h=+(String(x.hora||"").split(":")[0]); return isNaN(h)?null:h; }, hRec=x=>new Date(x.recebido).getHours();
   const dev=L.filter(x=>x.resp&&x.resp.tipo==="DEVOLVIDO");
   return `${banner()}<div class="dhead"><div class="r"><button class="back" data-act="pxind">‹ Pareceres</button><h2 style="font-size:17px">Indicadores · Pareceres Externos</h2></div></div>
   <div class="block"><div class="chips">${[7,30,90].map(d=>`<button type="button" class="chip" data-act="pxdias" data-v="${d}" aria-pressed="${D===d}">Últimos ${d} dias</button>`).join("")}</div><div class="note" style="margin-top:6px">Só o chefe vê. No teste, inclui 45 pedidos fictícios gerados para mostrar os gráficos. Sem nome de paciente: a auditoria guarda origem, CRM, CID, horários e resposta.</div></div>
   <div class="block"><h3>Resumo</h3>${pxKV([["Pedidos recebidos",String(L.length)],["Aguardando resposta",String(L.filter(x=>x.st==="pendente").length)],["Aceitos",`${n("ACEITO")} (${pct(n("ACEITO"),R_.length)})`],["Urgentes",`${n("URGENTE")} (${pct(n("URGENTE"),R_.length)})`],["Encaminhados ao ambulatório",`${n("ENCAMINHADO AO AMBULATÓRIO")} (${pct(n("ENCAMINHADO AO AMBULATÓRIO"),R_.length)})`],["Negados (não é perfil)",`${n("NÃO É PERFIL DO HBDF")} (${pct(n("NÃO É PERFIL DO HBDF"),R_.length)})`],["Devolvidos por dados incompletos",`${n("DEVOLVIDO")} (${pct(n("DEVOLVIDO"),R_.length)})`],["Internados",String(L.filter(x=>x.st==="internado").length)],
-    ["Tempo até a resposta (mediana)",pxH(pxMed(tr))],["Respondidos em até 24 h",pct(tr.filter(h=>h<=24).length,tr.length)],["Resposta → avaliação presencial (mediana)",pxH(pxMed(tc))],["Avaliados presencialmente",`${tc.length} de ${n("ACEITO")+n("URGENTE")} aceitos/urgentes`]])}</div>
+    ["Tempo até a resposta (mediana)",pxH(pxMed(tr))],["Respondidos em até 24 h",pct(tr.filter(h=>h<=24).length,tr.length)],["Resposta → chegada do paciente (mediana)",pxH(pxMed(tc))]])}</div>
+  <div class="block"><h3>Do pedido de parecer até a chegada do paciente</h3>${pxKV([["Até o PS (mediana)",pxDH(pxMed(pcPS))+` · ${pcPS.length} paciente${pcPS.length===1?"":"s"}`],["Até o PS, só urgentes (mediana)",pxDH(pxMed(pcUrg))+` · ${pcUrg.length}`],["Maior tempo até o PS",pxDH(pcPS.length?Math.max(...pcPS):null)],["Até o ambulatório (mediana)",pxDH(pxMed(pcAmb))+` · ${pcAmb.length} paciente${pcAmb.length===1?"":"s"}`],["Maior tempo até o ambulatório",pxDH(pcAmb.length?Math.max(...pcAmb):null)],["Aceitos/urgentes ainda sem chegada registrada",String(R_.filter(x=>(x.resp.tipo==="ACEITO"||x.resp.tipo==="URGENTE")&&!x.chegou).length)],["Encaminhados ao ambulatório sem chegada registrada",String(R_.filter(x=>x.resp.tipo==="ENCAMINHADO AO AMBULATÓRIO"&&!x.chegou).length)]])}
+    <div class="note">Conta a partir da data e hora escritas na ficha pela unidade de origem (pergunta 4) até o registro "Chegou ao PS" ou "Chegou ao ambulatório" no app.</div></div>
   <div class="block"><h3>Por unidade de origem</h3>${pxBarras(pxConta(L,x=>x.origem),L.length)}</div>
   <div class="block"><h3>Devolvidos por unidade</h3>${pxBarras(pxConta(dev,x=>x.origem),dev.length)}<div class="note">Mostra quem mais envia pedido incompleto.</div></div>
   <div class="block"><h3>Por CID-10 (da resposta)</h3>${pxBarras(pxConta(R_,x=>x.resp.cid),R_.length)}</div>
@@ -2774,8 +2781,8 @@ function vPextUm(x){ const sv=x.sv||{}, l=x.lab||{}, im=x.img||{}, r=x.resp;
         :`<div class="inline"><button class="btn sm" data-act="pxconf" ${d.tipo?"":"disabled"}>Revisar e enviar</button><button class="btn sm ghost" data-act="pxrespcancel">Cancelar</button></div>`}</div>`; };
   return `${banner()}<div class="dhead"><div class="r"><button class="back" data-act="pxvolta">‹ Pareceres</button><h2 style="font-size:17px">${esc(x.origem)}</h2></div><div class="small muted">Recebido ${fmtDT(x.recebido)} (${pxAgo(x.recebido)}) · ${pxTag(x)}</div></div>
   <div class="block"><h3>Dúvida do solicitante</h3><div>${esc(x.duvida||"—")}</div><div class="small muted" style="margin-top:6px">Hipótese: ${esc(x.hd||"—")}</div></div>
-  ${r?`<div class="block"><h3>Resposta da Urologia</h3>${pxKV([["Resposta",r.tipo],["CID-10",r.cid],["Por",r.por],["Em",fmtDT(r.em)],["Encaminhamento",r.data?pxBR(r.data)+(r.hora?" às "+r.hora:""):""],["Local de chegada",r.local],["Trazer / destino / falta",r.texto],["Conduta até lá",r.conduta],["Avaliação presencial",x.chegou?fmtDT(x.chegou)+(x.chegouPor?" · "+x.chegouPor:""):""]])}
-    ${x.st!=="pendente"&&!x.chegou&&(r.tipo==="ACEITO"||r.tipo==="URGENTE")?`<div class="inline" style="margin-top:8px"><button class="btn sm ghost" data-act="pxchegou">Paciente chegou e foi avaliado</button></div><div class="note">Conta o tempo até a avaliação presencial na auditoria.</div>`:""}</div>`:""}
+  ${r?`<div class="block"><h3>Resposta da Urologia</h3>${pxKV([["Resposta",r.tipo],["CID-10",r.cid],["Por",r.por],["Em",fmtDT(r.em)],["Encaminhamento",r.data?pxBR(r.data)+(r.hora?" às "+r.hora:""):""],["Local de chegada",r.local],["Trazer / destino / falta",r.texto],["Conduta até lá",r.conduta],["Chegada do paciente",x.chegou?fmtDT(x.chegou)+(x.chegouLocal?" · "+x.chegouLocal:"")+(x.chegouPor?" · registrado por "+x.chegouPor:""):""]])}
+    ${x.st!=="pendente"&&!x.chegou&&["ACEITO","URGENTE","ENCAMINHADO AO AMBULATÓRIO"].includes(r.tipo)?`<div class="inline" style="margin-top:8px"><button class="btn sm ghost" data-act="pxchegou" data-v="PS">Chegou ao PS</button><button class="btn sm ghost" data-act="pxchegou" data-v="Ambulatório">Chegou ao ambulatório</button></div><div class="note">Registre quando o paciente for atendido. Conta o tempo do pedido até a chegada na auditoria.</div>`:""}</div>`:""}
   ${x.st==="pendente"?(pxResp()?(PX.resp?respForm():`<div class="block"><button class="btn" data-act="pxresponder">Responder</button></div>`):`<div class="block"><div class="note">Aguardando resposta do staff.</div></div>`):""}
   ${x.st!=="internado"&&(!r||r.tipo==="ACEITO"||r.tipo==="URGENTE"||x.st==="pendente")?`<div class="block"><button class="btn sm ghost" data-act="pximp">Internar com os dados deste pedido</button><div class="note">Use quando o paciente chegar e a equipe decidir internar: abre "Internar paciente" já preenchido.</div></div>`:""}
   <div class="block"><h3>Paciente</h3>${pxKV([["Nome",x.nome],["Nascimento",pxBR(x.nasc)+(x.nasc?" ("+pxIdade(x.nasc)+")":"")],["Sexo",x.sexo],["Prontuário na origem",x.prontOrig],["Cartão SUS",x.cns],["Aguarda em",[x.setor,x.leito].filter(Boolean).join(", ")],["Em observação desde",x.obsDesde?fmtDT(x.obsDesde):""],["Gestante",x.gest]])}</div>
@@ -2804,7 +2811,7 @@ function pxAplicar(np){ if(!PX.imp) return; const x=pxLoad().find(y=>y.id===PX.i
   const l=x.lab||{}, co=l.data||new Date().toISOString(), E=[];
   [["hb",l.hb],["leuc",l.leuc],["plaq",l.plaq],["cr",l.cr],["ur",l.ur],["na",l.na],["k",l.k],["lact",l.lact],["pcr",l.pcr],["inr",l.inr]].forEach(([t,v])=>{ const n=pxNum(v); if(n) E.push({id:uid(),tipo:t,valor:n,coleta:co}); });
   np.exames=E; np.pextOrig=x.id;
-  if(!x.chegou){ x.chegou=new Date().toISOString(); x.chegouPor=S.user.nome; } x.st="internado"; x.internadoEm=new Date().toISOString(); x.internadoPor=S.user.nome; pxSave(); }
+  if(!x.chegou){ x.chegou=new Date().toISOString(); x.chegouLocal="PS"; x.chegouPor=S.user.nome; } x.st="internado"; x.internadoEm=new Date().toISOString(); x.internadoPor=S.user.nome; pxSave(); }
 function pxNotificar(x){ PX.notif=x.id; document.querySelectorAll(".pxnotif").forEach(e=>e.remove());
   const d=document.createElement("div"); d.className="pxnotif"; d.setAttribute("role","status");
   d.innerHTML=`<div class="ic">UB</div><div class="t"><b>Novo parecer externo</b>${esc(x.origem)} · ${esc(pxAbrev(x.nome))}<br><span style="color:#555">${esc(x.hd||"")}</span></div>`;
@@ -2832,7 +2839,7 @@ document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.clo
   else if(a==="pximp"){ if(!x) return; PX.imp=x.id; guard(()=>{ S.view="novo"; S.sel=null; S.base=null; window.scrollTo(0,0); });
     render(); const nm=document.getElementById("n_nome"); if(nm){ nm.value=pxAbrev(x.nome); } const pr=document.getElementById("n_pront"); if(pr) pr.focus(); return; }
   else if(a==="pximpcancel"){ PX.imp=null; }
-  else if(a==="pxchegou"){ if(!x||x.chegou) return; x.chegou=new Date().toISOString(); x.chegouPor=S.user.nome; pxSave(); toast("Avaliação presencial registrada"); }
+  else if(a==="pxchegou"){ if(!x||x.chegou) return; x.chegou=new Date().toISOString(); x.chegouLocal=v==="Ambulatório"?"Ambulatório":"PS"; x.chegouPor=S.user.nome; pxSave(); toast("Avaliação presencial registrada"); }
   else if(a==="pxind"){ if(!isChefe()) return; PX.ind=!PX.ind; PX.sel=null; window.scrollTo(0,0); }
   else if(a==="pxdias"){ PX.dias=+v||30; }
   else if(a==="pxsimular"){ const n={...pxSeed()[0],id:"px"+uid(),recebido:new Date().toISOString(),origem:["UPA Gama","UPA São Sebastião","Hospital Regional de Planaltina"][Math.floor(Math.random()*3)],
