@@ -2629,7 +2629,7 @@ function tReg(p){
         <div class="note">Só o corpo do documento: o MV já coloca o cabeçalho com os dados do paciente. Confira antes de colar. Gere antes de dar alta: depois os dados são apagados.</div></div>
       ${S.af.avisoRel?`<div class="alert warn">Você ainda não copiou o relatório de alta. Depois da alta ele não pode mais ser gerado. Toque de novo em "Dar alta e apagar" para seguir sem ele.</div>`:""}
       <div class="alert crit">Apagar definitivamente os dados de ${esc(locEvo(p))} (${esc(p.nome)})? Fica só o registro de auditoria com o SAME. Confira se a última evolução já está no MV.</div>
-      <div class="inline"><button class="btn sm danger" data-act="altaok" ${S.af.desfecho?"":"disabled"}>Dar alta e apagar</button><button class="btn sm ghost" data-act="altacancel">Cancelar</button>${S.af.desfecho?"":`<span class="note">Escolha o desfecho.</span>`}</div>`:(S.confirmDup?dupHtml(p):`<div class="inline"><button class="btn sm ghost" data-act="alta">Dar alta e apagar dados</button>${S.role==="staff"?`<button class="btn sm ghost" data-act="dup">Apagar cadastro duplicado</button>`:""}</div>`)}</div>`;
+      <div class="inline"><button class="btn sm danger" data-act="altaok" ${S.af.desfecho?"":"disabled"}>Dar alta e apagar</button><button class="btn sm ghost" data-act="altacancel">Cancelar</button>${S.af.desfecho?"":`<span class="note">Escolha o desfecho.</span>`}</div>`:(S.confirmDup?dupHtml(p):`<div class="inline"><button class="btn sm ghost" data-act="alta">Dar alta e apagar dados</button>${(S.role==="staff"||S.role==="res")?`<button class="btn sm ghost" data-act="dup">Apagar cadastro duplicado</button>`:""}</div>`)}</div>`;
 }
 
 function dupDist(a,b){ a=sameN(a||""); b=sameN(b||""); if(!a||!b) return 99; const m=a.length,n=b.length; let d=Array.from({length:n+1},(_,j)=>j);
@@ -2835,9 +2835,9 @@ document.addEventListener("click",ev=>{
     case "audxls": { if(!isChefe()) return; audBaixarTudo(audMesSel()); break; }
     case "audres": { if(!isChefe()) return; const t=audResumoTxt(audMesSel()); try{navigator.clipboard.writeText(t).then(()=>toast("Resumo copiado"),()=>toast("O navegador bloqueou a cópia"));}catch(e){toast("O navegador bloqueou a cópia");} break; }
     case "altacancel": S.confirmAlta=false; break;
-    case "dup": if(S.role!=="staff") return; S.confirmAlta=false; S.confirmDup={fica:null}; break;
+    case "dup": if(S.role!=="staff"&&S.role!=="res") return; S.confirmAlta=false; S.confirmDup={fica:null}; break;
     case "dupcancel": S.confirmDup=null; break;
-    case "dupok": { if(S.role!=="staff"||!S.confirmDup||!S.confirmDup.fica) return; const o=S.patients.find(x=>x.id===S.confirmDup.fica); if(!o||o.id===p.id) return;
+    case "dupok": { if((S.role!=="staff"&&S.role!=="res")||!S.confirmDup||!S.confirmDup.fica) return; const o=S.patients.find(x=>x.id===S.confirmDup.fica); if(!o||o.id===p.id) return;
       S.patients=S.patients.filter(x=>x.id!==p.id); S.view="list"; S.sel=null; S.confirmDup=null; save(); toast("Cadastro duplicado apagado. Fica o de SAME "+(o.pront||"—")+"; nada foi para a auditoria"); break; }
     case "relgerar": { if(!S.af) return; const c=document.getElementById("af_cid"); S.af.cid=c?c.value.trim().slice(0,40):""; S.af.rel=relAlta(p,S.af); S.af.relOk=false; break; }
     case "relcopiar": { if(!S.af||!S.af.rel) return; const t=S.af.rel; try{ navigator.clipboard.writeText(t).then(()=>{ S.af.relOk=true; S.af.avisoRel=false; toast("Relatório copiado. Cole no MV."); render(); },()=>toast("O navegador bloqueou a cópia")); }catch(e){ toast("O navegador bloqueou a cópia"); } return; }
