@@ -2664,7 +2664,7 @@ function dupHtml(p){
 document.addEventListener("change",e=>{ const t=e.target; if(t&&t.id==="dupSel"&&S.confirmDup){ S.confirmDup.fica=t.value||null; render(); } },true);
 
 /* ===== Pareceres Externos (simulação no teste) ===== */
-const PX={k:"urobase-demo-pext3",lst:null,sel:null,resp:null,ver:"pend",imp:null,notif:null};
+const PX={k:"urobase-demo-pext4",lst:null,sel:null,resp:null,ver:"pend",imp:null,notif:null};
 function pxLoad(){ if(PX.lst) return PX.lst; try{ PX.lst=JSON.parse(localStorage.getItem(PX.k)||"null"); }catch(e){ PX.lst=null; } if(!Array.isArray(PX.lst)){ PX.lst=pxSeed(); pxSave(); } return PX.lst; }
 function pxSave(){ try{ localStorage.setItem(PX.k,JSON.stringify(PX.lst)); }catch(e){} }
 const pxPode=()=>!!S.user&&["staff","res"].includes(S.role);
@@ -2702,6 +2702,11 @@ function pxSeed(){
       sv:{pa:"150x90",fc:"88",fr:"16",t:"36,4",sat:"96",dor:"2",diur:"900",horas:"4",hora:hr(1),consc:"Alerta"},exfis:"Após sondagem, sem globo vesical; toque retal: próstata aumentada, fibroelástica.",
       lab:{data:t(4),hb:"13,2",ht:"40",leuc:"8200",plaq:"210000",cr:"1,3",crb:"",ur:"45",na:"139",k:"4,6",pcr:"",lact:"",inr:"",bhcg:"",eas:"",urocult:"Não"},
       img:{tipo:"",data:"",laudo:""},hd:"Retenção urinária aguda por HPB."}),
+    Object.assign({},base,{id:"px5",st:"respondido",recebido:t(20),origem:"UPA Gama",data:dia(20.5),hora:hr(20.5),medico:"Dr. Hugo Freitas (fictício)",crm:"10005-DF",tel:"(61) 0000-0005",
+      nome:"Sebastiana Moura Rocha",nasc:"1962-05-30",sexo:"Feminino",prontOrig:"UPA-30411",cns:"000 0000 0000 0005",setor:"Observação",leito:"Obs 01",obsDesde:t(24),
+      duvida:"Hematúria macroscópica indolor há 2 semanas, sem coágulos, Hb estável. Tabagista.",queixa:"Hematúria indolor.",comorb:"HAS, tabagismo",anticoag:"Não",gest:"Não",hd:"Hematúria macroscópica a esclarecer.",
+      sv:{pa:"130x80",fc:"76",t:"36,4",sat:"97",dor:"0"},lab:{data:t(22),hb:"12,9",cr:"0,8"},
+      resp:{tipo:"ENCAMINHADO AO AMBULATÓRIO",cid:"R31",por:"Dr. Fernando",em:t(18),data:isoD(new Date(h+20*36e5)),hora:"08:00",texto:"Trazer urina tipo 1 e US de vias urinárias se tiver.",conduta:"Alta da UPA com orientações; retornar se coágulos ou retenção."}}),
     Object.assign({},base,{id:"px4",st:"respondido",recebido:t(30),origem:"UPA Recanto das Emas",data:dia(31),hora:hr(31),medico:"Dr. Paulo Nunes (fictício)",crm:"00000-DF",tel:"(61) 0000-0004",
       nome:"Francisca Gomes Batista",nasc:"1980-01-09",sexo:"Feminino",prontOrig:"UPA-11020",cns:"000 0000 0000 0004",setor:"Observação",leito:"Obs 07",obsDesde:t(36),
       duvida:"Cólica renal esquerda, cálculo de 5 mm no ureter proximal, sem dilatação importante.",queixa:"Dor lombar esquerda.",comorb:"Nega",anticoag:"Não",gest:"Não",hd:"Ureterolitíase proximal esquerda não complicada.",
@@ -2755,16 +2760,23 @@ function pxBotao(){ if(!pxPode()) return ""; const n=pxPend().length;
 function pxTipoCls(t){ return t==="ACEITO"?"ok":t==="URGENTE"?"urg":t==="DEVOLVIDO"?"dev":"np"; }
 function pxTag(x){ if(x.st==="pendente") return `<span class="pxtag pend">Aguardando resposta</span>`; if(x.st==="internado") return `<span class="pxtag int">Internado</span>`;
   const t=(x.resp||{}).tipo; return `<span class="pxtag ${t==="ACEITO"?"ok":t==="URGENTE"?"urg":t==="DEVOLVIDO"?"dev":"np"}">${esc(t||"Respondido")}</span>`; }
+function pxAguardaAmb(x){ const r=x.resp; return !!r&&!x.hist&&!x.chegou&&x.st!=="internado"&&(r.tipo==="ENCAMINHADO AO AMBULATÓRIO"||(r.tipo==="ACEITO"&&r.local==="Ambulatório de Urologia")); }
+function pxAmbQuando(x){ const r=x.resp||{}; return r.data?(r.data+"T"+(r.hora||"00:00")):("9999"+r.em); }
+function pxLinhaAmb(x){ const r=x.resp||{}, atras=r.data&&new Date(r.data+"T"+(r.hora||"23:59"))<new Date();
+  return `<button type="button" class="pxcard" data-act="pxabrir" data-v="${esc(x.id)}"><div class="h"><b>${r.data?pxBR(r.data)+(r.hora?" às "+esc(r.hora):""):"Sem data marcada"}</b>${atras?`<span class="pxtag pend">Data passou</span>`:`<span class="muted">${esc(x.origem)}</span>`}</div>
+  <div style="margin-top:3px"><b>${esc(x.nome||"")}</b></div>
+  <div class="small" style="margin-top:2px">Nasc. ${esc(pxBR(x.nasc))}${x.nasc?" ("+esc(pxIdade(x.nasc))+")":""} · CNS ${esc(x.cns||"—")}</div>
+  <div class="small muted" style="margin-top:2px">${esc(x.origem)} · pront. origem ${esc(x.prontOrig||"—")} · CID ${esc(r.cid||"—")} · ${esc(x.hd||"")}</div></button>`; }
 function pxLinha(x){ return `<button type="button" class="pxcard" data-act="pxabrir" data-v="${esc(x.id)}"><div class="h"><b>${esc(x.origem)}</b><span class="muted">${pxAgo(x.recebido)}</span></div>
   <div style="margin-top:3px">${esc(pxAbrev(x.nome))} · ${esc(pxIdade(x.nasc))} · ${esc((x.sexo||"").charAt(0))}</div>
   <div class="small muted" style="margin-top:3px">${esc(x.hd||x.duvida||"")}</div><div style="margin-top:6px">${pxTag(x)}</div></button>`; }
 function vPext(){ pxLoad(); if(PX.ind&&isChefe()) return vPextInd(); if(PX.sel){ const x=PX.lst.find(y=>y.id===PX.sel); if(x) return vPextUm(x); PX.sel=null; }
-  const P=PX.lst.filter(x=>x.st==="pendente").sort((a,b)=>a.recebido<b.recebido?-1:1), F=PX.lst.filter(x=>x.st!=="pendente"&&!x.hist).sort((a,b)=>a.recebido<b.recebido?1:-1);
+  const P=PX.lst.filter(x=>x.st==="pendente").sort((a,b)=>a.recebido<b.recebido?-1:1), A=PX.lst.filter(pxAguardaAmb).sort((a,b)=>pxAmbQuando(a)<pxAmbQuando(b)?-1:1), F=PX.lst.filter(x=>x.st!=="pendente"&&!x.hist&&!pxAguardaAmb(x)).sort((a,b)=>a.recebido<b.recebido?1:-1);
   return `${banner()}<div class="dhead"><div class="r"><button class="back" data-act="back">‹ Quadro</button><h2 style="font-size:17px">Pareceres Externos</h2></div></div>
   <div class="block"><div class="note">Pedidos de parecer enviados por UPAs e hospitais regionais pela ficha formal da Urologia. ${pxResp()?"Staffs respondem pelo app.":"Residentes só visualizam; a resposta é do staff."} <b>Simulação com dados fictícios.</b></div>
     ${isChefe()?`<div style="margin-top:8px"><button type="button" class="btn sm ghost" data-act="pxind">📊 Indicadores (auditoria)</button></div>`:""}
-    <div class="chips" style="margin-top:8px"><button type="button" class="chip" data-act="pxaba" data-v="pend" aria-pressed="${PX.ver==="pend"}">Pendentes (${P.length})</button><button type="button" class="chip" data-act="pxaba" data-v="feito" aria-pressed="${PX.ver==="feito"}">Respondidos (${F.length})</button></div></div>
-  <div class="block">${(PX.ver==="pend"?P:F).map(pxLinha).join("")||`<div class="note">${PX.ver==="pend"?"Nenhum pedido aguardando resposta.":"Nenhum pedido respondido."}</div>`}
+    <div class="chips" style="margin-top:8px"><button type="button" class="chip" data-act="pxaba" data-v="pend" aria-pressed="${PX.ver==="pend"}">Pendentes (${P.length})</button><button type="button" class="chip" data-act="pxaba" data-v="amb" aria-pressed="${PX.ver==="amb"}">Aguardando avaliação presencial (${A.length})</button><button type="button" class="chip" data-act="pxaba" data-v="feito" aria-pressed="${PX.ver==="feito"}">Respondidos (${F.length})</button></div></div>
+  <div class="block">${PX.ver==="amb"?(A.map(pxLinhaAmb).join("")||`<div class="note">Nenhum paciente aguardando avaliação no ambulatório.</div>`)+`<div class="note" style="margin-top:10px">Encaminhados ao ambulatório ainda sem chegada registrada, pela data marcada. Ao atender, abra e toque em "Chegou ao ambulatório".</div>`:(PX.ver==="pend"?P:F).map(pxLinha).join("")||`<div class="note">${PX.ver==="pend"?"Nenhum pedido aguardando resposta.":"Nenhum pedido respondido."}</div>`}
     ${PX.ver==="pend"?`<div class="note" style="margin-top:10px">Mais antigo primeiro.</div>`:""}</div>
   <div class="block"><button type="button" class="btn sm ghost" data-act="pxsimular">Simular chegada de um novo pedido</button><span class="note"> (só no teste: mostra o aviso que staffs e residentes recebem)</span></div>`; }
 function pxKV(L){ const r=L.filter(([k,v])=>v!=null&&String(v).trim()!==""); return r.length?`<dl class="pxkv">${r.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>`:`<div class="note">Não informado.</div>`; }
