@@ -2664,7 +2664,7 @@ function dupHtml(p){
 document.addEventListener("change",e=>{ const t=e.target; if(t&&t.id==="dupSel"&&S.confirmDup){ S.confirmDup.fica=t.value||null; render(); } },true);
 
 /* ===== Pareceres Externos (simulação no teste) ===== */
-const PX={k:"urobase-demo-pext",lst:null,sel:null,resp:null,ver:"pend",imp:null,notif:null};
+const PX={k:"urobase-demo-pext2",lst:null,sel:null,resp:null,ver:"pend",imp:null,notif:null};
 function pxLoad(){ if(PX.lst) return PX.lst; try{ PX.lst=JSON.parse(localStorage.getItem(PX.k)||"null"); }catch(e){ PX.lst=null; } if(!Array.isArray(PX.lst)){ PX.lst=pxSeed(); pxSave(); } return PX.lst; }
 function pxSave(){ try{ localStorage.setItem(PX.k,JSON.stringify(PX.lst)); }catch(e){} }
 const pxPode=()=>!!S.user&&["staff","res"].includes(S.role);
@@ -2706,38 +2706,76 @@ function pxSeed(){
       nome:"Francisca Gomes Batista",nasc:"1980-01-09",sexo:"Feminino",prontOrig:"UPA-11020",cns:"000 0000 0000 0004",setor:"Observação",leito:"Obs 07",obsDesde:t(36),
       duvida:"Cólica renal esquerda, cálculo de 5 mm no ureter proximal, sem dilatação importante.",queixa:"Dor lombar esquerda.",comorb:"Nega",anticoag:"Não",gest:"Não",hd:"Ureterolitíase proximal esquerda não complicada.",
       sv:{pa:"120x80",fc:"80",t:"36,5",sat:"99",dor:"2"},lab:{data:t(33),cr:"0,9",leuc:"7600"},
-      resp:{tipo:"NÃO É PERFIL DO HBDF",por:"Dr. Rodrigo",em:t(26),texto:"Cálculo pequeno, sem dilatação e sem infecção: tratamento clínico expulsivo e encaminhamento ao ambulatório da regional pelo SISREG.",conduta:"Tansulosina 0,4 mg/dia, analgesia; retorno se febre ou dor refratária."}})
-  ];
+      resp:{tipo:"NÃO É PERFIL DO HBDF",cid:"N20.1",por:"Dr. Rodrigo",em:t(26),texto:"Cálculo pequeno, sem dilatação e sem infecção: tratamento clínico expulsivo e encaminhamento ao ambulatório da regional pelo SISREG.",conduta:"Tansulosina 0,4 mg/dia, analgesia; retorno se febre ou dor refratária."}})
+  ].concat(pxHist());
 }
+function pxHist(){ // 45 pedidos fictícios dos últimos 30 dias, só para os indicadores do teste
+  let z=7; const rnd=()=>{ z=(z*9301+49297)%233280; return z/233280; }, pick=a=>a[Math.floor(rnd()*a.length)];
+  const O=["UPA Ceilândia","UPA Samambaia","UPA Recanto das Emas","Hospital Regional de Taguatinga","UPA Gama","Hospital Regional de Planaltina","UPA São Sebastião"];
+  const M=[["Dra. Paula T.","10001-DF"],["Dr. Marcos V.","10002-DF"],["Dra. Lívia C.","10003-DF"],["Dr. Paulo N.","10004-DF"],["Dr. Hugo F.","10005-DF"],["Dra. Ana B.","10006-DF"]];
+  const C=[["N20.1","Cálculo do ureter"],["N20.1","Cálculo do ureter"],["N13.6","Pionefrose"],["R33","Retenção urinária"],["N39.0","ITU"],["N45.9","Orquiepididimite"],["R31","Hematúria"],["N40","HPB"],["T83.1","Complicação de duplo J"]];
+  const T=[["ACEITO",34],["ENCAMINHADO AO AMBULATÓRIO",22],["NÃO É PERFIL DO HBDF",18],["DEVOLVIDO",16],["URGENTE",10]];
+  const tipo=()=>{ let r=rnd()*100; for(const [t,w] of T){ if((r-=w)<0) return t; } return "ACEITO"; };
+  const L=[]; for(let i=0;i<45;i++){ const dia=Math.floor(rnd()*29)+2, hr=Math.min(23,Math.max(0,Math.round(8+rnd()*14+(rnd()<.3?-6:0)))), rec=new Date(); rec.setDate(rec.getDate()-dia); rec.setHours(hr,Math.floor(rnd()*60),0,0);
+    const ped=new Date(rec.getTime()-(10+rnd()*90)*6e4), m=pick(M), c=pick(C), tp=tipo(), resH=tp==="URGENTE"?0.3+rnd():1+rnd()*(hr>=17||hr<7?16:6), em=new Date(rec.getTime()+resH*36e5);
+    const x={id:"pxh"+i,st:"respondido",hist:true,recebido:rec.toISOString(),origem:pick(O),data:isoD(ped),hora:pad(ped.getHours())+":"+pad(ped.getMinutes()),medico:m[0]+" (fictício)",crm:m[1],
+      nome:"Paciente fictício "+(i+1),nasc:"1970-01-01",sexo:rnd()<.7?"Masculino":"Feminino",hd:c[1],duvida:c[1],resp:{tipo:tp,cid:c[0],por:pick(["Dr. Rodrigo","Dr. Fernando"]),em:em.toISOString()}};
+    if(tp==="ACEITO"||tp==="URGENTE"){ const ch=new Date(em.getTime()+(tp==="URGENTE"?1+rnd()*2:8+rnd()*20)*36e5); if(ch<new Date()){ x.chegou=ch.toISOString(); if(rnd()<.45){ x.st="internado"; x.internadoEm=x.chegou; } } }
+    L.push(x); }
+  return L; }
+function pxMed(a){ if(!a.length) return null; const b=a.slice().sort((x,y)=>x-y), m=Math.floor(b.length/2); return b.length%2?b[m]:(b[m-1]+b[m])/2; }
+const pxH=h=>h==null?"—":h<1?Math.round(h*60)+" min":(Math.round(h*10)/10).toString().replace(".",",")+" h";
+function pxBarras(rows,total){ const mx=Math.max(1,...rows.map(r=>r[1])); return rows.length?`<div style="display:flex;flex-direction:column;gap:4px">${rows.map(([k,n])=>`<div style="display:grid;grid-template-columns:minmax(120px,42%) 1fr 34px;gap:8px;align-items:center;font-size:13px"><span>${esc(k)}</span><span style="background:var(--line);border-radius:4px;height:10px;overflow:hidden"><span style="display:block;height:100%;width:${Math.round(n/mx*100)}%;background:var(--accent,#0f5e6e)"></span></span><span class="mono" style="text-align:right">${n}</span></div>`).join("")}</div>`:`<div class="note">Sem dados.</div>`; }
+function pxConta(L,f){ const m={}; L.forEach(x=>{ const k=f(x); if(k) m[k]=(m[k]||0)+1; }); return Object.entries(m).sort((a,b)=>b[1]-a[1]); }
+function pxHoras(L,f){ const b=[["00–06",0],["06–12",0],["12–18",0],["18–24",0]]; L.forEach(x=>{ const h=f(x); if(h!=null) b[Math.min(3,Math.floor(h/6))][1]++; }); return b; }
+function vPextInd(){ const D=PX.dias||30, lim=Date.now()-D*864e5, L=pxLoad().filter(x=>new Date(x.recebido)>=lim), R_=L.filter(x=>x.resp);
+  const tr=R_.map(x=>(new Date(x.resp.em)-new Date(x.recebido))/36e5), tc=L.filter(x=>x.chegou&&x.resp).map(x=>(new Date(x.chegou)-new Date(x.resp.em))/36e5);
+  const n=t=>R_.filter(x=>x.resp.tipo===t).length, pct=(a,b)=>b?Math.round(a/b*100)+"%":"—";
+  const hPed=x=>{ const h=+(String(x.hora||"").split(":")[0]); return isNaN(h)?null:h; }, hRec=x=>new Date(x.recebido).getHours();
+  const dev=L.filter(x=>x.resp&&x.resp.tipo==="DEVOLVIDO");
+  return `${banner()}<div class="dhead"><div class="r"><button class="back" data-act="pxind">‹ Pareceres</button><h2 style="font-size:17px">Indicadores · Pareceres Externos</h2></div></div>
+  <div class="block"><div class="chips">${[7,30,90].map(d=>`<button type="button" class="chip" data-act="pxdias" data-v="${d}" aria-pressed="${D===d}">Últimos ${d} dias</button>`).join("")}</div><div class="note" style="margin-top:6px">Só o chefe vê. No teste, inclui 45 pedidos fictícios gerados para mostrar os gráficos. Sem nome de paciente: a auditoria guarda origem, CRM, CID, horários e resposta.</div></div>
+  <div class="block"><h3>Resumo</h3>${pxKV([["Pedidos recebidos",String(L.length)],["Aguardando resposta",String(L.filter(x=>x.st==="pendente").length)],["Aceitos",`${n("ACEITO")} (${pct(n("ACEITO"),R_.length)})`],["Urgentes",`${n("URGENTE")} (${pct(n("URGENTE"),R_.length)})`],["Encaminhados ao ambulatório",`${n("ENCAMINHADO AO AMBULATÓRIO")} (${pct(n("ENCAMINHADO AO AMBULATÓRIO"),R_.length)})`],["Negados (não é perfil)",`${n("NÃO É PERFIL DO HBDF")} (${pct(n("NÃO É PERFIL DO HBDF"),R_.length)})`],["Devolvidos por dados incompletos",`${n("DEVOLVIDO")} (${pct(n("DEVOLVIDO"),R_.length)})`],["Internados",String(L.filter(x=>x.st==="internado").length)],
+    ["Tempo até a resposta (mediana)",pxH(pxMed(tr))],["Respondidos em até 24 h",pct(tr.filter(h=>h<=24).length,tr.length)],["Resposta → avaliação presencial (mediana)",pxH(pxMed(tc))],["Avaliados presencialmente",`${tc.length} de ${n("ACEITO")+n("URGENTE")} aceitos/urgentes`]])}</div>
+  <div class="block"><h3>Por unidade de origem</h3>${pxBarras(pxConta(L,x=>x.origem),L.length)}</div>
+  <div class="block"><h3>Devolvidos por unidade</h3>${pxBarras(pxConta(dev,x=>x.origem),dev.length)}<div class="note">Mostra quem mais envia pedido incompleto.</div></div>
+  <div class="block"><h3>Por CID-10 (da resposta)</h3>${pxBarras(pxConta(R_,x=>x.resp.cid),R_.length)}</div>
+  <div class="block"><h3>Por médico solicitante (CRM)</h3>${pxBarras(pxConta(L,x=>x.crm&&(x.crm+" · "+String(x.medico||"").replace(/\s*\(fict[íi]ci[oa]\)/,""))),L.length)}</div>
+  <div class="block"><h3>Horário em que o pedido foi feito na origem</h3>${pxBarras(pxHoras(L,hPed),L.length)}</div>
+  <div class="block"><h3>Horário de chegada do pedido à Urologia</h3>${pxBarras(pxHoras(L,hRec),L.length)}</div>`; }
 function pxBotao(){ if(!pxPode()) return ""; const n=pxPend().length;
   return `<div><button type="button" class="pxbtn" data-act="pxver" aria-label="Pareceres Externos${n?`, ${n} pendente${n>1?"s":""}`:""}">📨 Pareceres Externos${n?`<span class="pxbadge">${n}</span>`:""}</button></div>`; }
+function pxTipoCls(t){ return t==="ACEITO"?"ok":t==="URGENTE"?"urg":t==="DEVOLVIDO"?"dev":"np"; }
 function pxTag(x){ if(x.st==="pendente") return `<span class="pxtag pend">Aguardando resposta</span>`; if(x.st==="internado") return `<span class="pxtag int">Internado</span>`;
   const t=(x.resp||{}).tipo; return `<span class="pxtag ${t==="ACEITO"?"ok":t==="URGENTE"?"urg":t==="DEVOLVIDO"?"dev":"np"}">${esc(t||"Respondido")}</span>`; }
 function pxLinha(x){ return `<button type="button" class="pxcard" data-act="pxabrir" data-v="${esc(x.id)}"><div class="h"><b>${esc(x.origem)}</b><span class="muted">${pxAgo(x.recebido)}</span></div>
   <div style="margin-top:3px">${esc(pxAbrev(x.nome))} · ${esc(pxIdade(x.nasc))} · ${esc((x.sexo||"").charAt(0))}</div>
   <div class="small muted" style="margin-top:3px">${esc(x.hd||x.duvida||"")}</div><div style="margin-top:6px">${pxTag(x)}</div></button>`; }
-function vPext(){ pxLoad(); if(PX.sel){ const x=PX.lst.find(y=>y.id===PX.sel); if(x) return vPextUm(x); PX.sel=null; }
-  const P=PX.lst.filter(x=>x.st==="pendente").sort((a,b)=>a.recebido<b.recebido?-1:1), F=PX.lst.filter(x=>x.st!=="pendente").sort((a,b)=>a.recebido<b.recebido?1:-1);
+function vPext(){ pxLoad(); if(PX.ind&&isChefe()) return vPextInd(); if(PX.sel){ const x=PX.lst.find(y=>y.id===PX.sel); if(x) return vPextUm(x); PX.sel=null; }
+  const P=PX.lst.filter(x=>x.st==="pendente").sort((a,b)=>a.recebido<b.recebido?-1:1), F=PX.lst.filter(x=>x.st!=="pendente"&&!x.hist).sort((a,b)=>a.recebido<b.recebido?1:-1);
   return `${banner()}<div class="dhead"><div class="r"><button class="back" data-act="back">‹ Quadro</button><h2 style="font-size:17px">Pareceres Externos</h2></div></div>
   <div class="block"><div class="note">Pedidos de parecer enviados por UPAs e hospitais regionais pela ficha formal da Urologia. ${pxResp()?"Staffs respondem pelo app.":"Residentes só visualizam; a resposta é do staff."} <b>Simulação com dados fictícios.</b></div>
+    ${isChefe()?`<div style="margin-top:8px"><button type="button" class="btn sm ghost" data-act="pxind">📊 Indicadores (auditoria)</button></div>`:""}
     <div class="chips" style="margin-top:8px"><button type="button" class="chip" data-act="pxaba" data-v="pend" aria-pressed="${PX.ver==="pend"}">Pendentes (${P.length})</button><button type="button" class="chip" data-act="pxaba" data-v="feito" aria-pressed="${PX.ver==="feito"}">Respondidos (${F.length})</button></div></div>
   <div class="block">${(PX.ver==="pend"?P:F).map(pxLinha).join("")||`<div class="note">${PX.ver==="pend"?"Nenhum pedido aguardando resposta.":"Nenhum pedido respondido."}</div>`}
     ${PX.ver==="pend"?`<div class="note" style="margin-top:10px">Mais antigo primeiro.</div>`:""}</div>
   <div class="block"><button type="button" class="btn sm ghost" data-act="pxsimular">Simular chegada de um novo pedido</button><span class="note"> (só no teste: mostra o aviso que staffs e residentes recebem)</span></div>`; }
 function pxKV(L){ const r=L.filter(([k,v])=>v!=null&&String(v).trim()!==""); return r.length?`<dl class="pxkv">${r.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>`:`<div class="note">Não informado.</div>`; }
 function vPextUm(x){ const sv=x.sv||{}, l=x.lab||{}, im=x.img||{}, r=x.resp;
-  const respForm=()=>{ const d=PX.resp||{}; const T=["ACEITO","NÃO É PERFIL DO HBDF","DEVOLVIDO","URGENTE"];
+  const respForm=()=>{ const d=PX.resp||{}; const T=["ACEITO","ENCAMINHADO AO AMBULATÓRIO","NÃO É PERFIL DO HBDF","DEVOLVIDO","URGENTE"];
     return `<div class="block"><h3>Responder</h3><div class="chips">${T.map(t=>`<button type="button" class="chip" data-act="pxtipo" data-v="${t}" aria-pressed="${d.tipo===t}">${t}</button>`).join("")}</div>
-      <div class="note" style="margin-top:6px">${d.tipo==="ACEITO"?"Encaminhar ao HBDF em unidade de transporte básica na data e hora abaixo.":d.tipo==="NÃO É PERFIL DO HBDF"?"Indique o destino.":d.tipo==="DEVOLVIDO"?"Diga qual informação falta.":d.tipo==="URGENTE"?"A unidade deve ligar agora para o plantão da Urologia.":"Escolha a resposta."}</div>
-      ${d.tipo==="ACEITO"?`<div class="row2"><div class="field"><label for="px_d">Data do encaminhamento</label><input id="px_d" type="date" value="${esc(d.data||"")}"></div><div class="field"><label for="px_h">Hora</label><input id="px_h" type="time" value="${esc(d.hora||"")}"></div></div>
-        <div class="field"><label for="px_l">Local de chegada</label><select id="px_l">${["PS da Urologia","Ambulatório de Urologia"].map(o=>`<option ${d.local===o?"selected":""}>${o}</option>`).join("")}</select></div>`:""}
+      <div class="note" style="margin-top:6px">${d.tipo==="ACEITO"?"Encaminhar ao HBDF em unidade de transporte básica na data e hora abaixo.":d.tipo==="ENCAMINHADO AO AMBULATÓRIO"?"Paciente pode ter alta da unidade e será visto no ambulatório (data abaixo ou via SISREG).":d.tipo==="NÃO É PERFIL DO HBDF"?"Indique o destino.":d.tipo==="DEVOLVIDO"?"Diga qual informação falta.":d.tipo==="URGENTE"?"A unidade deve ligar agora para o plantão da Urologia.":"Escolha a resposta."}</div>
+      ${d.tipo?`<div class="field"><label for="px_cid">CID-10 principal</label><input id="px_cid" maxlength="8" placeholder="Ex.: N20.1" autocomplete="off" value="${esc(d.cid||"")}" style="max-width:140px"></div>`:""}
+      ${d.tipo==="ACEITO"||d.tipo==="ENCAMINHADO AO AMBULATÓRIO"?`<div class="row2"><div class="field"><label for="px_d">${d.tipo==="ACEITO"?"Data do encaminhamento":"Data da consulta (se marcada)"}</label><input id="px_d" type="date" value="${esc(d.data||"")}"></div><div class="field"><label for="px_h">Hora</label><input id="px_h" type="time" value="${esc(d.hora||"")}"></div></div>
+        ${d.tipo==="ACEITO"?`<div class="field"><label for="px_l">Local de chegada</label><select id="px_l">${["PS da Urologia","Ambulatório de Urologia"].map(o=>`<option ${d.local===o?"selected":""}>${o}</option>`).join("")}</select></div>`:""}`:""}
       ${d.tipo?`<div class="field"><label for="px_t">${d.tipo==="ACEITO"?"Trazer":d.tipo==="DEVOLVIDO"?"Informação que falta":d.tipo==="NÃO É PERFIL DO HBDF"?"Destino indicado":"Observação"}</label><textarea id="px_t" rows="2" maxlength="600">${esc(d.texto||"")}</textarea></div>
         <div class="field"><label for="px_c">Conduta na unidade até o encaminhamento</label><textarea id="px_c" rows="2" maxlength="600">${esc(d.conduta||"")}</textarea></div>`:""}
       ${d.conf?`<div class="alert crit">Enviar esta resposta (${esc(d.tipo)}) por e-mail para ${esc(x.origem)}? Ela fica registrada com o seu nome.</div><div class="inline"><button class="btn sm" data-act="pxenviar">Enviar resposta</button><button class="btn sm ghost" data-act="pxnaoconf">Voltar</button></div>`
         :`<div class="inline"><button class="btn sm" data-act="pxconf" ${d.tipo?"":"disabled"}>Revisar e enviar</button><button class="btn sm ghost" data-act="pxrespcancel">Cancelar</button></div>`}</div>`; };
   return `${banner()}<div class="dhead"><div class="r"><button class="back" data-act="pxvolta">‹ Pareceres</button><h2 style="font-size:17px">${esc(x.origem)}</h2></div><div class="small muted">Recebido ${fmtDT(x.recebido)} (${pxAgo(x.recebido)}) · ${pxTag(x)}</div></div>
   <div class="block"><h3>Dúvida do solicitante</h3><div>${esc(x.duvida||"—")}</div><div class="small muted" style="margin-top:6px">Hipótese: ${esc(x.hd||"—")}</div></div>
-  ${r?`<div class="block"><h3>Resposta da Urologia</h3>${pxKV([["Resposta",r.tipo],["Por",r.por],["Em",fmtDT(r.em)],["Encaminhamento",r.data?pxBR(r.data)+(r.hora?" às "+r.hora:""):""],["Local de chegada",r.local],["Trazer / destino / falta",r.texto],["Conduta até lá",r.conduta]])}</div>`:""}
+  ${r?`<div class="block"><h3>Resposta da Urologia</h3>${pxKV([["Resposta",r.tipo],["CID-10",r.cid],["Por",r.por],["Em",fmtDT(r.em)],["Encaminhamento",r.data?pxBR(r.data)+(r.hora?" às "+r.hora:""):""],["Local de chegada",r.local],["Trazer / destino / falta",r.texto],["Conduta até lá",r.conduta],["Avaliação presencial",x.chegou?fmtDT(x.chegou)+(x.chegouPor?" · "+x.chegouPor:""):""]])}
+    ${x.st!=="pendente"&&!x.chegou&&(r.tipo==="ACEITO"||r.tipo==="URGENTE")?`<div class="inline" style="margin-top:8px"><button class="btn sm ghost" data-act="pxchegou">Paciente chegou e foi avaliado</button></div><div class="note">Conta o tempo até a avaliação presencial na auditoria.</div>`:""}</div>`:""}
   ${x.st==="pendente"?(pxResp()?(PX.resp?respForm():`<div class="block"><button class="btn" data-act="pxresponder">Responder</button></div>`):`<div class="block"><div class="note">Aguardando resposta do staff.</div></div>`):""}
   ${x.st!=="internado"&&(!r||r.tipo==="ACEITO"||r.tipo==="URGENTE"||x.st==="pendente")?`<div class="block"><button class="btn sm ghost" data-act="pximp">Internar com os dados deste pedido</button><div class="note">Use quando o paciente chegar e a equipe decidir internar: abre "Internar paciente" já preenchido.</div></div>`:""}
   <div class="block"><h3>Paciente</h3>${pxKV([["Nome",x.nome],["Nascimento",pxBR(x.nasc)+(x.nasc?" ("+pxIdade(x.nasc)+")":"")],["Sexo",x.sexo],["Prontuário na origem",x.prontOrig],["Cartão SUS",x.cns],["Aguarda em",[x.setor,x.leito].filter(Boolean).join(", ")],["Em observação desde",x.obsDesde?fmtDT(x.obsDesde):""],["Gestante",x.gest]])}</div>
@@ -2766,7 +2804,7 @@ function pxAplicar(np){ if(!PX.imp) return; const x=pxLoad().find(y=>y.id===PX.i
   const l=x.lab||{}, co=l.data||new Date().toISOString(), E=[];
   [["hb",l.hb],["leuc",l.leuc],["plaq",l.plaq],["cr",l.cr],["ur",l.ur],["na",l.na],["k",l.k],["lact",l.lact],["pcr",l.pcr],["inr",l.inr]].forEach(([t,v])=>{ const n=pxNum(v); if(n) E.push({id:uid(),tipo:t,valor:n,coleta:co}); });
   np.exames=E; np.pextOrig=x.id;
-  x.st="internado"; x.internadoEm=new Date().toISOString(); x.internadoPor=S.user.nome; pxSave(); }
+  if(!x.chegou){ x.chegou=new Date().toISOString(); x.chegouPor=S.user.nome; } x.st="internado"; x.internadoEm=new Date().toISOString(); x.internadoPor=S.user.nome; pxSave(); }
 function pxNotificar(x){ PX.notif=x.id; document.querySelectorAll(".pxnotif").forEach(e=>e.remove());
   const d=document.createElement("div"); d.className="pxnotif"; d.setAttribute("role","status");
   d.innerHTML=`<div class="ic">UB</div><div class="t"><b>Novo parecer externo</b>${esc(x.origem)} · ${esc(pxAbrev(x.nome))}<br><span style="color:#555">${esc(x.hd||"")}</span></div>`;
@@ -2774,7 +2812,7 @@ function pxNotificar(x){ PX.notif=x.id; document.querySelectorAll(".pxnotif").fo
   document.body.appendChild(d); setTimeout(()=>d.remove(),6000); }
 document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.closest("[data-act^=px]"); if(!b) return; const a=b.dataset.act, v=b.dataset.v; ev.stopImmediatePropagation(); ev.preventDefault();
   if(!pxPode()) return; pxLoad(); const x=PX.sel&&PX.lst.find(y=>y.id===PX.sel), g=id=>((document.getElementById(id)||{}).value||"").trim();
-  const lerResp=()=>{ if(!PX.resp) return; PX.resp.data=g("px_d")||PX.resp.data; PX.resp.hora=g("px_h")||PX.resp.hora; PX.resp.local=g("px_l")||PX.resp.local; if(document.getElementById("px_t")) PX.resp.texto=g("px_t"); if(document.getElementById("px_c")) PX.resp.conduta=g("px_c"); };
+  const lerResp=()=>{ if(!PX.resp) return; if(document.getElementById("px_cid")) PX.resp.cid=g("px_cid").toUpperCase(); PX.resp.data=g("px_d")||PX.resp.data; PX.resp.hora=g("px_h")||PX.resp.hora; PX.resp.local=g("px_l")||PX.resp.local; if(document.getElementById("px_t")) PX.resp.texto=g("px_t"); if(document.getElementById("px_c")) PX.resp.conduta=g("px_c"); };
   if(a==="pxver"){ guard(()=>{ S.view="pext"; PX.sel=null; PX.resp=null; PX.ver="pend"; S.sel=null; S.base=null; window.scrollTo(0,0); }); }
   else if(a==="pxaba"){ PX.ver=v; }
   else if(a==="pxabrir"){ PX.sel=v; PX.resp=null; window.scrollTo(0,0); }
@@ -2783,16 +2821,20 @@ document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.clo
   else if(a==="pxtipo"){ if(!pxResp()||!PX.resp) return; lerResp(); PX.resp.tipo=v; PX.resp.conf=false; }
   else if(a==="pxrespcancel"){ PX.resp=null; }
   else if(a==="pxconf"){ if(!pxResp()||!PX.resp||!PX.resp.tipo) return; lerResp(); const r=PX.resp;
+    if(!/^[A-Z]\d{2}(\.\d{1,2})?$/.test(r.cid||"")){ toast("Informe o CID-10 (ex.: N20.1)"); render(); return; }
     if(r.tipo==="ACEITO"&&(!r.data||!r.hora)){ toast("Informe data e hora do encaminhamento"); render(); return; }
     if((r.tipo==="DEVOLVIDO"||r.tipo==="NÃO É PERFIL DO HBDF")&&!r.texto){ toast(r.tipo==="DEVOLVIDO"?"Diga qual informação falta":"Indique o destino"); render(); return; }
     r.conf=true; }
   else if(a==="pxnaoconf"){ if(PX.resp) PX.resp.conf=false; }
   else if(a==="pxenviar"){ if(!pxResp()||!x||!PX.resp||!PX.resp.conf) return; const r=PX.resp;
-    x.resp={tipo:r.tipo,por:S.user.nome,em:new Date().toISOString(),data:r.tipo==="ACEITO"?r.data:"",hora:r.tipo==="ACEITO"?r.hora:"",local:r.tipo==="ACEITO"?r.local:"",texto:r.texto||"",conduta:r.conduta||""};
+    x.resp={tipo:r.tipo,cid:r.cid||"",por:S.user.nome,em:new Date().toISOString(),data:r.tipo==="ACEITO"||r.tipo==="ENCAMINHADO AO AMBULATÓRIO"?(r.data||""):"",hora:r.tipo==="ACEITO"||r.tipo==="ENCAMINHADO AO AMBULATÓRIO"?(r.hora||""):"",local:r.tipo==="ACEITO"?r.local:"",texto:r.texto||"",conduta:r.conduta||""};
     x.st="respondido"; PX.resp=null; pxSave(); toast("Resposta enviada por e-mail a "+x.origem+" (simulado)"); }
   else if(a==="pximp"){ if(!x) return; PX.imp=x.id; guard(()=>{ S.view="novo"; S.sel=null; S.base=null; window.scrollTo(0,0); });
     render(); const nm=document.getElementById("n_nome"); if(nm){ nm.value=pxAbrev(x.nome); } const pr=document.getElementById("n_pront"); if(pr) pr.focus(); return; }
   else if(a==="pximpcancel"){ PX.imp=null; }
+  else if(a==="pxchegou"){ if(!x||x.chegou) return; x.chegou=new Date().toISOString(); x.chegouPor=S.user.nome; pxSave(); toast("Avaliação presencial registrada"); }
+  else if(a==="pxind"){ if(!isChefe()) return; PX.ind=!PX.ind; PX.sel=null; window.scrollTo(0,0); }
+  else if(a==="pxdias"){ PX.dias=+v||30; }
   else if(a==="pxsimular"){ const n={...pxSeed()[0],id:"px"+uid(),recebido:new Date().toISOString(),origem:["UPA Gama","UPA São Sebastião","Hospital Regional de Planaltina"][Math.floor(Math.random()*3)],
       nome:["Benedito Souza Ramos","Maria das Dores Lima","Severino Araújo Costa"][Math.floor(Math.random()*3)],st:"pendente"}; PX.lst.push(n); pxSave(); render(); pxNotificar(n); return; }
   render(); },true);
