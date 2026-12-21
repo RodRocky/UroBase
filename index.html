@@ -217,10 +217,23 @@ h1.brand span{color:var(--accent)}
 @media (prefers-reduced-motion:no-preference){.chip,.btn,.card{transition:background .12s,border-color .12s}}
 .grecaptcha-badge{visibility:hidden}
 .flmenu{display:flex;align-items:center;gap:8px;margin-top:8px}.flpanel{margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card,#fff)}
+
+.man details{border:1px solid var(--line,#d5dde2);border-radius:10px;margin:8px 0;background:var(--card,#fff)}
+.man summary{cursor:pointer;padding:12px 14px;font-weight:600;list-style:none}
+.man summary::-webkit-details-marker{display:none}
+.man summary::after{content:"▾";float:right;opacity:.6}.man details[open] summary::after{content:"▴"}
+.man .mb{padding:0 14px 12px;font-size:14px;line-height:1.5}.man .mb h4{margin:14px 0 4px;font-size:14px}
+.man .mb ul,.man .mb ol{padding-left:20px;margin:6px 0}.man .mb li{margin:3px 0}
+.mtab{overflow-x:auto}.mtab table{border-collapse:collapse;font-size:13px;margin:8px 0;min-width:100%}.mtab th,.mtab td{border:1px solid var(--line,#d5dde2);padding:4px 6px;text-align:left;vertical-align:top}
+.lrrow{display:grid;grid-template-columns:78px 1fr;gap:2px 8px;padding:8px 0;border-bottom:1px solid var(--line,#e3e8eb);font-size:14px}
+.aglst{list-style:none;padding:0;margin:0}.aglst li{display:flex;gap:8px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line,#e3e8eb);font-size:14px}
+.aglst .n{font-variant-numeric:tabular-nums;min-width:22px;color:var(--muted,#667)}.aglst .d{margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.pxrep{border-left:4px solid #8a5cf6;background:rgba(138,92,246,.08);padding:10px 12px;border-radius:8px;margin:8px 0;font-size:14px}
 </style>
 
 <div id="app"></div>
 <footer id="temaBar" style="max-width:860px;margin:16px auto 0;padding:0 16px 110px;text-align:center">
+  <div style="margin-bottom:12px"><button type="button" class="btn sm ghost" data-act="manual">📖 Manual do UroBase</button></div>
   <div class="small muted" style="margin-bottom:6px">Aparência</div>
   <div class="filters" role="group" aria-label="Aparência" style="justify-content:center;display:inline-flex">
     <button type="button" data-tema="auto">Automático</button><button type="button" data-tema="light">Claro</button><button type="button" data-tema="dark">Escuro</button>
@@ -907,10 +920,110 @@ window.addEventListener("beforeunload",e=>{ if(S.user&&isDirty()){ e.preventDefa
 function touch(p){p.atualizado={por:roleName(S.role),em:new Date().toISOString()};}
 function toast(t){const el=document.getElementById("toast");el.textContent=t;el.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>el.hidden=true,2200);}
 
+
+/* ===== Manual dentro do app (TESTE 21/12) ===== */
+const MAN={on:false,dados:null,carregando:false,erro:false,sec:"s1",busca:"",pos:false};
+function manCarregar(){ if(MAN.dados||MAN.carregando) return; MAN.carregando=true;
+  fetch("manual_app.json",{cache:"no-cache"}).then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); }).then(d=>{ MAN.dados=d; MAN.carregando=false; MAN.pos=true; if(MAN.on) render(); })
+    .catch(()=>{ MAN.carregando=false; MAN.erro=true; if(MAN.on) render(); }); }
+function manSecDaTela(){ if(!S.user) return "s2"; if(isSec()) return "s7"; if(isTI()||isEnf()) return "s8";
+  const v=S.view; if(v==="list") return "s4"; if(v==="novo") return "s5"; if(v==="detail") return ["cirurgia","registro"].includes(S.tab)?"s6":"s5";
+  if(["mapa","dj","escala"].includes(v)) return "s7"; if(v==="equipe") return "s8"; return "s1"; }
+function vManual(){ manCarregar(); const D=MAN.dados;
+  const topo=`<div class="dhead"><div class="r"><button class="back" data-act="manfecha">‹ Voltar</button><h2 style="font-size:17px">Manual do UroBase</h2></div></div>`;
+  if(!D) return topo+`<div class="block"><div class="note">${MAN.erro?"Não foi possível abrir o manual. Verifique a conexão e tente de novo.":"Abrindo o manual…"}</div></div>`;
+  return topo+`<div class="block"><div class="note">Abre na seção da tela em que você estava. Toque no título para abrir ou fechar.</div>
+    <div class="field" style="margin:8px 0 0"><input id="manbusca" type="search" autocomplete="off" placeholder="🔍 Procurar no manual" aria-label="Procurar no manual"></div>
+    <div class="chips" style="margin-top:8px">${D.secoes.map(x=>`<button type="button" class="chip" data-act="manir" data-v="${x.id}" aria-pressed="${x.id===MAN.sec}">${esc(x.titulo.replace(/^\d+\.\s*/,""))}</button>`).join("")}</div></div>
+    <div class="man">${D.secoes.map(x=>`<details id="man_${x.id}" data-txt="${esc(x.titulo+" "+x.html.replace(/<[^>]+>/g," ")).toLowerCase()}"${x.id===MAN.sec?" open":""}><summary>${esc(x.titulo)}</summary><div class="mb">${x.html}</div></details>`).join("")}</div>
+    <div class="note" style="margin:10px 0">Texto do manual oficial. Dúvidas e sugestões: fale com o chefe do serviço.</div>`; }
+function manPos(){ if(!MAN.pos) return; MAN.pos=false; const el=document.getElementById("man_"+MAN.sec); if(el) setTimeout(()=>el.scrollIntoView({block:"start"}),30); }
+document.addEventListener("input",ev=>{ const t=ev.target; if(!t||t.id!=="manbusca") return; const q=t.value.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+  document.querySelectorAll(".man details").forEach(d=>{ const tx=(d.dataset.txt||"").normalize("NFD").replace(/[\u0300-\u036f]/g,""); const ok=!q||tx.includes(q); d.hidden=!ok; if(q&&ok) d.open=true; }); },true);
+document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.closest("[data-act=manual],[data-act=manfecha],[data-act=manir]"); if(!b) return; ev.stopImmediatePropagation(); ev.preventDefault(); const a=b.dataset.act;
+  if(a==="manual"){ MAN.sec=manSecDaTela(); MAN.on=true; MAN.pos=true; window.scrollTo(0,0); }
+  else if(a==="manfecha"){ MAN.on=false; window.scrollTo(0,0); }
+  else if(a==="manir"){ MAN.sec=b.dataset.v; MAN.pos=true; document.querySelectorAll(".man details").forEach(d=>{ d.hidden=false; d.open=d.id==="man_"+MAN.sec; }); document.querySelectorAll("[data-act=manir]").forEach(c=>c.setAttribute("aria-pressed",String(c.dataset.v===MAN.sec))); manPos(); return; }
+  render(); },true);
+
+/* ===== Cirurgias de cada residente (TESTE 21/12) ===== */
+const LR={k:"urobase-demo-logres",lst:null,res:"",add:null,conf:null,del:null};
+const lrPode=()=>!!S.user&&(souRes()||isChefe());
+function lrLoad(){ if(LR.lst) return LR.lst; try{ LR.lst=JSON.parse(localStorage.getItem(LR.k)||"null"); }catch(e){ LR.lst=null; } if(!Array.isArray(LR.lst)){ LR.lst=lrSeed(); lrSave(); } return LR.lst; }
+function lrSave(){ try{ localStorage.setItem(LR.k,JSON.stringify(LR.lst)); }catch(e){} }
+function lrSeed(){ const d=n=>isoD(new Date(Date.now()-n*864e5)); return [
+  {id:"lr1",res:"R2 Ana",proc:"Ureteroscopia flexível + JJ",same:"000101",data:d(40),staff:"Dr. Fernando",fonte:"alta"},
+  {id:"lr2",res:"R2 Ana",proc:"RTU de próstata",same:"000102",data:d(25),staff:"Dr. Rodrigo",fonte:"alta"},
+  {id:"lr3",res:"R2 Ana",proc:"Postectomia",same:"000103",data:d(400),staff:"Dr. Fernando",fonte:"manual"},
+  {id:"lr4",res:"R3 Lucas",proc:"Nefrectomia radical videolaparoscópica",same:"000104",data:d(12),staff:"Dra. Helena R.",fonte:"alta"}]; }
+function lrCirs(p){ const C=(p.cirurgias||[]).filter(c=>c&&c.data); return C.length?C:(p.status==="operado"&&p.procFeito&&p.procFeito.data?[p.procFeito]:[]); }
+function lrAlta(p){ const L=lrLoad(); lrCirs(p).forEach((c,i)=>{ if(!c.res) return; L.push({id:"lr"+uid(),res:c.res,proc:pfNome(c)||procNome(c.nome,c.outro,c.via),same:p.pront||"",data:isoD(new Date(c.data)),staff:c.staff||"",fonte:"alta"}); }); lrSave(); }
+function lrDe(nome){ const fixos=lrLoad().filter(x=>!nome||x.res===nome).map(x=>Object.assign({},x,{internado:false}));
+  const vivos=[]; S.patients.forEach(p=>lrCirs(p).forEach((c,i)=>{ if(c.res&&(!nome||c.res===nome)) vivos.push({id:"v"+p.id+"_"+i,res:c.res,proc:pfNome(c)||procNome(c.nome,c.outro,c.via),same:p.pront||"",data:isoD(new Date(c.data)),staff:c.staff||"",fonte:"internado",internado:true,pac:p.id}); }));
+  return [...fixos,...vivos].sort((a,b)=>a.data<b.data?1:-1); }
+const LR_COLS=[{h:"Data",w:12},{h:"Procedimento",w:40,t:"w"},{h:"SAME",w:12,leg:"Prontuário do paciente."},{h:"Staff",w:20},{h:"Residente",w:16},{h:"Origem",w:14,leg:"Alta = registrado no quadro e guardado na alta; Internado = paciente ainda internado; Manual = lançado pelo residente (cirurgia anterior ao app)."}];
+function vLR(){ const chefe=isChefe()&&!souRes(), nome=chefe?LR.res:S.user.nome, L=lrDe(nome), ano=x=>x.data.slice(0,4);
+  const resLst=[...new Set([...(S.res||[]),...lrLoad().map(x=>x.res)])].filter(Boolean).sort();
+  const cont={}; L.forEach(x=>{ const k=x.proc.replace(/\s*\(.*?\)/g,""); cont[k]=(cont[k]||0)+1; }); const top=Object.entries(cont).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  const a=LR.add, hj=isoD(new Date());
+  const form=a?`<div class="block"><h3>Lançar cirurgia anterior ao app</h3>
+    <div class="field"><label for="lr_data">Data da cirurgia</label><input id="lr_data" type="date" max="${hj}" value="${esc(a.data||"")}"></div>
+    <div class="field"><label for="lr_proc">Procedimento</label><input id="lr_proc" maxlength="120" value="${esc(a.proc||"")}"></div>
+    <div class="field"><label for="lr_same">SAME do paciente</label><input id="lr_same" inputmode="numeric" maxlength="20" value="${esc(a.same||"")}"></div>
+    <div class="field"><label for="lr_staff">Staff</label><select id="lr_staff"><option value="">Escolha</option>${(S.staff||[]).map(n=>`<option${a.staff===n?" selected":""}>${esc(n)}</option>`).join("")}</select></div>
+    ${LR.conf?`<div class="alert warn">Salvar ${esc(a.proc)} em ${pxBR?pxBR(a.data):a.data}, SAME ${esc(a.same)}, staff ${esc(a.staff)}?</div><div class="inline"><button class="btn sm" data-act="lrsalvar">Salvar</button><button class="btn sm ghost" data-act="lrvoltar">Voltar</button></div>`
+      :`<div class="inline"><button class="btn sm" data-act="lrrev">Revisar e salvar</button><button class="btn sm ghost" data-act="lrcancel">Cancelar</button></div>`}</div>`:"";
+  return `${banner()}<div class="dhead"><div class="r"><button class="back" data-act="back">‹ Quadro</button><h2 style="font-size:17px">${chefe?"Cirurgias dos residentes":"Minhas cirurgias"}</h2></div></div>
+  <div class="block"><div class="note">Entram as cirurgias em que o residente foi marcado como <b>Residente que operou</b> no quadro: as de pacientes internados aparecem na hora e ficam guardadas na alta. ${souRes()?"Cirurgias de antes do app podem ser lançadas por você.":""} <b>Simulação com dados fictícios.</b></div>
+    ${chefe?`<div class="field" style="margin-top:8px"><label for="lr_res">Residente</label><select id="lr_res"><option value="">Todos</option>${resLst.map(n=>`<option${LR.res===n?" selected":""}>${esc(n)}</option>`).join("")}</select></div>`:""}
+    <div class="inline" style="margin-top:8px"><b>${L.length} cirurgia${L.length===1?"":"s"}</b>${L.length?`<button class="btn sm ghost" data-act="lrxls">Baixar Excel</button>`:""}${souRes()&&!a?`<button class="btn sm" data-act="lradd">+ Lançar cirurgia anterior</button>`:""}</div></div>
+  ${form}
+  ${top.length?`<div class="block"><h3>Por procedimento</h3>${top.map(([k,n])=>`<div class="inline" style="justify-content:space-between;flex-wrap:nowrap;padding:3px 0"><span>${esc(k)}</span><b class="mono">${n}</b></div>`).join("")}</div>`:""}
+  <div class="block">${L.length?L.map(x=>`<div class="lrrow"><span class="mono small">${esc(x.data.split("-").reverse().join("/"))}</span><span><b>${esc(x.proc)}</b><br><span class="small muted">SAME ${esc(x.same||"-")} · ${esc(x.staff||"staff não informado")}${chefe&&!LR.res?" · "+esc(x.res):""}${x.internado?" · internado":x.fonte==="manual"?" · lançada pelo residente":""}</span>
+      ${x.fonte==="manual"&&souRes()?(LR.del===x.id?`<br><span class="small">Apagar este lançamento?</span> <button class="del" data-act="lrdelok" data-v="${esc(x.id)}">Apagar</button> <button class="del" data-act="lrdelnao">Não</button>`:`<br><button class="del" data-act="lrdel" data-v="${esc(x.id)}">apagar</button>`):""}</span></div>`).join(""):`<div class="note">Nenhuma cirurgia registrada${nome?" para "+esc(nome):""}.</div>`}</div>`; }
+function lrLerForm(){ const g=id=>{ const e=document.getElementById(id); return e?e.value.trim():""; }; return {data:g("lr_data"),proc:g("lr_proc"),same:g("lr_same"),staff:g("lr_staff")}; }
+document.addEventListener("change",ev=>{ const t=ev.target; if(t&&t.id==="lr_res"){ LR.res=t.value; render(); } },true);
+document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.closest("[data-act^=lr]"); if(!b) return; const a=b.dataset.act; ev.stopImmediatePropagation(); ev.preventDefault();
+  if(a==="lrver"){ guard(()=>{ S.view="logres"; S.sel=null; S.base=null; LR.add=null; LR.conf=null; LR.del=null; LR.res=""; window.scrollTo(0,0); }); }
+  else if(!lrPode()) return;
+  else if(a==="lradd"&&souRes()){ LR.add={}; LR.conf=null; }
+  else if(a==="lrcancel"){ LR.add=null; LR.conf=null; }
+  else if(a==="lrrev"&&LR.add){ const f=lrLerForm(); LR.add=f; if(!f.data||f.data>isoD(new Date())){ toast("Informe a data (não pode ser futura)"); return render(); } if(f.proc.length<3){ toast("Informe o procedimento"); return render(); } if(!sameN(f.same)){ toast("Informe o SAME"); return render(); } if(!f.staff){ toast("Escolha o staff"); return render(); } LR.conf=true; }
+  else if(a==="lrvoltar"){ LR.conf=null; }
+  else if(a==="lrsalvar"&&LR.add&&LR.conf&&souRes()){ const f=LR.add; lrLoad().push({id:"lr"+uid(),res:S.user.nome,proc:f.proc.slice(0,120),same:f.same.slice(0,20),data:f.data,staff:f.staff,fonte:"manual"}); lrSave(); LR.add=null; LR.conf=null; toast("Cirurgia lançada"); }
+  else if(a==="lrdel"){ LR.del=b.dataset.v; }
+  else if(a==="lrdelnao"){ LR.del=null; }
+  else if(a==="lrdelok"&&souRes()){ const v=b.dataset.v; LR.lst=lrLoad().filter(x=>!(x.id===v&&x.fonte==="manual"&&x.res===S.user.nome)); lrSave(); LR.del=null; toast("Lançamento apagado"); }
+  else if(a==="lrxls"){ const chefe=isChefe()&&!souRes(), nome=chefe?LR.res:S.user.nome, L=lrDe(nome);
+    XL.baixar("UroBase_cirurgias_"+(nome||"residentes").replace(/\W+/g,"_"),[{nome:"Cirurgias",titulo:"Cirurgias "+(nome?"de "+nome:"dos residentes"),cols:LR_COLS,rows:L.map(x=>[x.data.split("-").reverse().join("/"),x.proc,x.same,x.staff,x.res,x.internado?"Internado":x.fonte==="manual"?"Manual":"Alta"])},XL.legenda(LR_COLS)]); return; }
+  render(); },true);
+
+/* ===== Mapa > Urgência: lista de quem aguarda cirurgia (TESTE 21/12) ===== */
+function agLista(){ return S.patients.filter(p=>p.status==="aguardando"&&(p.tipo||"urgencia")!=="eletivo").sort((a,b)=>(a.dih||"9")<(b.dih||"9")?-1:(a.dih||"9")>(b.dih||"9")?1:0); }
+function agListaHtml(){ const L=agLista();
+  return `<div class="block"><h3>Aguardando cirurgia (${L.length})</h3><div class="note">Urgências internadas que aguardam cirurgia, da internação mais antiga para a mais recente.</div>
+    ${L.length?`<ol class="aglst">${L.map((p,i)=>`<li><span class="n">${i+1}.</span><span><button class="del" style="text-align:left" data-act="urgabrir" data-id="${p.id}"><b>${esc(p.nome)}</b></button> <span class="mono small muted">${esc(p.pront||"")}</span><br><span class="small">${esc(p.proc?procNome(p.proc,p.procOutro,p.procVia):"cirurgia a definir")}</span></span><span class="d">D${p.dih?dCal(p.dih)+1:"?"}</span></li>`).join("")}</ol>`:`<div class="note">Ninguém aguardando cirurgia.</div>`}</div>`; }
+
+/* ===== Pareceres: mesmo paciente pedido de novo em 7 dias (TESTE 21/12) ===== */
+const PX_REP_DIAS=7;
+function pxMesmoPac(a,b){ const c1=String(a.cns||"").replace(/\D/g,""), c2=String(b.cns||"").replace(/\D/g,"");
+  if(c1.length>=11&&c1===c2&&!/^0+\d$/.test(c1)) return true;
+  const n=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\(.*?\)/g,"").replace(/\s+/g," ").trim();
+  return !!a.nasc&&a.nasc===b.nasc&&n(a.nome)!==""&&n(a.nome)===n(b.nome); }
+function pxRepetidos(x){ const t=new Date(x.recebido).getTime(); return pxLoad().filter(y=>y.id!==x.id&&!y.hist&&pxMesmoPac(x,y)&&new Date(y.recebido).getTime()<t&&t-new Date(y.recebido).getTime()<=PX_REP_DIAS*864e5).sort((a,b)=>a.recebido<b.recebido?1:-1); }
+function pxRepHtml(x){ const R=pxRepetidos(x); if(!R.length) return "";
+  return `<div class="pxrep"><b>🔁 Pedido repetido:</b> este paciente já teve ${R.length===1?"outro pedido":R.length+" pedidos"} de parecer nos últimos ${PX_REP_DIAS} dias.${R.map(y=>{ const r=y.resp;
+    return `<div style="margin-top:6px">• ${fmtDT(y.recebido)}, ${esc(y.origem||"origem não informada")}: ${r?`resposta <b>${esc(r.tipo)}</b>${r.cid?" (CID "+esc(r.cid)+")":""} por ${esc(r.por||"-")} em ${fmtDT(r.em)}.${r.texto?" "+esc(r.texto):""}${r.conduta?" Conduta: "+esc(r.conduta):""}`:"<b>ainda sem resposta</b>."} <button class="del" data-act="pxabrir" data-v="${esc(y.id)}">abrir</button></div>`; }).join("")}</div>`; }
+{ const _s0=pxSeed; pxSeed=function(){ const L=_s0(); const a=L.find(x=>x.id==="px4"); if(a){ const now=Date.now()-2*36e5, d=new Date(now);
+    L.push(Object.assign(JSON.parse(JSON.stringify(a)),{id:"px6",st:"pendente",resp:null,recebido:d.toISOString(),origem:"UPA Samambaia",data:isoD(d),hora:pad(d.getHours())+":"+pad(d.getMinutes()),
+      medico:"Dra. Lia Prado (fictícia)",crm:"10006-DF",duvida:"Dor lombar persistente apesar da medicação. Paciente voltou à UPA.",chegou:null,chegouLocal:null})); }
+  return L; }; }
+
 /* ---------- telas ---------- */
 const app=document.getElementById("app");
 function render(){
   if(APAC&&(!S.user||(!isSec()&&S.view!=="mapa")||!ehAmb())){ APAC=null; const pr=document.getElementById("apacPrint"); if(pr) pr.remove(); }
+  if(MAN.on){ app.dataset.v="manual"; app.innerHTML=vManual(); manPos(); return; }
   if(!S.user) { app.dataset.v="login"; app.innerHTML=vLogin(); return; }
   app.dataset.v=isTI()?"ti":isEnf()?"enf":isSec()?"mapa":S.view;
   if(isTI()) { app.innerHTML=vTI(); return; }
@@ -925,6 +1038,7 @@ function render(){
   else if(S.view==="dj") app.innerHTML=["staff","res"].includes(S.role)?vDJ():"";
   else if(S.view==="pesquisa") app.innerHTML=["staff","res"].includes(S.role)?vPesq():"";
   else if(S.view==="pext") app.innerHTML=["staff","res"].includes(S.role)?vPext():"";
+  else if(S.view==="logres") app.innerHTML=lrPode()?vLR():"";
   else app.innerHTML=vDetail();
   if(S.askReg&&S.view==="detail"&&S.askReg.id===S.sel&&!S.askNext) app.insertAdjacentHTML("beforeend",vReg());
   if(S.askNext) { if(isDirty()) app.insertAdjacentHTML("beforeend",vAsk()); else { const f=S.askNext; S.askNext=null; f(); render(); } }
@@ -1019,7 +1133,7 @@ function vList(){
   const lf=porLeito?[...qf,...ef,...ff].sort((a,b)=>ordLeitoG(a)-ordLeitoG(b)||String(ordLeitoK(a)).localeCompare(String(ordLeitoK(b)),"pt",{numeric:true})):[];
   const now=new Date();
   return `${banner()}<header class="top">
-    <div class="toprow"><div><h1 class="brand">Uro<span>Base</span></h1><div class="small muted">${pad(now.getDate())}/${pad(now.getMonth()+1)} · ${S.patients.length} internados${podeMapa()?` · <button class="del" data-act="mapa">Mapa cirúrgico</button>`:""}${escPode()?` · <button class="del" data-act="escala">Escala</button>`:""}${["staff","res"].includes(S.role)?(()=>{const d=djPend();return ` · <button class="del" data-act="pqver">Pesquisa</button> · <button class="del" data-act="djver">Duplo J${d.n?` (${d.n}${d.venc?`, ${d.venc} vencido${d.venc>1?"s":""}`:""})`:""}</button>`;})():""}${S.role==="staff"?` · <button class="del" data-act="equipe">Usuários</button>${isChefe()?` · <button class="del" data-act="auditoria">Auditoria</button>`:""}`:""}</div>${pxBotao()}</div>${roleSeg()}</div>
+    <div class="toprow"><div><h1 class="brand">Uro<span>Base</span></h1><div class="small muted">${pad(now.getDate())}/${pad(now.getMonth()+1)} · ${S.patients.length} internados${podeMapa()?` · <button class="del" data-act="mapa">Mapa cirúrgico</button>`:""}${escPode()?` · <button class="del" data-act="escala">Escala</button>`:""}${["staff","res"].includes(S.role)?(()=>{const d=djPend();return ` · <button class="del" data-act="pqver">Pesquisa</button> · <button class="del" data-act="djver">Duplo J${d.n?` (${d.n}${d.venc?`, ${d.venc} vencido${d.venc>1?"s":""}`:""})`:""}</button>`;})():""}${lrPode()?` · <button class="del" data-act="lrver">${souRes()?"Minhas cirurgias":"Cirurgias dos residentes"}</button>`:""}${S.role==="staff"?` · <button class="del" data-act="equipe">Usuários</button>${isChefe()?` · <button class="del" data-act="auditoria">Auditoria</button>`:""}`:""}</div>${pxBotao()}</div>${roleSeg()}</div>
     <div class="counts">${counts.map(([l,n])=>`<span class="count"><span class="pill ${l}">${l}</span><span class="mono">${n}</span></span>`).join("")}${el.length?`<span class="count"><span class="pill fora">ELET</span><span class="mono">${el.length}</span></span>`:""}${f.length?`<span class="count"><span class="pill fora">PÓS</span><span class="mono">${f.length}</span></span>`:""}</div>
     <div class="flmenu"><button type="button" class="btn sm ${nAt?"":"ghost"}" data-act="flmenu" aria-expanded="${!!S.flOpen}">Filtros${nAt?` (${nAt})`:""} ${S.flOpen?"▴":"▾"}</button>
       <span class="small muted" style="flex:1;min-width:0">${nAt?esc([...(fMeus?[[0,"Meus pacientes"]]:[]),...fLoc,...fSit].map(x=>x[1]).join(" + "))+` · ${qf.length+ff.length+ef.length} paciente${qf.length+ff.length+ef.length===1?"":"s"}`:"Todos os pacientes"} · ${porLeito?"ordem por leito":"ordem por gravidade"}</span>
@@ -1672,7 +1786,7 @@ function urgXls(d){ const L=urgLst(d), rows=L.map((x,i)=>{ const p=S.patients.fi
     return [i+1,locTxt(p),p.nome||"",p.pront||"",(COND[p.cond]||COND.outro).nome,proc,x.obs||"",op?"Operado":"Aguardando",x.uti?"Sim":"Não",p.residente||""]; });
   acLog("csv","","mapa de urgência "+ddmm(d)); XL.baixar("UroBase_urgencia_"+d,[{nome:"Urgência",titulo:"Mapa de urgência – "+ddmm(d)+"/"+d.slice(0,4),cols:URG_COLS,rows},XL.legenda(URG_COLS)]); }
 function vUrg(){ const d=urgDia(), L=urgLst(d), st=urgStaff(), dt=new Date(d+"T12:00"), hj=d===urgHoje(), nop=L.filter(x=>{const p=S.patients.find(y=>y.id===x.pac); return p&&urgOperado(p,d);}).length;
-  return `<div class="inline" style="justify-content:space-between;flex-wrap:nowrap;margin-top:4px"><button class="btn sm ghost" data-act="urgnav" data-v="-1" aria-label="Dia anterior">‹</button><b>${hj?"Hoje · ":""}${DSEM[dt.getDay()]} ${ddmm(d)}</b><button class="btn sm ghost" data-act="urgnav" data-v="1" aria-label="Próximo dia">›</button></div>
+  return agListaHtml()+`<div class="inline" style="justify-content:space-between;flex-wrap:nowrap;margin-top:4px"><button class="btn sm ghost" data-act="urgnav" data-v="-1" aria-label="Dia anterior">‹</button><b>${hj?"Hoje · ":""}${DSEM[dt.getDay()]} ${ddmm(d)}</b><button class="btn sm ghost" data-act="urgnav" data-v="1" aria-label="Próximo dia">›</button></div>
     ${hj?"":`<div style="text-align:center;margin-top:6px"><button class="del" data-act="urgnav" data-v="0">voltar para hoje</button></div>`}
     <div class="small muted" style="margin-top:8px">${L.length} paciente${L.length===1?"":"s"} no mapa · ${nop} operado${nop===1?"":"s"}</div>
     <div class="note">${st?"Só o staff inclui, ordena e retira. A ordem é a sequência de sala.":"Só o staff altera este mapa."} Some sozinho 3 dias depois da data.</div>
@@ -2665,7 +2779,7 @@ function dupHtml(p){
 document.addEventListener("change",e=>{ const t=e.target; if(t&&t.id==="dupSel"&&S.confirmDup){ S.confirmDup.fica=t.value||null; render(); } },true);
 
 /* ===== Pareceres Externos (simulação no teste) ===== */
-const PX={k:"urobase-demo-pext4",lst:null,sel:null,resp:null,ver:"pend",imp:null,notif:null};
+const PX={k:"urobase-demo-pext5",lst:null,sel:null,resp:null,ver:"pend",imp:null,notif:null};
 function pxLoad(){ if(PX.lst) return PX.lst; try{ PX.lst=JSON.parse(localStorage.getItem(PX.k)||"null"); }catch(e){ PX.lst=null; } if(!Array.isArray(PX.lst)){ PX.lst=pxSeed(); pxSave(); } return PX.lst; }
 function pxSave(){ try{ localStorage.setItem(PX.k,JSON.stringify(PX.lst)); }catch(e){} }
 const pxPode=()=>!!S.user&&["staff","res"].includes(S.role);
@@ -2770,7 +2884,7 @@ function pxLinhaAmb(x){ const r=x.resp||{}, atras=r.data&&new Date(r.data+"T"+(r
   <div class="small muted" style="margin-top:2px">${esc(x.origem)} · pront. origem ${esc(x.prontOrig||"—")} · CID ${esc(r.cid||"—")} · ${esc(x.hd||"")}</div></button>`; }
 function pxLinha(x){ return `<button type="button" class="pxcard" data-act="pxabrir" data-v="${esc(x.id)}"><div class="h"><b>${esc(x.origem)}</b><span class="muted">${pxAgo(x.recebido)}</span></div>
   <div style="margin-top:3px">${esc(pxAbrev(x.nome))} · ${esc(pxIdade(x.nasc))} · ${esc((x.sexo||"").charAt(0))}</div>
-  <div class="small muted" style="margin-top:3px">${esc(x.hd||x.duvida||"")}</div><div style="margin-top:6px">${pxTag(x)}</div></button>`; }
+  <div class="small muted" style="margin-top:3px">${esc(x.hd||x.duvida||"")}</div><div style="margin-top:6px">${pxTag(x)}${pxRepetidos(x).length?` <span class="pxtag" style="background:#ede4ff;color:#5b2bd6">🔁 pedido repetido</span>`:""}</div></button>`; }
 function vPext(){ pxLoad(); if(PX.ind&&isChefe()) return vPextInd(); if(PX.sel){ const x=PX.lst.find(y=>y.id===PX.sel); if(x) return vPextUm(x); PX.sel=null; }
   const P=PX.lst.filter(x=>x.st==="pendente").sort((a,b)=>a.recebido<b.recebido?-1:1), A=PX.lst.filter(pxAguardaAmb).sort((a,b)=>pxAmbQuando(a)<pxAmbQuando(b)?-1:1), F=PX.lst.filter(x=>x.st!=="pendente"&&!x.hist&&!pxAguardaAmb(x)).sort((a,b)=>a.recebido<b.recebido?1:-1);
   return `${banner()}<div class="dhead"><div class="r"><button class="back" data-act="back">‹ Quadro</button><h2 style="font-size:17px">Pareceres Externos</h2></div></div>
@@ -2795,6 +2909,7 @@ function vPextUm(x){ const sv=x.sv||{}, l=x.lab||{}, im=x.img||{}, r=x.resp;
       ${d.conf?`<div class="alert crit">Enviar esta resposta (${esc(d.tipo)}) por e-mail para ${esc(x.origem)}? Ela fica registrada com o seu nome.</div><div class="inline"><button class="btn sm" data-act="pxenviar">Enviar resposta</button><button class="btn sm ghost" data-act="pxnaoconf">Voltar</button></div>`
         :`<div class="inline"><button class="btn sm" data-act="pxconf" ${d.tipo?"":"disabled"}>Revisar e enviar</button><button class="btn sm ghost" data-act="pxrespcancel">Cancelar</button></div>`}</div>`; };
   return `${banner()}<div class="dhead"><div class="r"><button class="back" data-act="pxvolta">‹ Pareceres</button><h2 style="font-size:17px">${esc(x.origem)}</h2></div><div class="small muted">Recebido ${fmtDT(x.recebido)} (${pxAgo(x.recebido)}) · ${pxTag(x)}</div></div>
+  ${pxRepHtml(x)}
   ${(x.alertas||[]).map(a=>`<div class="alert warn" style="margin:8px 0">${esc(a)}</div>`).join("")}
   ${x.faltam&&x.faltam.length?`<div class="alert crit" style="margin:8px 0"><b>Ficha incompleta:</b> ${esc(x.faltam.join(", "))}.${x.st==="pendente"?" Considere responder DEVOLVIDO indicando o que falta.":""}</div>`:""}
   ${x.anexos&&x.anexos.length?`<div class="block"><h3>Anexos recebidos</h3><div class="inline">${x.anexos.map(a=>`<button type="button" class="btn sm ghost" data-act="pxanexo" data-v="${esc(a.id)}">📄 ${esc(a.nome)}</button>`).join("")}</div></div>`:x.anexosApagados?`<div class="block"><div class="note">Anexos apagados em ${fmtDT(x.anexosApagados)} (paciente internado).</div></div>`:""}
@@ -2842,7 +2957,7 @@ async function pxCampos(buf){ const lib=await import("./vendor/pdfjs/pdf.min.mjs
     if(tp==="radiobutton"){ const sel=a.find(o=>o.value&&o.value!=="Off"&&o.value!==""); F[n]=sel?String(sel.value):""; return; }
     F[n]=a[0].value==null?"":String(a[0].value); });
   let texto=""; try{ const pg=await doc.getPage(1); const tc=await pg.getTextContent(); texto=tc.items.map(i=>i.str).join(" ").replace(/\s+/g," ").trim(); }catch(e){}
-  await doc.destroy(); return {F,texto,n:Object.keys(F).length}; }
+  await doc.destroy(); const G=(window.PextParse&&PextParse.normalizar)?PextParse.normalizar(F):F; return {F:G,texto,n:Object.keys(G).length}; }
 async function pxImportar(files){ PX.impMsg="Lendo…"; PX.impErr=false; render();
   let ficha=null, anexos=[];
   for(const f of files){ if(f.size>15e6){ PX.impMsg="Arquivo grande demais: "+f.name; PX.impErr=true; render(); return; }
@@ -3084,7 +3199,7 @@ document.addEventListener("click",ev=>{
       S.patients=S.patients.filter(x=>x.id!==p.id); S.view="list"; S.sel=null; S.confirmDup=null; save(); toast("Cadastro duplicado apagado. Fica o de SAME "+(o.pront||"—")+"; nada foi para a auditoria"); break; }
     case "relgerar": { if(!S.af) return; const c=document.getElementById("af_cid"); S.af.cid=c?c.value.trim().slice(0,40):""; S.af.rel=relAlta(p,S.af); S.af.relOk=false; break; }
     case "relcopiar": { if(!S.af||!S.af.rel) return; const t=S.af.rel; try{ navigator.clipboard.writeText(t).then(()=>{ S.af.relOk=true; S.af.avisoRel=false; toast("Relatório copiado. Cole no MV."); render(); },()=>toast("O navegador bloqueou a cópia")); }catch(e){ toast("O navegador bloqueou a cópia"); } return; }
-    case "altaok": if(!S.af||!S.af.desfecho) return; if(!S.af.relOk&&!S.af.avisoRel){ S.af.avisoRel=true; break; } try{ pqSync(p,S.af); }catch(e){} { const ra=registroAuditoria(p); S.audit.push(ra); (SH.audNew=SH.audNew||{})[ra.id]=1; try{ if(SH.mode==="live"&&SH.db) (p.cirurgias||[]).forEach((c,i)=>{ SH.db.doc("producao/a_"+ra.id+"_"+i).set({j:JSON.stringify({fonte:"Alta",data:c.data,proc:procNome(c.nome,c.outro,c.via),sigtap:"",staff:c.staff||"",res:c.res||"",tipo:c.nivel==="ELET"?"Eletiva":"Urgência",jud:!!p.judicial,nivel:c.nivel})}).catch(e=>console.warn("producao",e)); }); }catch(e){} } S.patients=S.patients.filter(x=>x.id!==p.id); S.view="list"; S.sel=null; S.confirmAlta=false; save(); toast("Alta registrada. Dados apagados; auditoria guardada"); break;
+    case "altaok": if(!S.af||!S.af.desfecho) return; if(!S.af.relOk&&!S.af.avisoRel){ S.af.avisoRel=true; break; } try{ pqSync(p,S.af); }catch(e){} try{ lrAlta(p); }catch(e){} { const ra=registroAuditoria(p); S.audit.push(ra); (SH.audNew=SH.audNew||{})[ra.id]=1; try{ if(SH.mode==="live"&&SH.db) (p.cirurgias||[]).forEach((c,i)=>{ SH.db.doc("producao/a_"+ra.id+"_"+i).set({j:JSON.stringify({fonte:"Alta",data:c.data,proc:procNome(c.nome,c.outro,c.via),sigtap:"",staff:c.staff||"",res:c.res||"",tipo:c.nivel==="ELET"?"Eletiva":"Urgência",jud:!!p.judicial,nivel:c.nivel})}).catch(e=>console.warn("producao",e)); }); }catch(e){} } S.patients=S.patients.filter(x=>x.id!==p.id); S.view="list"; S.sel=null; S.confirmAlta=false; save(); toast("Alta registrada. Dados apagados; auditoria guardada"); break;
     default: return;
   }
   render();
