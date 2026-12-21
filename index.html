@@ -675,6 +675,7 @@ function evolucao(p,tipo){
     if(p.status==="operado"&&p.procFeito){ const cs=(p.cirurgias||[]).filter(x=>x&&x.data); const lst=cs.length?cs:[p.procFeito];
       B.push("Procedimento:"); lst.forEach((x,ix)=>{ const eq=(ix===lst.length-1?[p.procFeito.res,p.procFeito.staff]:[x.res,x.staff]).filter(Boolean); B.push(`PO ${fmtD(x.data)} ${pfNome(x)}${eq.length?" - "+eq.join(" e "):""}`); }); }
     if(p.status==="aguardando"&&p.proc) B.push(`Indicado: ${procNome(p.proc,p.procOutro,p.procVia)}${p.decisao&&!eletivo(p)?" (decisão cirúrgica em "+fmtD(p.decisao)+")":""}`);
+    if(p.status!=="conservador"&&p.proc==="Troca de duplo J"&&p.djPrev&&p.djPrev.data&&p.djPrev.lado){ const [a,m,d]=p.djPrev.data.split("-"); B.push(`Última passagem de cateter duplo J (${({D:"direita",E:"esquerda",Bil:"bilateral"})[p.djPrev.lado]}) em: ${d}/${m}/${a}`); }
     if(eletAg(p)) B.push(`Cirurgia eletiva programada para ${eletTxt(p)}`);
     else if(p.status==="conservador") B.push("Conduta conservadora");
     if(B.length){ L.push(""); B.forEach(x=>L.push(x)); } }
@@ -1145,7 +1146,9 @@ function tCirurgia(p){
     ${chips("status",["aguardando","operado","conservador"],p.status).replace(/>aguardando</,">Aguardando sala<").replace(/>operado</,">Operado<").replace(/>conservador</,">Conservador<")}
     ${p.status==="conservador"?"":`<div class="field"><span class="flabel">${p.status==="operado"?"Próximo procedimento / planejado":"Procedimento indicado"}</span>${chips("proc",procOpts,p.proc)}
     ${p.proc&&temVia(p.proc)?`<span class="note">Via</span><div class="chips">${["Aberta","VLP","Endourológico"].map(o=>`<button type="button" class="chip" data-act="set" data-f="procVia" data-v="${o}" aria-pressed="${p.procVia===o}">${o}</button>`).join("")}</div>`:""}
-    ${p.proc==="Outro"?`<input id="f_procOutro" data-f="procOutro" placeholder="Descreva o procedimento" maxlength="80" value="${esc(p.procOutro||"")}">`:""}</div>`}
+    ${p.proc==="Outro"?`<input id="f_procOutro" data-f="procOutro" placeholder="Descreva o procedimento" maxlength="80" value="${esc(p.procOutro||"")}">`:""}
+    ${p.proc==="Troca de duplo J"?(()=>{const d=p.djPrev||{};return `<div class="field" style="margin-top:8px"><span class="flabel">Última passagem do duplo J</span><div class="chips">${[["D","Direita"],["E","Esquerda"],["Bil","Bilateral"]].map(([k,t])=>`<button type="button" class="chip" data-act="set" data-f="djPrev.lado" data-v="${k}" aria-pressed="${d.lado===k}">${t}</button>`).join("")}</div>
+      <label for="f_djprev" class="note">Data da passagem</label><input id="f_djprev" type="date" data-f="djPrev.data" max="${isoD(new Date())}" value="${esc(d.data||"")}">${d.data&&d.lado?"":`<span class="note">Vai para a evolução quando data e lado estiverem preenchidos.</span>`}</div>`;})():""}</div>`}
     ${p.status==="aguardando"?`<div class="field"><label for="f_dec">Hora da decisão cirúrgica (conta o prazo)</label><div class="inline" style="flex-wrap:nowrap"><input id="f_dec" type="datetime-local" data-f="decisao" value="${p.decisao?toLocal(p.decisao):""}"><button class="btn sm ghost" data-act="decagora">Agora</button></div></div>`:""}
     ${p.status==="operado"?`<div class="field"><span class="flabel">Procedimentos realizados</span><span class="note">Marque todos. O primeiro marcado é o principal; duplo J como auxiliar aparece como "JJ".</span>
       <div class="chips">${[...new Set([...(p.procFeito?[p.procFeito.nome,...(p.procFeito.extras||[])].filter(Boolean):[]),...procOpts.filter(o=>o!=="Outro"),"Duplo J","Troca de duplo J","Outro"])].map(o=>{const pf=p.procFeito||{}, on=pf.nome===o||(pf.extras||[]).includes(o); return `<button type="button" class="chip" data-act="pfproc" data-v="${esc(o)}" aria-pressed="${on}">${esc(o)}${pf.nome===o&&(pf.extras||[]).length?" (principal)":""}</button>`;}).join("")}</div>
@@ -2893,6 +2896,7 @@ document.addEventListener("change",ev=>{
   else if(f==="clinica.evacDias"){ const x=num(t.value); (p.clinica||(p.clinica={})).evacDias=x>0?Math.round(x):null; }
   else if(f==="clinica.debUr"){ const x=num(t.value); (p.clinica||(p.clinica={})).debUr=t.value===""?null:(x>=0?Math.round(x):null); }
   else if(f==="procOutro"){ p.procOutro=t.value.trim(); }
+  else if(f==="djPrev.data"){ if(t.value&&t.value>isoD(new Date())){ toast("Data no futuro"); render(); return; } (p.djPrev||(p.djPrev={})).data=t.value||null; }
   else if(f==="procFeito.outro"){ if(p.procFeito) p.procFeito.outro=t.value.trim(); }
   else if(f==="ant.hda"){ ant(p).hda=fraseCase(t.value.trim()); }
   else if(f==="ant.crBasal"){ const x=num(t.value); ant(p).crBasal=x>0?x:null; }
