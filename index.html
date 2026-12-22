@@ -1630,7 +1630,7 @@ const PROC_TODOS=()=>[...new Set(Object.values(COND).flatMap(c=>c.procs||[]))].f
 const podeMapa=()=>!!S.user&&["staff","res","sec"].includes(S.user.perfil);
 const mapaAg=()=>S.mapaAg||(isSec()?"amb":"cir");
 const ehAmb=()=>mapaAg()==="amb";
-const editaMapa=()=>ehAmb()?(isChefe()||isSec()):isChefe();
+const editaMapa=()=>isChefe()||isSec();
 const mapaLst=()=>(ehAmb()?S.amb:S.mapa)||[];
 const AMB_OK={"02.01.01.041-0":"Biópsia de próstata","03.09.03.013-7":"Litotripsia extracorpórea (LECO)"};
 const ambLista=()=>Object.entries(AMB_OK).map(([c,n])=>({c,n}));
@@ -1802,7 +1802,7 @@ function vEscFer(){
 const $v=id=>{const e=document.getElementById(id);return e?e.value:"";};
 function vMapaTopo(bloco){ const ag=mapaAg();
   return `${banner()}${isSec()?`<div class="toprow"><div><h1 class="brand">Uro<span>Base</span></h1><div class="small muted">Mapa cirúrgico</div></div>${roleSeg()}</div>`:`<div class="dhead"><div class="r"><button class="back" data-act="back">‹ Quadro</button><h2 style="font-size:17px">Mapa cirúrgico</h2></div></div>`}
-  ${bloco?"":`<div class="block">`}<div class="filters" role="group" aria-label="Agenda" style="margin-bottom:8px;flex-wrap:wrap"><button data-act="mapaag" data-v="cir" aria-pressed="${ag==="cir"}">Eletivas</button>${isSec()?"":`<button data-act="mapaag" data-v="urg" aria-pressed="${ag==="urg"}">Urgência${urgLst(urgHoje()).length?` (${urgLst(urgHoje()).length})`:""}</button>`}<button data-act="mapaag" data-v="amb" aria-pressed="${ag==="amb"}">LECO e biópsia</button><button data-act="mapaag" data-v="fila" aria-pressed="${ag==="fila"}">Fila LECO${(S.fila||[]).length?` (${(S.fila||[]).length})`:""}</button>${jdPode()?`<button data-act="mapaag" data-v="jud" aria-pressed="${ag==="jud"}">⚖ Judicializados${jdLista().ag.length?` (${jdLista().ag.length})`:""}</button>`:""}</div>`; }
+  ${bloco?"":`<div class="block">`}<div class="filters" role="group" aria-label="Agenda" style="margin-bottom:8px;flex-wrap:wrap"><button data-act="mapaag" data-v="cir" aria-pressed="${ag==="cir"}">Eletivas</button>${isSec()?"":`<button data-act="mapaag" data-v="urg" aria-pressed="${ag==="urg"}">Urgência${urgLst(urgHoje()).length?` (${urgLst(urgHoje()).length})`:""}</button>`}<button data-act="mapaag" data-v="amb" aria-pressed="${ag==="amb"}">LECO e biópsia</button><button data-act="mapaag" data-v="fila" aria-pressed="${ag==="fila"}">Fila LECO${(S.fila||[]).length?` (${(S.fila||[]).length})`:""}</button>${jdPode()?`<button data-act="mapaag" data-v="jud" aria-pressed="${ag==="jud"}">⚖ Judicializados${jdLista().ag.length?` (${jdLista().ag.length})`:""}</button>`:""}${azPode()?`<button data-act="mapaag" data-v="aut" aria-pressed="${ag==="aut"}">✅ Autorizados${(()=>{const z=azLista(); const n=z.apt.length+z.nao.length; return n?` (${n})`:"";})()}</button>`:""}</div>`; }
 
 const urgOrd=L=>{const o=ordenar(L); return [...o.q,...o.f,...o.el];};
 /* ---- Mapa de urgência do dia ---- Só o staff inclui, ordena e retira; residentes veem. */
@@ -1970,7 +1970,7 @@ document.addEventListener("submit",ev=>{ const f=ev.target; if(!f||f.id!=="ffila
 /* ---- Judicializados aguardando marcação ---- */
 const JD={ed:null,conf:null,ops:false};
 const jdPode=()=>!!S.user&&["staff","sec"].includes(S.user.perfil);
-const jdEdita=()=>isChefe();
+const jdEdita=()=>isChefe()||isSec();
 const jdInclui=()=>isChefe()||isSec();
 const jdDias=d=>d?Math.floor((Date.now()-new Date(d+"T12:00").getTime())/864e5):null;
 function jdSalvar(x){ return SH.db.doc("judic/"+x.id).set({j:JSON.stringify(x),...(x.cri?{por:x.cri}:{})}); }
@@ -2028,15 +2028,17 @@ function jdLer(){ const f=JD.ed; if(!f||f.confirm) return; const g=id=>{const e=
 function vJud(){ if(!jdPode()) return `<div class="block"><div class="note">Lista visível só para staffs e secretaria.</div></div>`;
   loadSigtap(); const {ag,op}=jdLista(), ed=jdEdita();
   return `<div class="small muted" style="margin-top:4px">${ag.length} aguardando marcação${op.length?` · ${op.length} operado${op.length===1?"":"s"}`:""}</div>
-    <div class="note">${ed?"A secretaria também inclui e corrige o que ela incluiu.":isSec()?"Você inclui e corrige ou exclui o que incluiu; o restante só o chefe edita. Staffs veem.":"O chefe e a secretaria incluem; só o chefe edita."} O paciente sai da lista quando é operado: sozinho, se a cirurgia for marcada como realizada no mapa eletivo (mesmo SAME) ou registrada no quadro; ou pelo botão "operado".</div>
-    ${jdInclui()&&!JD.ed?`<button class="btn" style="width:100%;margin-top:10px" data-act="jdnovo">+ Incluir paciente judicializado</button>`:""}</div>
+    <div class="note">${ed?"O chefe e a secretaria incluem e editam; staffs consultam.":"O chefe e a secretaria incluem e editam."} O paciente sai da lista quando é operado: sozinho, se a cirurgia for marcada como realizada no mapa eletivo (mesmo SAME) ou registrada no quadro; ou pelo botão "operado".</div>
+    ${jdInclui()&&!JD.ed?`<button class="btn" style="width:100%;margin-top:10px" data-act="jdnovo">+ Incluir paciente judicializado</button>`:""}
+    ${(S.judic||[]).length?`<button class="btn ghost" style="width:100%;margin-top:8px" data-act="jdxls">Baixar Excel</button>`:""}</div>
     ${jdInclui()&&JD.ed&&(ed||JD.ed.novo||secDono(JD.ed))?jdForm(JD.ed):""}
     <div class="block"><h3>Aguardando marcação</h3>${ag.length?`<ul class="log">${ag.map(x=>jdLinha(x,false)).join("")}</ul>`:`<div class="note">Nenhum paciente judicializado aguardando.</div>`}</div>
     ${op.length?`<div class="block">${JD.ops?`<h3>Operados</h3><ul class="log">${op.map(x=>jdLinha(x,true)).join("")}</ul><button class="del" data-act="jdops">ocultar operados</button>`:`<button class="del" data-act="jdops">ver operados (${op.length})</button>`}</div>`:""}`; }
 document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.closest("[data-act^=jd]"); if(!b) return; const a=b.dataset.act;
-  if(!["jdnovo","jded","jdck","jdsalvar","jdok","jdvoltaform","jdcancel","jdop","jddel","jdvolta","jdconfok","jdconfnao","jdagendar","jdops"].includes(a)) return;
+  if(!["jdnovo","jded","jdck","jdsalvar","jdok","jdvoltaform","jdcancel","jdop","jddel","jdvolta","jdconfok","jdconfnao","jdagendar","jdops","jdxls"].includes(a)) return;
   ev.stopImmediatePropagation(); ev.preventDefault(); const ed=jdEdita(), x=(S.judic||[]).find(y=>y.id===b.dataset.id);
   if(a==="jdops"){ JD.ops=!JD.ops; }
+  else if(a==="jdxls"){ jdXls(); return; }
   else if(!ed&&!(isSec()&&(a==="jdnovo"||a==="jdagendar"||a==="jdconfnao"||(["jded","jddel"].includes(a)&&secDono(x))||(a==="jdconfok"&&secDono(x)&&JD.conf&&JD.conf.t==="del")||(JD.ed&&(JD.ed.novo||secDono(JD.ed))&&["jdck","jdcancel","jdvoltaform","jdsalvar","jdok"].includes(a))))){ return; }
   else if(a==="jdnovo"){ JD.ed={novo:true,id:uid()+uid(),same:"",nome:"",processo:"",sei:"",origem:"",medico:"",dataSol:"",prazo:"",proc:"",sigtap:"",diag:"",uti:false,risco:false,exames:false,obs:"",st:"aguardando"}; JD.conf=null; }
   else if(a==="jded"&&x){ JD.ed=Object.assign({},x); delete JD.ed._auto; JD.conf=null; window.scrollTo(0,0); }
@@ -2053,13 +2055,117 @@ document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.clo
   else if(["jdop","jddel","jdvolta"].includes(a)&&x){ JD.conf={id:x.id,t:a==="jdop"?"op":a==="jddel"?"del":"volta"}; }
   else if(a==="jdconfnao"){ JD.conf=null; }
   else if(a==="jdconfok"&&x&&JD.conf){ const t=JD.conf.t; JD.conf=null;
-    const pr=t==="del"?SH.db.doc("judic/"+x.id).delete():jdSalvar(Object.assign({},x,t==="op"?{st:"operado",opData:isoD(new Date()),opComo:"Marcado pelo chefe",opPor:S.user.nome}:{st:"aguardando",opData:null,opComo:null,opPor:null}));
+    const pr=t==="del"?SH.db.doc("judic/"+x.id).delete():jdSalvar(Object.assign({},x,t==="op"?{st:"operado",opData:isoD(new Date()),opComo:"Marcado por "+S.user.nome,opPor:S.user.nome}:{st:"aguardando",opData:null,opComo:null,opPor:null}));
     pr.then(()=>toast(t==="del"?"Excluído da lista":t==="op"?"Marcado como operado":"Voltou para a lista de espera")).catch(()=>toast("Não foi possível salvar")); }
   else if(a==="jdagendar"&&x){ S.mapaAg="cir"; JD.ed=null; S.mapaEd={novo:true,amb:false,id:uid()+uid(),same:x.same,nome:x.nome,proc:x.proc,sigtap:x.sigtap||"",data:"",hora:"",dih:"",jud:true,uti:!!x.uti,staff:"",res:"",real:null,motivo:""}; window.scrollTo(0,0); }
   render();
 },true);
+/* ---- Excel dos judicializados ---- */
+const JDX_COLS=[{h:"Paciente",w:20},{h:"SAME",w:12},{h:"Procedimento",w:40,t:"w"},{h:"SIGTAP",w:14},{h:"Diagnóstico",w:30,t:"w"},{h:"Origem",w:20},{h:"Médico solicitante",w:20},{h:"Data da solicitação",w:13,t:"d"},{h:"Prazo",w:12,t:"d"},{h:"Processo nº",w:26},{h:"SEI nº",w:24},{h:"UTI",w:8},{h:"Risco cirúrgico",w:12},{h:"Exames",w:14},{h:"Situação",w:12},{h:"Data da cirurgia",w:13,t:"d"},{h:"Observações",w:30,t:"w"}];
+function jdXls(){ const {ag,op}=jdLista(), d=v=>v?new Date(v+"T12:00"):"", hj=isoD(new Date());
+  const row=(x,sit)=>[x.nome,x.same,x.proc,x.sigtap||"",x.diag||"",x.origem||"",x.medico||"",d(x.dataSol),d(x.prazo),x.processo||"",x.sei||"",x.uti?"Sim":"Não",x.risco?"Feito":"Pendente",x.exames?"Atualizados":"Desatualizados",sit,d((x.st==="operado"?x:(jdAuto(x)||{})).opData),x.obs||""];
+  acLog("csv","","baixou judicializados");
+  XL.baixar("UroBase_judicializados_"+hj,[{nome:"Aguardando",titulo:"Judicializados aguardando marcação – "+dataBR_(hj),cols:JDX_COLS,rows:ag.map(x=>row(x,"Aguardando"))},{nome:"Operados",titulo:"Judicializados operados",cols:JDX_COLS,rows:op.map(x=>row(x,"Operado"))}]); }
+
+/* ---- Autorizados pela regulação: Não aptos / Aptos / Operados no mês ---- */
+const AZ={ed:null,conf:null,mes:"",aba:"nao"};
+const azPode=()=>!!S.user&&["staff","res","sec"].includes(S.user.perfil);
+const azApaga=()=>!!S.user&&["staff","sec"].includes(S.user.perfil);
+const AZ_PEND=[["risco","Risco cirúrgico pendente"],["exames","Exames desatualizados"],["revisao","Pedido precisa ser revisto"]];
+const MESN=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+const azMesN=c=>c?MESN[+c.slice(5,7)-1]+"/"+c.slice(0,4):"";
+const compBR=c=>c?c.slice(5,7)+"/"+c.slice(0,4):"—";
+function azSalvar(x){ const o=Object.assign({},x); delete o._auto; return SH.db.doc("autoriz/"+o.id).set({j:JSON.stringify(o)}); }
+function azAuto(x){ return jdAuto({same:x.same,dataSol:x.dataAut||(x.comp?x.comp+"-01":"")}); }
+function azLista(){ const L=S.autoriz||[];
+  if(azPode()) L.forEach(x=>{ if(x.st!=="operado"){ const a=azAuto(x); if(a&&!x._auto){ x._auto=1; azSalvar(Object.assign({},x,{st:"operado",opData:a.opData,opComo:a.opComo,opPor:"automático"})).catch(()=>{}); } } });
+  const at=[], op=[]; L.forEach(x=>{ if(x.st==="operado") op.push(x); else { const a=azAuto(x); if(a) op.push(Object.assign({},x,a)); else at.push(x); } });
+  const ord=(a,b)=>String(a.comp||"").localeCompare(String(b.comp||""))||String(a.dataAut||"").localeCompare(String(b.dataAut||""))||String(a.nome).localeCompare(String(b.nome));
+  return {apt:at.filter(x=>x.apto).sort(ord),nao:at.filter(x=>!x.apto).sort(ord),op:op.sort((a,b)=>String(b.opData||"").localeCompare(String(a.opData||"")))}; }
+function azMeses(op){ const M=[...new Set(op.map(x=>String(x.opData||"").slice(0,7)).filter(Boolean))].sort().reverse(); const ms=AZ.mes&&M.includes(AZ.mes)?AZ.mes:(M[0]||""); return {M,ms}; }
+function azLinha(x,tipo){ const cf=AZ.conf&&AZ.conf.id===x.id, ag=jdMapa(x).filter(m=>!m.real&&m.data>=isoD(new Date())).sort((a,b)=>a.data.localeCompare(b.data))[0], pend=AZ_PEND.filter(([k])=>x.pend&&x.pend[k]);
+  const CF={del:"Excluir da lista?",op:"Marcar como operado hoje? Sai da lista.",volta:"Voltar para a lista?",apto:"Consulta feita e pendências resolvidas? Passa para Aptos.",naoapto:"Voltar para Não aptos?"};
+  return `<li${tipo==="op"?' style="opacity:.85"':""}>
+    <div><b>${esc(x.nome)}</b> <span class="mono small muted">SAME ${esc(x.same)}</span></div>
+    <div class="small">${esc(x.proc)}${x.sigtap?` <span class="mono muted">(${esc(x.sigtap)})</span>`:""}</div>
+    <div class="small muted">Autorizado em ${x.dataAut?dataBR_(x.dataAut):compBR(x.comp)}${x.chave?` · nº ${esc(x.chave)}`:""}</div>
+    <div class="tags" style="margin-top:4px">${tipo==="op"?`<span class="tag ok">Operado ${x.opData?dataBR_(x.opData):""}</span>`:x.apto?`<span class="tag ok">Apto${x.aptoEm?" desde "+dataBR_(String(x.aptoEm).slice(0,10)):""}</span>`:(pend.length?pend.map(p=>`<span class="tag warn">${p[1]}</span>`).join(""):`<span class="tag warn">Aguardando consulta</span>`)}${tipo!=="op"&&ag?`<span class="tag info">🗓 Agendado no mapa ${ddmm(ag.data)}${ag.hora?" "+esc(ag.hora):""}</span>`:""}</div>
+    ${tipo==="op"&&x.opComo?`<div class="small muted">${esc(x.opComo)}</div>`:""}
+    ${x.obs?`<div class="small">Obs.: ${esc(x.obs)}</div>`:""}
+    ${azPode()?(cf?`<div class="inline" style="margin-top:6px"><span class="small"><b>${CF[AZ.conf.t]}</b></span><button class="btn sm ${AZ.conf.t==="del"?"danger":""}" data-act="azconfok" data-id="${x.id}">${AZ.conf.t==="del"?"Excluir":"Confirmar"}</button><button class="btn sm ghost" data-act="azconfnao">Cancelar</button></div>`
+      :`<div class="inline" style="margin-top:6px;gap:14px">${tipo==="op"?(x.st==="operado"&&x.opPor!=="automático"?`<button class="del" data-act="azvolta" data-id="${x.id}">voltar para a lista</button>`:""):`${x.apto?`<button class="del" data-act="aznaoapto" data-id="${x.id}">voltar para não aptos</button>`:`<button type="button" class="chip" data-act="azapto" data-id="${x.id}">☐ Consulta feita, pendências resolvidas</button>`}<button class="del" data-act="azed" data-id="${x.id}">editar</button>${editaMapa()?`<button class="del" data-act="azagendar" data-id="${x.id}">agendar no mapa</button>`:""}<button class="del" data-act="azop" data-id="${x.id}">operado</button>`}${azApaga()?`<button class="del" data-act="azdel" data-id="${x.id}">excluir</button>`:""}</div>`):""}</li>`; }
+function azForm(f){ const v=k=>esc(f[k]||""), pend=AZ_PEND.filter(([k])=>f.pend&&f.pend[k]);
+  const ck=(k,t,on)=>`<button type="button" class="chip" data-act="azck" data-k="${k}" aria-pressed="${!!on}">${on?"☑":"☐"} ${t}</button>`;
+  if(f.confirm) return `<div class="block"><h3>Salvar na lista de autorizados?</h3><div class="alert info">${esc(f.nome)} (SAME ${esc(f.same)}) · ${esc(f.proc)}${f.sigtap?" ("+esc(f.sigtap)+")":""}<br>Autorização: ${f.dataAut?dataBR_(f.dataAut):"mês "+compBR(f.comp)}${f.chave?" · nº "+esc(f.chave):""}<br>${f.apto?"Apto":"Não apto"+(pend.length?": "+pend.map(p=>p[1].toLowerCase()).join(", "):" (aguardando consulta)")}${f.obs?"<br>Obs.: "+esc(f.obs):""}</div>
+    <div class="inline" style="margin-top:8px"><button class="btn" data-act="azok">Salvar</button><button class="btn ghost" data-act="azvoltaform">Voltar e corrigir</button></div></div>`;
+  const T=SIGT?SIGT.procedimentos.map(x=>x.c+" "+nomeProc(x.n)):[], hoje=mesAtual(), MS=[];
+  for(let i=-12;i<=1;i++){ const d=new Date(+hoje.slice(0,4),+hoje.slice(5,7)-1+i,1); MS.push(d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")); }
+  if(f.comp&&!MS.includes(f.comp)) MS.unshift(f.comp);
+  return `<div class="block"><h3>${f.novo?"Incluir paciente autorizado":"Editar paciente autorizado"}</h3>
+    <div class="row2"><div class="field"><label for="az_same">SAME</label><input id="az_same" inputmode="numeric" maxlength="20" value="${v("same")}"></div>
+    <div class="field"><label for="az_nome">Primeiro nome + iniciais</label><input id="az_nome" maxlength="40" autocomplete="off" placeholder="Ex.: Maria J. S." value="${v("nome")}"></div></div>
+    <div class="field"><label for="az_proc">Procedimento autorizado</label><input id="az_proc" list="az_procs" maxlength="120" autocomplete="off" placeholder="Digite parte do nome ou do código SIGTAP" value="${esc(f.sigtap?f.sigtap+" "+f.proc:f.proc||"")}"><datalist id="az_procs">${T.map(o=>`<option value="${esc(o)}">`).join("")}</datalist></div>
+    <div class="row2"><div class="field"><label for="az_comp">Mês da autorização</label><select id="az_comp">${MS.slice().reverse().map(m=>`<option value="${m}" ${m===f.comp?"selected":""}>${azMesN(m)}</option>`).join("")}</select></div>
+    <div class="field"><label for="az_data">Data da autorização (opcional)</label><input id="az_data" type="date" value="${v("dataAut")}"></div></div>
+    <div class="field"><label for="az_chave">Nº da autorização ou chave da regulação (opcional)</label><input id="az_chave" maxlength="40" autocomplete="off" value="${v("chave")}"></div>
+    <div class="field"><span class="flabel">Pendências</span><div class="chips">${AZ_PEND.map(p=>ck(p[0],p[1],f.pend&&f.pend[p[0]])).join("")}</div></div>
+    <div class="field">${ck("apto","Apto (consulta feita, sem pendências)",f.apto)}</div>
+    <div class="field"><label for="az_obs">Observações (opcional)</label><textarea id="az_obs" maxlength="300" rows="2">${v("obs")}</textarea></div>
+    ${f.err?`<div class="alert crit">${esc(f.err)}</div>`:""}
+    <div class="inline" style="margin-top:8px"><button class="btn" data-act="azsalvar">Revisar e salvar</button><button class="btn ghost" data-act="azcancel">Cancelar</button></div></div>`; }
+function azLer(){ const f=AZ.ed; if(!f||f.confirm) return; const g=id=>{const e=document.getElementById(id); return e?e.value.trim():null;};
+  Object.entries({same:"az_same",nome:"az_nome",comp:"az_comp",dataAut:"az_data",chave:"az_chave",obs:"az_obs"}).forEach(([k,id])=>{ const v=g(id); if(v!=null) f[k]=v; });
+  const pr=g("az_proc"); if(pr!=null){ const sp=procSplit(pr); if(sp){ f.sigtap=sp.sigtap; f.proc=sp.proc; } else { f.sigtap=""; f.proc=pr; } } }
+function vAut(){ if(!azPode()) return `<div class="block"><div class="note">Lista visível só para staffs, residentes e secretaria.</div></div>`;
+  loadSigtap(); const {apt,nao,op}=azLista(), {M,ms}=azMeses(op), opm=op.filter(x=>String(x.opData||"").slice(0,7)===ms), L=AZ.aba==="apt"?apt:nao;
+  return `<div class="small muted" style="margin-top:4px">${nao.length} não apto${nao.length===1?"":"s"} · ${apt.length} apto${apt.length===1?"":"s"}${op.length?` · ${op.length} operado${op.length===1?"":"s"}`:""}</div>
+    <div class="note">Pacientes com cirurgia autorizada pela regulação. Depois da consulta, com as pendências resolvidas, marque "Consulta feita, pendências resolvidas" e o paciente passa para Aptos. Sai da lista quando é operado: sozinho, se a cirurgia for marcada como realizada no mapa eletivo (mesmo SAME) ou registrada no quadro; ou pelo botão "operado". Os operados ficam em "Operados no mês".</div>
+    ${!AZ.ed?`<button class="btn" style="width:100%;margin-top:10px" data-act="aznovo">+ Incluir paciente autorizado</button>`:""}
+    ${(S.autoriz||[]).length?`<button class="btn ghost" style="width:100%;margin-top:8px" data-act="azxls">Baixar Excel (não aptos, aptos e operados${ms?" em "+azMesN(ms):""})</button>`:""}</div>
+    ${AZ.ed?azForm(AZ.ed):""}
+    <div class="filters" role="group" aria-label="Autorizados" style="margin:4px 0 8px"><button data-act="azaba" data-v="nao" aria-pressed="${AZ.aba==="nao"}">Não aptos (${nao.length})</button><button data-act="azaba" data-v="apt" aria-pressed="${AZ.aba==="apt"}">Aptos (${apt.length})</button><button data-act="azaba" data-v="op" aria-pressed="${AZ.aba==="op"}">Operados no mês</button></div>
+    ${AZ.aba==="op"?`<div class="block"><div class="inline" style="flex-wrap:nowrap"><h3 style="flex:1;margin:0">Operados${ms?" em "+azMesN(ms):""}</h3>${M.length>1?`<select id="az_mes" aria-label="Mês">${M.map(m=>`<option value="${m}" ${m===ms?"selected":""}>${azMesN(m)}</option>`).join("")}</select>`:""}</div>${opm.length?`<ul class="log">${opm.map(x=>azLinha(x,"op")).join("")}</ul>`:`<div class="note">Nenhum paciente autorizado operado ainda.</div>`}</div>`
+      :`<div class="block"><h3>${AZ.aba==="apt"?"Aptos":"Não aptos"}</h3>${L.length?`<ul class="log">${L.map(x=>azLinha(x,AZ.aba)).join("")}</ul>`:`<div class="note">Nenhum paciente.</div>`}</div>`}`; }
+const AZ_COLS=[{h:"Paciente",w:20},{h:"SAME",w:12,leg:"Número do prontuário."},{h:"Procedimento",w:40,t:"w",leg:"Procedimento autorizado pela regulação."},{h:"SIGTAP",w:14},{h:"Mês da autorização",w:12},{h:"Data da autorização",w:13,t:"d"},{h:"Nº da autorização",w:16},{h:"Situação",w:12,leg:"Não apto, Apto ou Operado."},{h:"Pendências",w:34,t:"w",leg:"Motivos de não apto: risco cirúrgico pendente, exames desatualizados, pedido precisa ser revisto."},{h:"Apto desde",w:12,t:"d",leg:"Data em que foi marcada a consulta com pendências resolvidas."},{h:"Data da cirurgia",w:13,t:"d"},{h:"Como saiu da lista",w:30,t:"w"},{h:"Observações",w:30,t:"w"}];
+function azXls(){ const {apt,nao,op}=azLista(), {ms}=azMeses(op), d=v=>v?new Date(String(v).length>10?v:v+"T12:00"):"", hj=isoD(new Date());
+  const row=(x,sit)=>[x.nome,x.same,x.proc,x.sigtap||"",compBR(x.comp),d(x.dataAut),x.chave||"",sit,AZ_PEND.filter(([k])=>x.pend&&x.pend[k]).map(p=>p[1]).join("; "),d(x.aptoEm),d(x.opData),x.opComo||"",x.obs||""];
+  acLog("csv","","baixou autorizados");
+  XL.baixar("UroBase_autorizados_"+hj,[{nome:"Não aptos",titulo:"Autorizados não aptos – "+dataBR_(hj),cols:AZ_COLS,rows:nao.map(x=>row(x,"Não apto"))},{nome:"Aptos",titulo:"Autorizados aptos – "+dataBR_(hj),cols:AZ_COLS,rows:apt.map(x=>row(x,"Apto"))},{nome:"Operados "+(ms?azMesN(ms).replace("/"," "):""),titulo:"Autorizados operados"+(ms?" em "+azMesN(ms):""),cols:AZ_COLS,rows:op.filter(x=>String(x.opData||"").slice(0,7)===ms).map(x=>row(x,"Operado"))},XL.legenda(AZ_COLS)]); }
+document.addEventListener("change",ev=>{ if(ev.target&&ev.target.id==="az_mes"){ AZ.mes=ev.target.value; render(); } });
+document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.closest("[data-act^=az]"); if(!b) return; const a=b.dataset.act;
+  if(!["aznovo","azed","azck","azsalvar","azok","azvoltaform","azcancel","azop","azdel","azvolta","azapto","aznaoapto","azconfok","azconfnao","azagendar","azaba","azxls"].includes(a)) return;
+  ev.stopImmediatePropagation(); ev.preventDefault(); if(!azPode()) return; const x=(S.autoriz||[]).find(y=>y.id===b.dataset.id);
+  if(a==="azaba"){ AZ.aba=b.dataset.v; AZ.conf=null; }
+  else if(a==="azxls"){ azXls(); return; }
+  else if(a==="aznovo"){ AZ.ed={novo:true,id:uid()+uid(),same:"",nome:"",proc:"",sigtap:"",comp:mesAtual(),dataAut:"",chave:"",pend:{},apto:false,obs:"",st:"ativo"}; AZ.conf=null; }
+  else if(a==="azed"&&x){ AZ.ed=JSON.parse(JSON.stringify(x)); delete AZ.ed._auto; AZ.ed.pend=AZ.ed.pend||{}; AZ.conf=null; window.scrollTo(0,0); }
+  else if(a==="azck"&&AZ.ed){ azLer(); const k=b.dataset.k; if(k==="apto"){ AZ.ed.apto=!AZ.ed.apto; if(AZ.ed.apto) AZ.ed.pend={}; } else { AZ.ed.pend[k]=!AZ.ed.pend[k]; if(AZ.ed.pend[k]) AZ.ed.apto=false; } }
+  else if(a==="azcancel"){ AZ.ed=null; }
+  else if(a==="azvoltaform"&&AZ.ed){ AZ.ed.confirm=false; }
+  else if(a==="azsalvar"&&AZ.ed){ azLer(); const f=AZ.ed, k=sameN(f.same);
+    f.err=!k?"Informe o SAME.":!f.nome?"Informe o nome (primeiro nome + iniciais).":!f.proc?"Informe o procedimento autorizado.":!f.comp?"Informe o mês da autorização.":
+      (S.autoriz||[]).some(y=>y.id!==f.id&&y.st!=="operado"&&sameN(y.same)===k&&y.proc===f.proc)?"Este SAME já está na lista com o mesmo procedimento.":f.nome.split(/\s+/).filter(w=>w.replace(/\./g,"").length>2).length>1?"Use só o primeiro nome e as iniciais dos sobrenomes.":"";
+    if(!f.err) f.confirm=true; }
+  else if(a==="azok"&&AZ.ed&&AZ.ed.confirm){ const f=AZ.ed, o={}, now=new Date().toISOString();
+    ["id","same","nome","proc","sigtap","comp","dataAut","chave","obs","st","opData","opComo","opPor","aptoEm","aptoPor","criadoPor","criadoEm"].forEach(k=>{ if(f[k]!==undefined&&f[k]!==null&&f[k]!=="") o[k]=f[k]; });
+    o.apto=!!f.apto; o.pend=o.apto?{}:Object.fromEntries(Object.entries(f.pend||{}).filter(e=>e[1])); o.st=o.st||"ativo";
+    if(o.apto&&!o.aptoEm){ o.aptoEm=now; o.aptoPor=S.user.nome; } if(!o.apto){ delete o.aptoEm; delete o.aptoPor; }
+    o.por=S.user.nome; o.em=now; if(f.novo){ o.criadoPor=S.user.nome; o.criadoEm=now; }
+    b.disabled=true; azSalvar(o).then(()=>{ AZ.ed=null; toast(f.novo?"Paciente incluído":"Lista atualizada"); render(); },()=>{ b.disabled=false; toast("Não foi possível salvar."); }); return; }
+  else if(["azop","azdel","azvolta","azapto","aznaoapto"].includes(a)&&x){ if(a==="azdel"&&!azApaga()) return; AZ.conf={id:x.id,t:{azop:"op",azdel:"del",azvolta:"volta",azapto:"apto",aznaoapto:"naoapto"}[a]}; }
+  else if(a==="azconfnao"){ AZ.conf=null; }
+  else if(a==="azconfok"&&x&&AZ.conf){ const t=AZ.conf.t, now=new Date().toISOString(); AZ.conf=null;
+    if(t==="del"&&!azApaga()) return;
+    const pr=t==="del"?SH.db.doc("autoriz/"+x.id).delete():azSalvar(Object.assign({},x,{por:S.user.nome,em:now},
+      t==="op"?{st:"operado",opData:isoD(new Date()),opComo:"Marcado por "+S.user.nome,opPor:S.user.nome}:t==="volta"?{st:"ativo",opData:null,opComo:null,opPor:null}:t==="apto"?{apto:true,pend:{},aptoEm:now,aptoPor:S.user.nome}:{apto:false,aptoEm:null,aptoPor:null}));
+    pr.then(()=>toast({del:"Excluído da lista",op:"Marcado como operado",volta:"Voltou para a lista",apto:"Paciente passou para Aptos",naoapto:"Voltou para Não aptos"}[t])).catch(()=>toast("Não foi possível salvar")); }
+  else if(a==="azagendar"&&x&&editaMapa()){ S.mapaAg="cir"; AZ.ed=null; S.mapaEd={novo:true,amb:false,id:uid()+uid(),same:x.same,nome:x.nome,proc:x.proc,sigtap:x.sigtap||"",data:"",hora:"",dih:"",jud:false,uti:false,staff:"",res:"",real:null,motivo:""}; window.scrollTo(0,0); }
+  render();
+},true);
+
 function vMapa(){
   if(mapaAg()==="jud") return vMapaTopo()+vJud();
+  if(mapaAg()==="aut") return vMapaTopo()+vAut();
   if(mapaAg()==="fila") return vMapaTopo()+vFila();
   if(mapaAg()==="urg") return vMapaTopo()+vUrg();
   const sem=S.mapaVis!=="mes", ym=S.mapaMes||mesAtual(), sg=S.mapaSem||segDe(), fim=diaMais(sg,6);
@@ -2082,7 +2188,7 @@ function vMapa(){
     <div class="filters" role="group" aria-label="Visão" style="margin-bottom:10px"><button data-act="mapavis" data-v="sem" aria-pressed="${sem}">Semana</button><button data-act="mapavis" data-v="mes" aria-pressed="${!sem}">Mês</button></div>
     <div class="inline" style="justify-content:space-between;flex-wrap:nowrap"><button class="btn sm ghost" data-act="mapanav" data-v="-1" aria-label="Anterior">‹</button><b>${titulo}</b><button class="btn sm ghost" data-act="mapanav" data-v="1" aria-label="Próximo">›</button></div>
     <div class="small muted" style="margin-top:8px">${L.length} ${L.length===1?nome1:nomeN}${amb?"":` em ${per} período${per===1?"":"s"}`} · ${n("Realizada")} realizad${amb?"o":"a"}${n("Realizada")===1?"":"s"} · ${n("Não realizada")} não realizad${amb?"o":"a"}${n("Não realizada")===1?"":"s"} · ${n("Agendada")} aguardando</div>
-    <div class="note">${amb?"Agenda separada de LECO e biópsia de próstata: a secretaria e o chefe do serviço editam.":"A secretaria e o chefe incluem cirurgias; a secretaria corrige ou remove só as que ela incluiu."} Cada ${nome1} some ${MAPA_DIAS} dias depois da data, apagado automaticamente pelo banco.</div>
+    <div class="note">${amb?"Agenda separada de LECO e biópsia de próstata: a secretaria e o chefe do serviço editam.":"O chefe e a secretaria incluem, editam e removem cirurgias."} Cada ${nome1} some ${MAPA_DIAS} dias depois da data, apagado automaticamente pelo banco.</div>
     ${f||!(editaMapa()||isSec())?"":`<button class="btn" style="width:100%;margin-top:10px" data-act="mapanovo">${amb?"+ Agendar LECO ou biópsia":"+ Agendar cirurgia"}</button>`}</div>
   ${f&&(editaMapa()||(isSec()&&(f.novo||secDono(f))))?mapaForm(f):""}
   ${amb&&APAC?apacForm():""}${amb&&!APAC?`<div class="block"><button class="btn ghost" style="width:100%" data-act="apacnova">Gerar APAC de LECO (paciente fora da agenda)</button><div class="note">Ou toque em APAC numa LECO da agenda. Só a LECO usa APAC. Nada é gravado.</div></div>`:""}
@@ -3234,7 +3340,7 @@ document.addEventListener("click",ev=>{
     case "djver": guard(()=>{S.view="dj"; S.sel=null; S.base=null; window.scrollTo(0,0);}); break;
     case "mapa": guard(()=>{S.view="mapa"; S.sel=null; S.base=null; S.mapaEd=null; window.scrollTo(0,0);}); break;
     case "mapavis": S.mapaVis=v; S.mapaEd=null; break;
-    case "mapaag": FL.ed=null; S.filaConf=null; S.mapaAg=["amb","fila",...(isSec()?[]:["urg"]),...(jdPode()?["jud"]:[])].includes(v)?v:"cir"; JD.ed=null; JD.conf=null; URG.sel=null; URG.conf=null; S.mapaEd=null; S.mapaDia=null; break;
+    case "mapaag": FL.ed=null; S.filaConf=null; S.mapaAg=["amb","fila",...(isSec()?[]:["urg"]),...(jdPode()?["jud"]:[]),...(azPode()?["aut"]:[])].includes(v)?v:"cir"; JD.ed=null; JD.conf=null; AZ.ed=null; AZ.conf=null; URG.sel=null; URG.conf=null; S.mapaEd=null; S.mapaDia=null; break;
     case "mapadia": S.mapaDia=S.mapaDia===v?null:v; break;
     case "mapanav": if(S.mapaVis!=="mes") S.mapaSem=diaMais(S.mapaSem||segDe(),7*(+v)); else S.mapaMes=mesMove(S.mapaMes||mesAtual(),+v); S.mapaEd=null; break;
     case "mapanovo": if(!(editaMapa()||isSec())) return; S.mapaEd={novo:true,amb:ehAmb(),id:uid()+uid(),same:"",nome:"",proc:"",sigtap:"",data:S.mapaVis==="mes"&&S.mapaDia||"",hora:"",dih:"",jud:false,staff:"",res:"",real:null,motivo:""}; break;
@@ -3677,6 +3783,7 @@ function startData(perfil){
     AU.unsub.push(db.collection("urgencia").onSnapshot(sn=>{ S.urg=_lst(sn); if(SH.ready&&!URG.sel) liveRender(); },e=>console.warn("urgencia:",e&&e.code)));
     AU.unsub.push(db.collection("auditoria_amb").onSnapshot(sn=>{ S.audAmb=_lst(sn); if(SH.ready&&S.view==="auditoria") liveRender(); },e=>console.warn("auditoria_amb:",e&&e.code)));
     AU.unsub.push(db.collection("agenda_amb").onSnapshot(sn=>{ S.amb=lstAmb(sn); if(SH.ready&&S.view==="mapa"&&!S.mapaEd) liveRender(); },e=>console.warn("agenda_amb:",e&&e.code)));
+    AU.unsub.push(db.collection("autoriz").onSnapshot(sn=>{ S.autoriz=_lst(sn); if(SH.ready&&S.view==="mapa"&&!AZ.ed) liveRender(); },e=>console.warn("autoriz:",e&&e.code)));
     AU.unsub.push(db.collection("fila_leco").onSnapshot(sn=>{ S.fila=_lst(sn); if(SH.ready&&S.view==="mapa"&&!FL.ed) liveRender(); },e=>console.warn("fila_leco:",e&&e.code)));
     if(perfil==="staff") AU.unsub.push(db.collection("judic").onSnapshot(sn=>{ S.judic=_lst(sn); if(SH.ready&&S.view==="mapa"&&!JD.ed) liveRender(); },e=>console.warn("judic:",e&&e.code)));
     if(perfil==="staff") AU.unsub.push(db.collection("staff_info").onSnapshot(sn=>{ const M={}; sn.docs.forEach(d=>{ try{ M[d.id.toLowerCase()]=JSON.parse(d.data().j); }catch(e){} }); S.sinfo=M; if(SH.ready&&S.view==="equipe"&&!SI.ed) liveRender(); },()=>{ S.sinfo={}; }));
@@ -3694,6 +3801,7 @@ function startData(perfil){
     AU.unsub.push(db.collection("mapa").onSnapshot(sn=>{ S.mapa=_l2(sn); if(SH.ready&&!S.mapaEd) liveRender(); },e=>console.warn("mapa:",e&&e.code)));
     AU.unsub.push(db.collection("agenda_amb").onSnapshot(sn=>{ S.amb=lstAmb(sn); if(SH.ready&&!S.mapaEd) liveRender(); },e=>console.warn("agenda_amb:",e&&e.code)));
     AU.unsub.push(db.collection("judic").onSnapshot(sn=>{ S.judic=_l2(sn); if(SH.ready&&!JD.ed) liveRender(); },e=>console.warn("judic:",e&&e.code)));
+    AU.unsub.push(db.collection("autoriz").onSnapshot(sn=>{ S.autoriz=_l2(sn); if(SH.ready&&!AZ.ed) liveRender(); },e=>console.warn("autoriz:",e&&e.code)));
     AU.unsub.push(db.collection("fila_leco").onSnapshot(sn=>{ S.fila=_l2(sn); if(SH.ready&&!FL.ed) liveRender(); },e=>console.warn("fila_leco:",e&&e.code)));
   } else if(perfil==="enf"){
     SH.gotA=true;
