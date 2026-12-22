@@ -218,7 +218,7 @@ h1.brand span{color:var(--accent)}
 .grecaptcha-badge{visibility:hidden}
 .flmenu{display:flex;align-items:center;gap:8px;margin-top:8px}.flpanel{margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card,#fff)}
 
-.man details{border:1px solid var(--line,#d5dde2);border-radius:10px;margin:8px 0;background:var(--card,#fff)}
+.man details{border:1px solid var(--line,#d5dde2);border-radius:10px;margin:8px 0;background:var(--surface);color:var(--fg)}
 .man summary{cursor:pointer;padding:12px 14px;font-weight:600;list-style:none}
 .man summary::-webkit-details-marker{display:none}
 .man summary::after{content:"▾";float:right;opacity:.6}.man details[open] summary::after{content:"▴"}
@@ -229,6 +229,13 @@ h1.brand span{color:var(--accent)}
 .aglst{list-style:none;padding:0;margin:0}.aglst li{display:flex;gap:8px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line,#e3e8eb);font-size:14px}
 .aglst .n{font-variant-numeric:tabular-nums;min-width:22px;color:var(--muted,#667)}.aglst .d{margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
 .pxrep{border-left:4px solid #8a5cf6;background:rgba(138,92,246,.08);padding:10px 12px;border-radius:8px;margin:8px 0;font-size:14px}
+
+.qhd{display:flex;align-items:center;justify-content:space-between;gap:8px}.qhd h3{margin:0}
+.qres{margin-top:8px;font-size:14px;line-height:1.5}
+.man a{color:var(--accent)}
+.sw{position:relative;width:46px;height:28px;border-radius:14px;border:0;background:var(--line);cursor:pointer;flex:none;padding:0}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}
+.sw[aria-checked="true"]{background:var(--ok)}.sw[aria-checked="true"]::after{left:21px}.sw:disabled{opacity:.6}
 </style>
 
 <div id="app"></div>
@@ -934,7 +941,7 @@ function vManual(){ manCarregar(); const D=MAN.dados;
   if(!D) return topo+`<div class="block"><div class="note">${MAN.erro?"Não foi possível abrir o manual. Verifique a conexão e tente de novo.":"Abrindo o manual…"}</div></div>`;
   return topo+`<div class="block"><div class="note">Abre na seção da tela em que você estava. Toque no título para abrir ou fechar.</div>
     <div class="field" style="margin:8px 0 0"><input id="manbusca" type="search" autocomplete="off" placeholder="🔍 Procurar no manual" aria-label="Procurar no manual"></div>
-    <div class="chips" style="margin-top:8px">${D.secoes.map(x=>`<button type="button" class="chip" data-act="manir" data-v="${x.id}" aria-pressed="${x.id===MAN.sec}">${esc(x.titulo.replace(/^\d+\.\s*/,""))}</button>`).join("")}</div></div>
+</div>
     <div class="man">${D.secoes.map(x=>`<details id="man_${x.id}" data-txt="${esc(x.titulo+" "+x.html.replace(/<[^>]+>/g," ")).toLowerCase()}"${x.id===MAN.sec?" open":""}><summary>${esc(x.titulo)}</summary><div class="mb">${x.html}</div></details>`).join("")}</div>
     <div class="note" style="margin:10px 0">Texto do manual oficial. Dúvidas e sugestões: fale com o chefe do serviço.</div>`; }
 function manPos(){ if(!MAN.pos) return; MAN.pos=false; const el=document.getElementById("man_"+MAN.sec); if(el) setTimeout(()=>el.scrollIntoView({block:"start"}),30); }
@@ -952,14 +959,14 @@ const lrPode=()=>!!S.user&&(souRes()||isChefe());
 function lrLoad(){ if(LR.lst) return LR.lst; try{ LR.lst=JSON.parse(localStorage.getItem(LR.k)||"null"); }catch(e){ LR.lst=null; } if(!Array.isArray(LR.lst)){ LR.lst=lrSeed(); lrSave(); } return LR.lst; }
 function lrSave(){ try{ localStorage.setItem(LR.k,JSON.stringify(LR.lst)); }catch(e){} }
 function lrSeed(){ const d=n=>isoD(new Date(Date.now()-n*864e5)); return [
-  {id:"lr1",res:"R2 Ana",proc:"Ureteroscopia flexível + JJ",same:"000101",data:d(40),staff:"Dr. Fernando",fonte:"alta"},
-  {id:"lr2",res:"R2 Ana",proc:"RTU de próstata",same:"000102",data:d(25),staff:"Dr. Rodrigo",fonte:"alta"},
-  {id:"lr3",res:"R2 Ana",proc:"Postectomia",same:"000103",data:d(400),staff:"Dr. Fernando",fonte:"manual"},
-  {id:"lr4",res:"R3 Lucas",proc:"Nefrectomia radical videolaparoscópica",same:"000104",data:d(12),staff:"Dra. Helena R.",fonte:"alta"}]; }
+  {id:"lr1",res:"R2 Ana",nome:"José A. S.",proc:"Ureteroscopia flexível + JJ",same:"000101",data:d(40),staff:"Dr. Fernando",fonte:"alta"},
+  {id:"lr2",res:"R2 Ana",nome:"Antônio C. M.",proc:"RTU de próstata",same:"000102",data:d(25),staff:"Dr. Rodrigo",fonte:"alta"},
+  {id:"lr3",res:"R2 Ana",nome:"Pedro L. F.",proc:"Postectomia",same:"000103",data:d(400),staff:"Dr. Fernando",fonte:"manual"},
+  {id:"lr4",res:"R3 Lucas",nome:"Maria J. R.",proc:"Nefrectomia radical videolaparoscópica",same:"000104",data:d(12),staff:"Dra. Helena R.",fonte:"alta"}]; }
 function lrCirs(p){ const C=(p.cirurgias||[]).filter(c=>c&&c.data); return C.length?C:(p.status==="operado"&&p.procFeito&&p.procFeito.data?[p.procFeito]:[]); }
-function lrAlta(p){ const L=lrLoad(); lrCirs(p).forEach((c,i)=>{ if(!c.res) return; L.push({id:"lr"+uid(),res:c.res,proc:pfNome(c)||procNome(c.nome,c.outro,c.via),same:p.pront||"",data:isoD(new Date(c.data)),staff:c.staff||"",fonte:"alta"}); }); lrSave(); }
+function lrAlta(p){ const L=lrLoad(); lrCirs(p).forEach((c,i)=>{ if(!c.res) return; L.push({id:"lr"+uid(),res:c.res,nome:p.nome||"",proc:pfNome(c)||procNome(c.nome,c.outro,c.via),same:p.pront||"",data:isoD(new Date(c.data)),staff:c.staff||"",fonte:"alta"}); }); lrSave(); }
 function lrDe(nome){ const fixos=lrLoad().filter(x=>!nome||x.res===nome).map(x=>Object.assign({},x,{internado:false}));
-  const vivos=[]; S.patients.forEach(p=>lrCirs(p).forEach((c,i)=>{ if(c.res&&(!nome||c.res===nome)) vivos.push({id:"v"+p.id+"_"+i,res:c.res,proc:pfNome(c)||procNome(c.nome,c.outro,c.via),same:p.pront||"",data:isoD(new Date(c.data)),staff:c.staff||"",fonte:"internado",internado:true,pac:p.id}); }));
+  const vivos=[]; S.patients.forEach(p=>lrCirs(p).forEach((c,i)=>{ if(c.res&&(!nome||c.res===nome)) vivos.push({id:"v"+p.id+"_"+i,res:c.res,nome:p.nome||"",proc:pfNome(c)||procNome(c.nome,c.outro,c.via),same:p.pront||"",data:isoD(new Date(c.data)),staff:c.staff||"",fonte:"internado",internado:true,pac:p.id}); }));
   return [...fixos,...vivos].sort((a,b)=>a.data<b.data?1:-1); }
 const LR_COLS=[{h:"Data",w:12},{h:"Procedimento",w:40,t:"w"},{h:"SAME",w:12,leg:"Prontuário do paciente."},{h:"Staff",w:20},{h:"Residente",w:16},{h:"Origem",w:14,leg:"Alta = registrado no quadro e guardado na alta; Internado = paciente ainda internado; Manual = lançado pelo residente (cirurgia anterior ao app)."}];
 function vLR(){ const chefe=isChefe()&&!souRes(), nome=chefe?LR.res:S.user.nome, L=lrDe(nome), ano=x=>x.data.slice(0,4);
@@ -969,40 +976,44 @@ function vLR(){ const chefe=isChefe()&&!souRes(), nome=chefe?LR.res:S.user.nome,
   const form=a?`<div class="block"><h3>Lançar cirurgia anterior ao app</h3>
     <div class="field"><label for="lr_data">Data da cirurgia</label><input id="lr_data" type="date" max="${hj}" value="${esc(a.data||"")}"></div>
     <div class="field"><label for="lr_proc">Procedimento</label><input id="lr_proc" maxlength="120" value="${esc(a.proc||"")}"></div>
+    <div class="field"><label for="lr_nome">Paciente (primeiro nome e iniciais)</label><input id="lr_nome" maxlength="40" placeholder="Ex.: José A. S." value="${esc(a.nome||"")}"></div>
     <div class="field"><label for="lr_same">SAME do paciente</label><input id="lr_same" inputmode="numeric" maxlength="20" value="${esc(a.same||"")}"></div>
     <div class="field"><label for="lr_staff">Staff</label><select id="lr_staff"><option value="">Escolha</option>${(S.staff||[]).map(n=>`<option${a.staff===n?" selected":""}>${esc(n)}</option>`).join("")}</select></div>
-    ${LR.conf?`<div class="alert warn">Salvar ${esc(a.proc)} em ${pxBR?pxBR(a.data):a.data}, SAME ${esc(a.same)}, staff ${esc(a.staff)}?</div><div class="inline"><button class="btn sm" data-act="lrsalvar">Salvar</button><button class="btn sm ghost" data-act="lrvoltar">Voltar</button></div>`
+    ${LR.conf?`<div class="alert warn">Salvar ${esc(a.proc)} em ${pxBR(a.data)}, ${esc(a.nome)}, SAME ${esc(a.same)}, staff ${esc(a.staff)}?</div><div class="inline"><button class="btn sm" data-act="lrsalvar">Salvar</button><button class="btn sm ghost" data-act="lrvoltar">Voltar</button></div>`
       :`<div class="inline"><button class="btn sm" data-act="lrrev">Revisar e salvar</button><button class="btn sm ghost" data-act="lrcancel">Cancelar</button></div>`}</div>`:"";
-  return `${banner()}<div class="dhead"><div class="r"><button class="back" data-act="back">‹ Quadro</button><h2 style="font-size:17px">${chefe?"Cirurgias dos residentes":"Minhas cirurgias"}</h2></div></div>
+  return `${banner()}<div class="dhead"><div class="r"><button class="back" data-act="${chefe?"auditoria":"back"}">‹ ${chefe?"Auditoria":"Quadro"}</button><h2 style="font-size:17px">${chefe?"Cirurgias dos residentes":"Minhas cirurgias"}</h2></div></div>
   <div class="block"><div class="note">Entram as cirurgias em que o residente foi marcado como <b>Residente que operou</b> no quadro: as de pacientes internados aparecem na hora e ficam guardadas na alta. ${souRes()?"Cirurgias de antes do app podem ser lançadas por você.":""} <b>Simulação com dados fictícios.</b></div>
     ${chefe?`<div class="field" style="margin-top:8px"><label for="lr_res">Residente</label><select id="lr_res"><option value="">Todos</option>${resLst.map(n=>`<option${LR.res===n?" selected":""}>${esc(n)}</option>`).join("")}</select></div>`:""}
-    <div class="inline" style="margin-top:8px"><b>${L.length} cirurgia${L.length===1?"":"s"}</b>${L.length?`<button class="btn sm ghost" data-act="lrxls">Baixar Excel</button>`:""}${souRes()&&!a?`<button class="btn sm" data-act="lradd">+ Lançar cirurgia anterior</button>`:""}</div></div>
+    <div class="inline" style="margin-top:8px"><b>${L.length} cirurgia${L.length===1?"":"s"}</b>${L.length?`<button class="btn sm ghost" data-act="lrcopiar">Copiar lista</button>`:""}${souRes()&&!a?`<button class="btn sm" data-act="lradd">+ Lançar cirurgia anterior</button>`:""}</div></div>
   ${form}
   ${top.length?`<div class="block"><h3>Por procedimento</h3>${top.map(([k,n])=>`<div class="inline" style="justify-content:space-between;flex-wrap:nowrap;padding:3px 0"><span>${esc(k)}</span><b class="mono">${n}</b></div>`).join("")}</div>`:""}
-  <div class="block">${L.length?L.map(x=>`<div class="lrrow"><span class="mono small">${esc(x.data.split("-").reverse().join("/"))}</span><span><b>${esc(x.proc)}</b><br><span class="small muted">SAME ${esc(x.same||"-")} · ${esc(x.staff||"staff não informado")}${chefe&&!LR.res?" · "+esc(x.res):""}${x.internado?" · internado":x.fonte==="manual"?" · lançada pelo residente":""}</span>
+  <div class="block">${L.length?L.map(x=>`<div class="lrrow"><span class="mono small">${esc(x.data.split("-").reverse().join("/"))}</span><span><b>${esc(x.proc)}</b><br><span class="small muted">${esc(x.nome||"paciente")} · SAME ${esc(x.same||"-")} · ${esc(x.staff||"staff não informado")}${chefe&&!LR.res?" · "+esc(x.res):""}</span>
       ${x.fonte==="manual"&&souRes()?(LR.del===x.id?`<br><span class="small">Apagar este lançamento?</span> <button class="del" data-act="lrdelok" data-v="${esc(x.id)}">Apagar</button> <button class="del" data-act="lrdelnao">Não</button>`:`<br><button class="del" data-act="lrdel" data-v="${esc(x.id)}">apagar</button>`):""}</span></div>`).join(""):`<div class="note">Nenhuma cirurgia registrada${nome?" para "+esc(nome):""}.</div>`}</div>`; }
-function lrLerForm(){ const g=id=>{ const e=document.getElementById(id); return e?e.value.trim():""; }; return {data:g("lr_data"),proc:g("lr_proc"),same:g("lr_same"),staff:g("lr_staff")}; }
+function lrLerForm(){ const g=id=>{ const e=document.getElementById(id); return e?e.value.trim():""; }; return {data:g("lr_data"),proc:g("lr_proc"),nome:g("lr_nome"),same:g("lr_same"),staff:g("lr_staff")}; }
 document.addEventListener("change",ev=>{ const t=ev.target; if(t&&t.id==="lr_res"){ LR.res=t.value; render(); } },true);
 document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.closest("[data-act^=lr]"); if(!b) return; const a=b.dataset.act; ev.stopImmediatePropagation(); ev.preventDefault();
   if(a==="lrver"){ guard(()=>{ S.view="logres"; S.sel=null; S.base=null; LR.add=null; LR.conf=null; LR.del=null; LR.res=""; window.scrollTo(0,0); }); }
   else if(!lrPode()) return;
   else if(a==="lradd"&&souRes()){ LR.add={}; LR.conf=null; }
   else if(a==="lrcancel"){ LR.add=null; LR.conf=null; }
-  else if(a==="lrrev"&&LR.add){ const f=lrLerForm(); LR.add=f; if(!f.data||f.data>isoD(new Date())){ toast("Informe a data (não pode ser futura)"); return render(); } if(f.proc.length<3){ toast("Informe o procedimento"); return render(); } if(!sameN(f.same)){ toast("Informe o SAME"); return render(); } if(!f.staff){ toast("Escolha o staff"); return render(); } LR.conf=true; }
+  else if(a==="lrrev"&&LR.add){ const f=lrLerForm(); LR.add=f; if(!f.data||f.data>isoD(new Date())){ toast("Informe a data (não pode ser futura)"); return render(); } if(f.proc.length<3){ toast("Informe o procedimento"); return render(); } if(f.nome.length<2){ toast("Informe o primeiro nome e as iniciais do paciente"); return render(); } if(!sameN(f.same)){ toast("Informe o SAME"); return render(); } if(!f.staff){ toast("Escolha o staff"); return render(); } LR.conf=true; }
   else if(a==="lrvoltar"){ LR.conf=null; }
-  else if(a==="lrsalvar"&&LR.add&&LR.conf&&souRes()){ const f=LR.add; lrLoad().push({id:"lr"+uid(),res:S.user.nome,proc:f.proc.slice(0,120),same:f.same.slice(0,20),data:f.data,staff:f.staff,fonte:"manual"}); lrSave(); LR.add=null; LR.conf=null; toast("Cirurgia lançada"); }
+  else if(a==="lrsalvar"&&LR.add&&LR.conf&&souRes()){ const f=LR.add; lrLoad().push({id:"lr"+uid(),res:S.user.nome,nome:f.nome.slice(0,40),proc:f.proc.slice(0,120),same:f.same.slice(0,20),data:f.data,staff:f.staff,fonte:"manual"}); lrSave(); LR.add=null; LR.conf=null; toast("Cirurgia lançada"); }
   else if(a==="lrdel"){ LR.del=b.dataset.v; }
   else if(a==="lrdelnao"){ LR.del=null; }
   else if(a==="lrdelok"&&souRes()){ const v=b.dataset.v; LR.lst=lrLoad().filter(x=>!(x.id===v&&x.fonte==="manual"&&x.res===S.user.nome)); lrSave(); LR.del=null; toast("Lançamento apagado"); }
+  else if(a==="lrcopiar"){ const chefe=isChefe()&&!souRes(), nome=chefe?LR.res:S.user.nome, L=lrDe(nome);
+    const t=["Cirurgias "+(nome?"de "+nome:"dos residentes")+" ("+L.length+")",...L.map(x=>`${x.data.split("-").reverse().join("/")} · ${x.proc} · ${x.nome||"paciente"} · SAME ${x.same||"-"} · ${x.staff||"staff não informado"}${chefe&&!nome?" · "+x.res:""}`)].join("\n");
+    copiarTxt(t,"Lista copiada"); return; }
   else if(a==="lrxls"){ const chefe=isChefe()&&!souRes(), nome=chefe?LR.res:S.user.nome, L=lrDe(nome);
     XL.baixar("UroBase_cirurgias_"+(nome||"residentes").replace(/\W+/g,"_"),[{nome:"Cirurgias",titulo:"Cirurgias "+(nome?"de "+nome:"dos residentes"),cols:LR_COLS,rows:L.map(x=>[x.data.split("-").reverse().join("/"),x.proc,x.same,x.staff,x.res,x.internado?"Internado":x.fonte==="manual"?"Manual":"Alta"])},XL.legenda(LR_COLS)]); return; }
   render(); },true);
 
 /* ===== Mapa > Urgência: lista de quem aguarda cirurgia (TESTE 21/12) ===== */
-function agLista(){ return S.patients.filter(p=>p.status==="aguardando"&&(p.tipo||"urgencia")!=="eletivo").sort((a,b)=>(a.dih||"9")<(b.dih||"9")?-1:(a.dih||"9")>(b.dih||"9")?1:0); }
+function agLista(){ return ordenar(S.patients).q.filter(p=>p.status==="aguardando"&&!eletivo(p)&&(p.tipo||"urgencia")==="urgencia").sort((a,b)=>(a.dih||"9")<(b.dih||"9")?-1:(a.dih||"9")>(b.dih||"9")?1:0); }
 function agListaHtml(){ const L=agLista();
   return `<div class="block"><h3>Aguardando cirurgia (${L.length})</h3><div class="note">Urgências internadas que aguardam cirurgia, da internação mais antiga para a mais recente.</div>
-    ${L.length?`<ol class="aglst">${L.map((p,i)=>`<li><span class="n">${i+1}.</span><span><button class="del" style="text-align:left" data-act="urgabrir" data-id="${p.id}"><b>${esc(p.nome)}</b></button> <span class="mono small muted">${esc(p.pront||"")}</span><br><span class="small">${esc(p.proc?procNome(p.proc,p.procOutro,p.procVia):"cirurgia a definir")}</span></span><span class="d">D${p.dih?dCal(p.dih)+1:"?"}</span></li>`).join("")}</ol>`:`<div class="note">Ninguém aguardando cirurgia.</div>`}</div>`; }
+    ${L.length?`<button type="button" class="btn sm ghost" style="margin:6px 0" data-act="urgagcop">Copiar lista</button><ol class="aglst">${L.map((p,i)=>`<li><span class="n">${i+1}.</span><span><button class="del" style="text-align:left" data-act="urgabrir" data-id="${p.id}"><b>${esc(p.nome)}</b></button> <span class="mono small muted">${esc(p.pront||"")}</span><br><span class="small">${esc(p.proc?procNome(p.proc,p.procOutro,p.procVia):"cirurgia a definir")}</span></span><span class="d">D${p.dih?dCal(p.dih)+1:"?"}</span></li>`).join("")}</ol>`:`<div class="note">Ninguém aguardando cirurgia.</div>`}</div>`; }
 
 /* ===== Pareceres: mesmo paciente pedido de novo em 7 dias (TESTE 21/12) ===== */
 const PX_REP_DIAS=7;
@@ -1018,6 +1029,38 @@ function pxRepHtml(x){ const R=pxRepetidos(x); if(!R.length) return "";
     L.push(Object.assign(JSON.parse(JSON.stringify(a)),{id:"px6",st:"pendente",resp:null,recebido:d.toISOString(),origem:"UPA Samambaia",data:isoD(d),hora:pad(d.getHours())+":"+pad(d.getMinutes()),
       medico:"Dra. Lia Prado (fictícia)",crm:"10006-DF",duvida:"Dor lombar persistente apesar da medicação. Paciente voltou à UPA.",chegou:null,chegouLocal:null})); }
   return L; }; }
+
+
+/* ===== Evolução e Registro: blocos resumidos com Editar (TESTE 22/12) ===== */
+function qEdOn(p,k){ return !!(S.qEd&&S.qEd.pid===p.id&&S.qEd.k[k]); }
+function qBloco(p,k,tit,attr,resumo,completo,forcar){ const ed=forcar||qEdOn(p,k);
+  return `<div class="block" ${attr||""}><div class="qhd"><h3>${tit}</h3>${forcar?"":`<button type="button" class="${ed?"del":"btn sm ghost"}" data-act="qed" data-v="${k}">${ed?"Concluir":"Editar"}</button>`}</div>${ed?completo:`<div class="qres">${resumo}</div>`}</div>`; }
+function qResTipo(p){ if(!eletivo(p)) return "Urgência"; const e=p.elet||{}, n=(p.suspensoes||[]).length;
+  return `Eletiva${e.data?" · "+dataBR_(e.data)+(e.turno?" "+e.turno.toLowerCase():""):" · <span style=\"color:var(--warn)\">sem data</span>"}${n?` · ${n} suspens${n>1?"ões":"ão"}`:""}`; }
+function qResPrio(p,s,pz,semMotivo){ const out=[`<span class="pill big ${p.nivel}">${p.nivel||"—"}</span>`];
+  if(!s.fora&&s.nivel&&s.nivel!==p.nivel) out.push(`<span class="small">App sugere <b>${s.nivel}</b></span>`);
+  let h=`<div class="inline">${out.join(" ")}</div>`;
+  if(pz&&!pz.semDecisao) h+=`<div class="small" style="margin-top:6px">${cap(pz.label)} desde ${fmtDT(pz.start)} · <b>${pz.rest>=0?"restam "+fmtDur(pz.rest):"estourado "+fmtDur(-pz.rest)}</b></div>`;
+  if(semMotivo) h+=`<div class="alert warn" style="margin-top:8px">Prazo estourado sem motivo registrado. Toque em Editar para registrar.</div>`;
+  return h; }
+function qResCond(p,c){ const L=[`<b>${esc(p.cond==="outro"&&p.condOutro?p.condOutro:c.nome)}</b>${p.lado?" · "+(p.lado==="Bil"?"bilateral":p.lado==="D"?"direita":"esquerda"):""}`];
+  if(c.obstr&&p.causa) L.push("Causa: "+esc(p.causa==="Outra"?(p.causaOutro||"outra"):p.causa));
+  if(p.cond==="onco"&&p.oncoSitio) L.push("Sítio: "+esc(p.oncoSitio==="Outro"?(p.oncoOutro||"outro"):p.oncoSitio));
+  if(temCalc(p)){ const K=calcs(p); if(K.length) L.push("Cálculos: "+K.map(k=>`${k.lado==="D"?"D":k.lado==="E"?"E":"?"} ${esc(k.loc||"local?")} ${k.mm?mmTxt(k.mm)+" mm":"<span style=\"color:var(--warn)\">sem diâmetro</span>"}${k.alvo?"":" (associado)"}`).join("; ")); }
+  if(p.cond==="torcao"){ const tt=torcaoT(p); L.push(tt?`Torção: <b>${tt.faixa}</b> (${fmtDur(tt.h)})`:`<span style="color:var(--warn)">Início da dor não informado</span>`); }
+  const g=(c.flags||[]).filter(f=>has(p,f)).map(f=>esc(FLAGS[f])), a=Object.entries(FLAGS4).filter(([f])=>has(p,f)).map(([,t])=>esc(t));
+  L.push(g.length?"Gatilhos: "+g.join(", "):"Sem gatilhos marcados");
+  if(a.length) L.push(`<span style="color:var(--crit)"><b>Sinais de alerta:</b> ${a.join(", ")}</span>`);
+  return L.join("<br>"); }
+function parLigado(p){ return pareceres(p).length>0||!!(S.parOn&&S.parOn[p.id]); }
+function parSwitch(p){ const tem=pareceres(p).length>0, on=parLigado(p);
+  return `<span class="inline" style="flex-wrap:nowrap;gap:6px"><span class="small muted">${on?"Ativado":"Desativado"}</span><button type="button" class="sw" role="switch" aria-checked="${on}" aria-label="Pareceres solicitados" data-act="parsw" ${tem?"disabled title=\"Remova os pareceres para desativar\"":""}></button></span>`; }
+document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.closest("[data-act=qed],[data-act=parsw]"); if(!b) return; ev.stopImmediatePropagation(); ev.preventDefault();
+  const p=S.patients.find(x=>x.id===S.sel); if(!p) return;
+  if(b.dataset.act==="qed"){ if(!S.qEd||S.qEd.pid!==p.id) S.qEd={pid:p.id,k:{}}; S.qEd.k[b.dataset.v]=!S.qEd.k[b.dataset.v]; }
+  else { if(pareceres(p).length) return; S.parOn=S.parOn||{}; S.parOn[p.id]=!S.parOn[p.id]; }
+  render(); },true);
+function copiarTxt(t,ok){ try{ navigator.clipboard.writeText(t).then(()=>toast(ok||"Copiado"),()=>toast("O navegador bloqueou a cópia")); }catch(e){ toast("O navegador bloqueou a cópia"); } }
 
 /* ---------- telas ---------- */
 const app=document.getElementById("app");
@@ -1133,7 +1176,7 @@ function vList(){
   const lf=porLeito?[...qf,...ef,...ff].sort((a,b)=>ordLeitoG(a)-ordLeitoG(b)||String(ordLeitoK(a)).localeCompare(String(ordLeitoK(b)),"pt",{numeric:true})):[];
   const now=new Date();
   return `${banner()}<header class="top">
-    <div class="toprow"><div><h1 class="brand">Uro<span>Base</span></h1><div class="small muted">${pad(now.getDate())}/${pad(now.getMonth()+1)} · ${S.patients.length} internados${podeMapa()?` · <button class="del" data-act="mapa">Mapa cirúrgico</button>`:""}${escPode()?` · <button class="del" data-act="escala">Escala</button>`:""}${["staff","res"].includes(S.role)?(()=>{const d=djPend();return ` · <button class="del" data-act="pqver">Pesquisa</button> · <button class="del" data-act="djver">Duplo J${d.n?` (${d.n}${d.venc?`, ${d.venc} vencido${d.venc>1?"s":""}`:""})`:""}</button>`;})():""}${lrPode()?` · <button class="del" data-act="lrver">${souRes()?"Minhas cirurgias":"Cirurgias dos residentes"}</button>`:""}${S.role==="staff"?` · <button class="del" data-act="equipe">Usuários</button>${isChefe()?` · <button class="del" data-act="auditoria">Auditoria</button>`:""}`:""}</div>${pxBotao()}</div>${roleSeg()}</div>
+    <div class="toprow"><div><h1 class="brand">Uro<span>Base</span></h1><div class="small muted">${pad(now.getDate())}/${pad(now.getMonth()+1)} · ${S.patients.length} internados${podeMapa()?` · <button class="del" data-act="mapa">Mapa cirúrgico</button>`:""}${escPode()?` · <button class="del" data-act="escala">Escala</button>`:""}${["staff","res"].includes(S.role)?(()=>{const d=djPend();return ` · <button class="del" data-act="pqver">Pesquisa</button> · <button class="del" data-act="djver">Duplo J${d.n?` (${d.n}${d.venc?`, ${d.venc} vencido${d.venc>1?"s":""}`:""})`:""}</button>`;})():""}${souRes()?` · <button class="del" data-act="lrver">Minhas cirurgias</button>`:""}${S.role==="staff"?` · <button class="del" data-act="equipe">Usuários</button>${isChefe()?` · <button class="del" data-act="auditoria">Auditoria</button>`:""}`:""}</div>${pxBotao()}</div>${roleSeg()}</div>
     <div class="counts">${counts.map(([l,n])=>`<span class="count"><span class="pill ${l}">${l}</span><span class="mono">${n}</span></span>`).join("")}${el.length?`<span class="count"><span class="pill fora">ELET</span><span class="mono">${el.length}</span></span>`:""}${f.length?`<span class="count"><span class="pill fora">PÓS</span><span class="mono">${f.length}</span></span>`:""}</div>
     <div class="flmenu"><button type="button" class="btn sm ${nAt?"":"ghost"}" data-act="flmenu" aria-expanded="${!!S.flOpen}">Filtros${nAt?` (${nAt})`:""} ${S.flOpen?"▴":"▾"}</button>
       <span class="small muted" style="flex:1;min-width:0">${nAt?esc([...(fMeus?[[0,"Meus pacientes"]]:[]),...fLoc,...fSit].map(x=>x[1]).join(" + "))+` · ${qf.length+ff.length+ef.length} paciente${qf.length+ff.length+ef.length===1?"":"s"}`:"Todos os pacientes"} · ${porLeito?"ordem por leito":"ordem por gravidade"}</span>
@@ -1286,7 +1329,7 @@ function tCirurgia(p){
       ${p.procFeito&&p.procFeito.nome?`<div class="small" style="margin-top:6px">Na evolução: <b>${esc(pfNome(p.procFeito))}</b></div>`:`<div class="alert warn" style="margin-top:6px">Marque o procedimento realizado.</div>`}</div>
       <div class="row2"><div class="field"><label for="f_pfd">Data</label><input id="f_pfd" type="datetime-local" data-f="procFeito.data" value="${p.procFeito?toLocal(p.procFeito.data):toLocal(new Date().toISOString())}"></div></div>
       <div class="field"><span class="flabel">Residente que operou</span><div class="chips">${S.res.map(n=>`<button type="button" class="chip" data-act="pfset" data-k="res" data-v="${esc(n)}" aria-pressed="${p.procFeito&&p.procFeito.res===n}">${esc(n)}</button>`).join("")}</div></div>
-      <div class="field"><span class="flabel">Staff que operou</span><div class="chips">${S.staff.map(n=>`<button type="button" class="chip" data-act="pfset" data-k="staff" data-v="${esc(n)}" aria-pressed="${p.procFeito&&p.procFeito.staff===n}">${esc(n)}</button>`).join("")}</div></div>`:""}
+      <div class="field"><span class="flabel">Staff principal</span><div class="chips">${S.staff.map(n=>`<button type="button" class="chip" data-act="pfset" data-k="staff" data-v="${esc(n)}" aria-pressed="${p.procFeito&&p.procFeito.staff===n}">${esc(n)}</button>`).join("")}</div></div>`:""}
   </div>
 `;
 }
@@ -1304,22 +1347,21 @@ function tQuadro(p){
   const procOpts=withOutro(c.procs);
   const ab=atbs(p), abN=ab.map(x=>x.nome), extras=abN.filter(n=>!ATB.includes(n));
   return `
-  <div class="block"><h3>Tipo de internação</h3><div class="chips">${[["urgencia","Urgência"],["eletivo","Eletiva (cirurgia programada)"]].map(([v,t])=>`<button type="button" class="chip" data-act="tipo" data-v="${v}" aria-pressed="${(p.tipo||"urgencia")===v}">${t}</button>`).join("")}</div>
+  ${qBloco(p,"tipo","Tipo de internação","",qResTipo(p),`<div class="chips">${[["urgencia","Urgência"],["eletivo","Eletiva (cirurgia programada)"]].map(([v,t])=>`<button type="button" class="chip" data-act="tipo" data-v="${v}" aria-pressed="${(p.tipo||"urgencia")===v}">${t}</button>`).join("")}</div>
     ${eletivo(p)?(()=>{const e=p.elet||{};const sus=p.suspensoes||[];const passou=e.data&&p.status==="aguardando"&&new Date(e.data+"T23:59")<new Date();
       return `<div class="row2"><div class="field"><label for="f_eld">Data da cirurgia</label><input id="f_eld" type="date" data-f="elet.data" value="${e.data||""}"></div>
         <div class="field"><span class="flabel">Turno</span><div class="chips">${["Manhã","Tarde"].map(o=>`<button type="button" class="chip" data-act="set" data-f="elet.turno" data-v="${o}" aria-pressed="${e.turno===o}">${o}</button>`).join("")}</div></div></div>
       <div class="note">Paciente eletivo não recebe nível P0–P4 nem prazo. Quando operar, marque "Operado" em Decisão cirúrgica.</div>
       ${p.status==="aguardando"&&e.data?`<div class="field"><span class="flabel">${passou?"A data passou sem cirurgia registrada. Foi suspensa? Motivo:":"Se a cirurgia for suspensa, registre o motivo:"}</span><div class="chips">${MOTIVO_SUSP.map(o=>`<button type="button" class="chip" data-act="susp" data-v="${o}">${o}</button>`).join("")}</div></div>`:""}
-      ${sus.length?`<div class="field"><span class="flabel">Suspensões</span><ul class="log">${sus.map(x=>`<li><span class="mono">${dataBR_(x.data)}${x.turno?" "+x.turno.toLowerCase():""}</span> · ${esc(x.motivo)}</li>`).join("")}</ul></div>`:""}`;})():""}</div>
-  <div class="block" ${eletivo(p)?"hidden":""}><h3>Prioridade cirúrgica</h3>
+      ${sus.length?`<div class="field"><span class="flabel">Suspensões</span><ul class="log">${sus.map(x=>`<li><span class="mono">${dataBR_(x.data)}${x.turno?" "+x.turno.toLowerCase():""}</span> · ${esc(x.motivo)}</li>`).join("")}</ul></div>`:""}`;})():""}`)}
+  ${qBloco(p,"prio","Prioridade cirúrgica",eletivo(p)?"hidden":"",qResPrio(p,s,pz,!!estouro),`
     ${s.fora?`<div class="note">${esc(s.motivos[0])}</div>`:`<div class="sug"><div><div class="lbl">Sugerido pelo app</div><span class="pill big ${s.nivel}">${s.nivel}</span></div><ul class="why">${s.motivos.map(m=>`<li>${esc(m)}</li>`).join("")}</ul></div>`}
     <div class="field"><span class="flabel">Nível registrado ${S.role==="res"?"(só o staff muda)":""}</span><div class="chips">${lvBtns}</div>${S.role==="res"?`<div class="note">Se o app sugerir outro nível ou o quadro clínico mudar, avise o staff.</div>`:""}</div>
     ${pend}
     ${pz&&!pz.semDecisao?`<div class="prazo"><div class="inline" style="justify-content:space-between"><span class="muted">${cap(pz.label)} desde ${fmtDT(pz.start)}</span><span class="mono">${pz.rest>=0?"restam "+fmtDur(pz.rest):"estourado "+fmtDur(-pz.rest)}</span></div><div class="bar ${pz.frac>=1?"crit":pz.frac>=.75?"warn":""}"><i style="width:${Math.min(100,Math.round(pz.frac*100))}%"></i></div></div>`:""}
     ${estouro}
-    <div class="note">O app sugere e lembra. Quem classifica e assina é o urologista responsável.</div>
-  </div>
-  <div class="block"><h3>Condição e gatilhos</h3>
+    <div class="note">O app sugere e lembra. Quem classifica e assina é o urologista responsável.</div>`,!!pend)}
+  ${qBloco(p,"cond","Condição e gatilhos","",qResCond(p,c),`
     <div class="field"><label for="f_cond">Condição</label><select id="f_cond" data-f="cond">${Object.entries(COND).map(([k,x])=>`<option value="${k}" ${p.cond===k?"selected":""}>${esc(x.nome)}</option>`).join("")}</select></div>
     ${p.cond==="outro"?`<div class="field"><label for="f_condOutro">Qual condição?</label><input id="f_condOutro" data-f="condOutro" placeholder="Descreva a condição" maxlength="80" autocomplete="off" value="${esc(p.condOutro||"")}"><span class="note">Aparece no card e no diagnóstico da evolução.</span></div>`:""}
     ${p.cond==="tx_renal"?(()=>{const T=p.tx||{};return `<div class="field"><label for="f_txd">Data do transplante</label><input id="f_txd" type="date" data-f="tx.data" value="${esc(T.data||"")}"></div>
@@ -1350,8 +1392,7 @@ function tQuadro(p){
     ${p.cond==="torcao"?(()=>{const tt=torcaoT(p);return `<div class="field"><label for="f_dor">Início da dor (data e hora)</label><div class="inline" style="flex-wrap:nowrap"><input id="f_dor" type="datetime-local" data-f="inicioDor" value="${p.inicioDor?toLocal(p.inicioDor):""}"></div>
       ${tt?`<div class="inline"><span class="tag ${tt.cls}" style="font-size:14px;padding:4px 12px"><b>${tt.faixa}</b></span><span class="small">${fmtDur(tt.h)} ${tt.op?"do início da dor até a cirurgia":"desde o início da dor"}</span></div>`:`<span class="note">Informe a hora para o app calcular a faixa: < 6 h, 6–24 h ou > 24 h.</span>`}</div>`;})():""}
     ${c.flags.length?`<div class="field"><span class="flabel">Gatilhos da condição</span><div class="chips">${c.flags.map(f=>`<button type="button" class="chip" data-act="flag" data-v="${f}" aria-pressed="${has(p,f)}">${esc(FLAGS[f])}</button>`).join("")}</div></div>`:""}
-    <div class="field"><span class="flabel">Sinais de alerta (pedem reavaliação imediata do staff)</span><div class="chips">${Object.entries(FLAGS4).map(([f,t])=>`<button type="button" class="chip flag4" data-act="flag" data-v="${f}" aria-pressed="${has(p,f)}">${esc(t)}</button>`).join("")}</div></div>
-  </div>
+    <div class="field"><span class="flabel">Sinais de alerta (pedem reavaliação imediata do staff)</span><div class="chips">${Object.entries(FLAGS4).map(([f,t])=>`<button type="button" class="chip flag4" data-act="flag" data-v="${f}" aria-pressed="${has(p,f)}">${esc(t)}</button>`).join("")}</div></div>`)}
   <div class="block"><h3>Clínica de hoje</h3>
     <div class="field"><span class="flabel">Estado geral</span>${chips("clinica.estado",ESTADO,cl.estado)}</div>
     <div class="field"><span class="flabel">Dor</span>${chips("clinica.dor",DOR,cl.dor)}</div>
@@ -1392,16 +1433,15 @@ function tQuadro(p){
       <datalist id="dl_atb">${ATB.map(n=>`<option value="${esc(n)}">`).join("")}</datalist>
       <span class="note">Ex.: antibiótico da UPA ou de internação anterior. Datas opcionais.</span></div>
   </div>
-  <div class="block"><h3>Pareceres solicitados</h3>
-    ${pareceres(p).length?"":`<div class="small muted">Nenhum parecer de outra especialidade.</div>`}
+  <div class="block"><div class="qhd"><h3>Pareceres solicitados</h3>${parSwitch(p)}</div>${parLigado(p)?`
     ${pareceres(p).map((x,i)=>`<div class="calcbox"><div class="inline" style="flex-wrap:nowrap"><b class="small" style="flex:1">${esc(x.esp)}</b><span class="small muted">${x.pedido?"pedido "+fmtD(x.pedido):""}</span><button type="button" class="btn sm ghost" data-act="pardel" data-v="${i}" aria-label="Remover parecer ${esc(x.esp)}">Remover</button></div>
       <label for="f_parr${i}" class="small">Resposta</label><textarea id="f_parr${i}" data-parr="${i}" rows="3" placeholder="Em branco = aguardando resposta">${esc(x.resp||"")}</textarea></div>`).join("")}
     <div class="row2"><div class="field"><label for="f_pare">Especialidade</label><input id="f_pare" list="dl_esp" maxlength="60" autocomplete="off" placeholder="Ex.: Cardiologia"></div>
       <div class="field"><label for="f_pard">Data do pedido</label><input id="f_pard" type="date" value="${toLocal(new Date().toISOString()).slice(0,10)}"></div></div>
     <datalist id="dl_esp">${ESPS.map(n=>`<option value="${n}">`).join("")}</datalist>
     <button type="button" class="btn sm" data-act="paradd">Solicitar parecer</button>
-    <button type="button" class="btn sm ghost" data-act="tab" data-v="pareceres">Abrir aba Pareceres</button></div>
-  <div class="block"><h3>Cirurgia</h3><div class="small">${p.status==="operado"?(p.procFeito&&p.procFeito.nome?`Operado: <b>${esc(pfNome(p.procFeito))}</b>`:`<span class="alert warn">Operado, sem procedimento marcado.</span>`):p.status==="conservador"?"Conduta conservadora.":`Aguardando: <b>${p.proc?esc(procNome(p.proc,p.procOutro,p.procVia)):"procedimento a definir"}</b>${p.decisao?" · decisão em "+fmtDT(p.decisao):" · sem hora da decisão"}`}</div>
+    <button type="button" class="btn sm ghost" data-act="tab" data-v="pareceres">Abrir aba Pareceres</button>`:""}</div>
+  <div class="block" hidden><h3>Cirurgia</h3><div class="small">${p.status==="operado"?(p.procFeito&&p.procFeito.nome?`Operado: <b>${esc(pfNome(p.procFeito))}</b>`:`<span class="alert warn">Operado, sem procedimento marcado.</span>`):p.status==="conservador"?"Conduta conservadora.":`Aguardando: <b>${p.proc?esc(procNome(p.proc,p.procOutro,p.procVia)):"procedimento a definir"}</b>${p.decisao?" · decisão em "+fmtDT(p.decisao):" · sem hora da decisão"}`}</div>
     <button class="btn sm ghost" style="margin-top:6px" data-act="tab" data-v="cirurgia">Decisão e registro na aba Cirurgia</button></div>
   <div class="block"><h3>Plano</h3>${chips("plano",PLANO,p.plano,true)}
     <div class="field"><label for="f_obs">Complemento (opcional)</label><textarea id="f_obs" data-f="obs" rows="3">${esc(p.obs)}</textarea></div></div>
@@ -1428,7 +1468,7 @@ function tQuadro(p){
         <div class="chips">${loc("svd",sv.local)}</div></div>`:""}</div>
     <div class="field"><button type="button" class="chip" data-act="orout" aria-pressed="${p.orientOutra!=null}">Outra orientação</button>
       ${p.orientOutra!=null?`<input id="f_oro" data-f="orientOutra" placeholder="Descreva a orientação" maxlength="200" value="${esc(p.orientOutra)}">`:""}</div></div>`;})()}
-  <div class="block"><div class="inline" style="justify-content:space-between"><span class="note">Quadro pronto? Gere o texto para colar no MV.</span><button class="btn sm" data-act="tab" data-v="evolucao">Ver evolução</button></div></div>`;
+`;
 }
 
 function tExames(p){
@@ -1791,20 +1831,25 @@ function vUrg(){ const d=urgDia(), L=urgLst(d), st=urgStaff(), dt=new Date(d+"T1
     <div class="small muted" style="margin-top:8px">${L.length} paciente${L.length===1?"":"s"} no mapa · ${nop} operado${nop===1?"":"s"}</div>
     <div class="note">${st?"Só o staff inclui, ordena e retira. A ordem é a sequência de sala.":"Só o staff altera este mapa."} Some sozinho 3 dias depois da data.</div>
     ${st&&!URG.sel?`<button class="btn" style="width:100%;margin-top:10px" data-act="urgsel">+ Escolher pacientes do quadro</button>`:""}
-    ${L.length?`<button class="btn ghost" style="width:100%;margin-top:8px" data-act="urgxls">Baixar lista (Excel)</button>`:""}</div>
+    ${L.length?`<button class="btn ghost" style="width:100%;margin-top:8px" data-act="urgcop">Copiar lista</button>`:""}</div>
   ${st&&URG.sel?urgEscolher(d):""}
   <div class="block">${L.length?`<ul class="log">${L.map((x,i)=>urgLinha(x,i,L.length,st)).join("")}</ul>`:`<div class="note">Nenhum paciente no mapa de urgência deste dia.</div>`}</div>`; }
 function urgPacBox(p){ if(!["staff","res"].includes(S.role)) return ""; const i=urgDe(p), st=urgStaff();
   if(i<0&&!st) return "";
   return `<div class="block"><h3>Mapa de urgência</h3>${i>=0?`<div class="note">No mapa de urgência de hoje, ${i+1}º da lista.</div>${st?`<button class="btn sm ghost" data-act="urgver">Ver mapa de urgência</button>`:""}`:`<button class="btn sm" data-act="urgpac" data-id="${p.id}">Colocar no mapa de urgência de hoje</button>`}</div>`; }
 document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.closest("[data-act^=urg]"); if(!b) return; const a=b.dataset.act;
-  if(!["urgnav","urgsel","urgtog","urgadd","urgcancel","urgmov","urgdel","urgdelok","urgnao","urgabrir","urgpac","urgver","urgtodos","urgxls","urguti"].includes(a)) return;
+  if(!["urgnav","urgsel","urgtog","urgadd","urgcancel","urgmov","urgdel","urgdelok","urgnao","urgabrir","urgpac","urgver","urgtodos","urgxls","urguti","urgcop","urgagcop"].includes(a)) return;
   ev.stopImmediatePropagation(); ev.preventDefault(); const d=urgDia(), L=urgLst(d), x=L.find(y=>y.id===b.dataset.id), st=urgStaff();
   const novo=(pac,dia,k)=>({id:uid(),data:dia,pac,ordem:k,obs:"",por:S.user.nome,em:new Date().toISOString()});
   if(a==="urgnav"){ const v=+b.dataset.v; S.urgDia=v?diaMais(d,v):urgHoje(); URG.sel=null; URG.conf=null; }
   else if(a==="urgsel"&&st){ URG.sel=[]; URG.todos=false; }
   else if(a==="urgtodos"){ URG.todos=true; }
   else if(a==="urgxls"){ urgXls(d); return; }
+  else if(a==="urgcop"){ const t=["Mapa de urgência – "+ddmm(d)+"/"+d.slice(0,4),...L.map((x,i)=>{ const p=S.patients.find(y=>y.id===x.pac); if(!p) return `${i+1}. (já teve alta)`;
+      const op=urgOperado(p,d), proc=op&&p.procFeito?pfNome(p.procFeito):p.proc?procNome(p.proc,p.procOutro,p.procVia):"a definir";
+      return `${i+1}. ${p.nome||""} · SAME ${p.pront||"-"} · ${locTxt(p)} · ${proc}${op?" (operado)":""}${x.uti?" · UTI pós-op":""}${x.obs?" · "+x.obs:""}`; })].join("\n");
+    acLog("csv","","copiou mapa de urgência "+ddmm(d)); copiarTxt(t,"Lista copiada"); return; }
+  else if(a==="urgagcop"){ const L2=agLista(); copiarTxt(["Aguardando cirurgia ("+L2.length+")",...L2.map((p,i)=>`${i+1}. ${p.nome||""} · SAME ${p.pront||"-"} · ${p.proc?procNome(p.proc,p.procOutro,p.procVia):"cirurgia a definir"} · D${p.dih?dCal(p.dih)+1:"?"}`)].join("\n"),"Lista copiada"); return; }
   else if(a==="urgcancel"){ URG.sel=null; }
   else if(a==="urgtog"&&URG.sel){ const id=b.dataset.id; URG.sel=URG.sel.includes(id)?URG.sel.filter(y=>y!==id):[...URG.sel,id]; }
   else if(a==="urgadd"&&st&&URG.sel&&URG.sel.length){ const base=L.reduce((m,y)=>Math.max(m,y.ordem||0),0), ids=urgOrd(S.patients.filter(p=>URG.sel.includes(p.id))).map(p=>p.id);
@@ -2342,6 +2387,7 @@ function vAudit(){
   const mot={};A.forEach(r=>r.estouros.forEach(e=>{const k=/^Outro:/.test(e.motivo)?"Outro":e.motivo; mot[k]=(mot[k]||0)+1;}));
   const elA=A.filter(r=>r.tipo==="Eletiva"), elS=elA.filter(r=>r.suspensoes&&r.suspensoes.length).length;
   return `${banner()}<div class="dhead"><div class="r"><button class="back" data-act="back">‹ Quadro</button><h2 style="font-size:17px">Auditoria</h2></div></div>
+  <div class="block"><button type="button" class="btn ghost" style="width:100%" data-act="lrver">🩺 Cirurgias dos residentes</button></div>
   <div class="block"><div class="note">Na alta, o app apaga nome, leito, exames e evoluções. Fica só o SAME e os dados de processo abaixo. O SAME identifica o paciente para quem tem acesso ao hospital: pela LGPD isso é dado pseudonimizado, não anônimo, e entra na consulta ao DPO.</div></div>
   ${vAudResumo()}
   ${audMapaBloco()}
@@ -2733,14 +2779,17 @@ function relAlta(p,af){
   return L.join("\n"); }
 function tReg(p){
   const hist=(p.hist||[]).slice().reverse();
-  return `<form class="block" id="fid"><h3>Identificação</h3>
+  if(!qEdOn(p,"id")) return `<div class="block"><div class="qhd"><h3>Identificação</h3><button type="button" class="btn sm ghost" data-act="qed" data-v="id">Editar</button></div>
+    <div class="qres"><b>${esc(locTxt(p))}</b> · ${esc(p.nome)}<br>SAME <span class="mono">${esc(p.pront||"-")}</span> · internado em ${p.dih?fmtDT(p.dih):"-"}${p.judicial?`<br>⚖ Judicializado${p.judicial.prazo?" · prazo "+fmtDT(p.judicial.prazo):""}`:""}</div></div>`+tRegResto(p,hist);
+  return `<form class="block" id="fid"><div class="qhd"><h3>Identificação</h3><button type="button" class="del" data-act="qed" data-v="id">Fechar edição</button></div>
     ${locForm("i",p)}
     <div class="field"><label for="i_pront">Prontuário / SAME</label><input id="i_pront" value="${esc(p.pront)}"></div>
     <div class="field"><label for="i_nome">Primeiro nome + iniciais</label><input id="i_nome" value="${esc(p.nome)}"></div>
     <div class="field"><label for="i_dih">Internação</label><input id="i_dih" type="datetime-local" value="${toLocal(p.dih)}"></div>
     <div class="row2"><div class="field"><label for="i_jud">Judicializado</label><select id="i_jud"><option value="nao">Não</option><option value="sim" ${p.judicial?"selected":""}>Sim (decisão judicial)</option></select></div>
     <div class="field" id="i_wj" ${p.judicial?"":"hidden"}><label for="i_jprazo">Prazo da decisão (opcional)</label><input id="i_jprazo" type="datetime-local" value="${p.judicial&&p.judicial.prazo?toLocal(p.judicial.prazo):""}"></div></div>
-    <button class="btn sm" type="submit">Salvar identificação</button></form>
+    <button class="btn sm" type="submit">Salvar identificação</button></form>`+tRegResto(p,hist); }
+function tRegResto(p,hist){ return `
   <div class="block"><h3>Mudanças de nível</h3>${hist.length?`<ul class="log">${hist.map(h=>`<li><span class="mono">${fmtDT(h.em)}</span> · ${esc(h.por)}: ${h.de?esc(h.de)+" → ":""}<b>${esc(h.para)}</b><div class="muted small">${esc(h.motivo||"")}</div></li>`).join("")}</ul>`:`<div class="note">Nenhuma mudança registrada.</div>`}</div>
   <div class="block"><h3>Prazos estourados</h3>${(p.estouros||[]).length?`<ul class="log">${p.estouros.map(x=>`<li><span class="mono">${fmtDT(x.em)}</span> · ${esc(x.motivo)} <span class="muted small">(${esc(x.por)})</span></li>`).join("")}</ul>`:`<div class="note">Nenhum.</div>`}
     <div class="note">Esse registro vira o indicador de gestão: tempo decisão → sala por nível e motivo de atraso.</div></div>
@@ -3349,7 +3398,7 @@ document.addEventListener("submit",ev=>{
       if(js){ const pr=jp?fromLocal(jp):null; if(!p.judicial||p.judicial.prazo!==pr) p.judicial={em:(p.judicial&&p.judicial.em)||new Date().toISOString(),por:(p.judicial&&p.judicial.por)||roleName(S.role),prazo:pr}; }
       else if(p.judicial) delete p.judicial; }
     const n=document.getElementById("i_nome").value.trim(); if(n) p.nome=n; const d=document.getElementById("i_dih").value; if(d) p.dih=fromLocal(d);
-    touch(p); save(); render(); toast("Identificação salva");
+    touch(p); if(S.qEd&&S.qEd.pid===p.id) S.qEd.k.id=false; save(); render(); toast("Identificação salva");
   }
 });
 
