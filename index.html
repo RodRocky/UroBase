@@ -1103,7 +1103,7 @@ function render(){
   if(S.askNext) { if(isDirty()) app.insertAdjacentHTML("beforeend",vAsk()); else { const f=S.askNext; S.askNext=null; f(); render(); } }
 }
 function scrollMx(){const hs=app.querySelector(".hscroll"); if(hs) hs.scrollLeft=hs.scrollWidth;}
-function roleSeg(){return `<div class="userbox"><span class="small"><b>${esc(S.user.nome)}</b><br><span class="muted">${S.user.device==="pc"?"💻 ":""}${isEnf()?"Enfermagem":isTI()?"TI":isSec()?"Secretaria":S.user.perfil==="staff"?(isChefe()?"Staff · chefe":"Staff"):"Residente"}</span></span><button class="btn sm ghost" data-act="sair">Sair</button></div>`;}
+function roleSeg(){return `<div class="userbox"><span class="small"><b>${esc(S.user.nome)}</b><br><span class="muted">${S.user.device==="pc"?"💻 ":""}${isEnf()?"Enfermagem":isTI()?"TI":isSec()?"Assistente administrativo":S.user.perfil==="staff"?(isChefe()?"Staff · chefe":"Staff"):"Residente"}</span></span><button class="btn sm ghost" data-act="sair">Sair</button></div>`;}
 function qrSvg(seed){
   let x=seed*9301+49297; const rnd=()=>{x=(x*9301+49297)%233280;return x/233280;};
   const N=25, fin=(r,c)=>{for(const [R0,C0] of [[0,0],[0,N-7],[N-7,0]]){const i=r-R0,j=c-C0;if(i>=0&&i<7&&j>=0&&j<7)return (i===0||i===6||j===0||j===6||(i>=2&&i<=4&&j>=2&&j<=4))?1:0;}return -1;};
@@ -1884,7 +1884,7 @@ document.addEventListener("change",ev=>{ const e=ev.target; if(!e||!e.classList|
   urgSalvar(Object.assign({},x,{obs:v})).then(()=>toast("Observação salva")).catch(()=>toast("Não foi possível salvar")); },true);
 
 /* ---- Fila de LECO para pacientes com duplo J ----
-   Incluem: staff, residentes e secretaria. Só o staff edita, remove e marca a LECO como realizada.
+   Incluem: staff, residentes e assistentes administrativos. Só o staff edita, remove e marca a LECO como realizada.
    Ao marcar realizada, o registro é apagado (com o telefone). */
 const FL_LOC=["Renal","Cálice superior","Cálice médio","Cálice inferior","Pelve renal","JUP","Ureter proximal","Ureter médio","Ureter distal","JUV","Coraliforme"];
 const flStaff=()=>!!S.user&&S.user.perfil==="staff";
@@ -1926,7 +1926,7 @@ function vFila(){
       ${st?(cf?`<div class="inline" style="margin-top:6px"><span class="small"><b>${cf==="real"?"Confirmar LECO realizada? O paciente sai da fila e o telefone é apagado.":"Remover da fila sem LECO realizada?"}</b></span><button class="btn sm ${cf==="real"?"":"danger"}" data-act="flok" data-id="${x.id}">Confirmar</button><button class="btn sm ghost" data-act="flnao">Cancelar</button></div>`
         :`<div class="inline" style="margin-top:6px;gap:12px"><button class="del" data-act="flreal" data-id="${x.id}">LECO realizada</button><button class="del" data-act="fledit" data-id="${x.id}">editar</button><button class="del" data-act="fldel" data-id="${x.id}">remover</button></div>`):""}</li>`; };
   return `<div class="block"><h3>Fila de LECO: pacientes com duplo J</h3>
-    <div class="note">Para encaixar na agenda de LECO os pacientes com duplo J. Staff, residentes e secretaria incluem; só o staff altera, remove e marca como realizada. Ao marcar a LECO como realizada, o paciente sai da fila e o telefone é apagado.</div>
+    <div class="note">Para encaixar na agenda de LECO os pacientes com duplo J. Staff, residentes e assistentes administrativos incluem; só o staff altera, remove e marca como realizada. Ao marcar a LECO como realizada, o paciente sai da fila e o telefone é apagado.</div>
     <div class="filters" role="group" aria-label="Ordem" style="margin:10px 0 6px"><button data-act="flord" data-v="ped" aria-pressed="${ord==="ped"}">Ordem pelo pedido</button><button data-act="flord" data-v="jj" aria-pressed="${ord==="jj"}">Ordem pelo tempo de JJ</button></div>
     <div class="small muted">${L.length} paciente${L.length===1?"":"s"} na fila${n90?` · <b style="color:var(--crit)">${n90} com duplo J há mais de 90 dias</b>`:""} · mais dias no topo</div>
     ${FL.ed?"":`<button class="btn" style="width:100%;margin-top:10px" data-act="flnovo">+ Incluir paciente</button>`}</div>
@@ -2025,10 +2025,10 @@ function jdLer(){ const f=JD.ed; if(!f||f.confirm) return; const g=id=>{const e=
   const M={same:"jd_same",nome:"jd_nome",processo:"jd_proc_n",sei:"jd_sei",origem:"jd_origem",medico:"jd_med",dataSol:"jd_dsol",prazo:"jd_prazo",diag:"jd_diag",obs:"jd_obs"};
   Object.entries(M).forEach(([k,id])=>{ const v=g(id); if(v!=null) f[k]=v; });
   const pr=g("jd_proc"); if(pr!=null){ const sp=procSplit(pr)||(()=>{const m=pr.match(/^(\d{2}\.\d{2}\.\d{2}\.\d{3}-\d)\s+(.+)$/); return m?{sigtap:m[1],proc:m[2]}:null;})(); if(sp){ f.sigtap=sp.sigtap; f.proc=sp.proc; } else { f.sigtap=""; f.proc=pr; } } }
-function vJud(){ if(!jdPode()) return `<div class="block"><div class="note">Lista visível só para staffs e secretaria.</div></div>`;
+function vJud(){ if(!jdPode()) return `<div class="block"><div class="note">Lista visível só para staffs e assistentes administrativos.</div></div>`;
   loadSigtap(); const {ag,op}=jdLista(), ed=jdEdita();
   return `<div class="small muted" style="margin-top:4px">${ag.length} aguardando marcação${op.length?` · ${op.length} operado${op.length===1?"":"s"}`:""}</div>
-    <div class="note">${ed?"O chefe e a secretaria incluem e editam; staffs consultam.":"O chefe e a secretaria incluem e editam."} O paciente sai da lista quando é operado: sozinho, se a cirurgia for marcada como realizada no mapa eletivo (mesmo SAME) ou registrada no quadro; ou pelo botão "operado".</div>
+    <div class="note">${ed?"O chefe e os assistentes administrativos incluem e editam; staffs consultam.":"O chefe e os assistentes administrativos incluem e editam."} O paciente sai da lista quando é operado: sozinho, se a cirurgia for marcada como realizada no mapa eletivo (mesmo SAME) ou registrada no quadro; ou pelo botão "operado".</div>
     ${jdInclui()&&!JD.ed?`<button class="btn" style="width:100%;margin-top:10px" data-act="jdnovo">+ Incluir paciente judicializado</button>`:""}
     ${(S.judic||[]).length?`<button class="btn ghost" style="width:100%;margin-top:8px" data-act="jdxls">Baixar Excel</button>`:""}</div>
     ${jdInclui()&&JD.ed&&(ed||JD.ed.novo||secDono(JD.ed))?jdForm(JD.ed):""}
@@ -2116,7 +2116,7 @@ function azForm(f){ const v=k=>esc(f[k]||""), pend=AZ_PEND.filter(([k])=>f.pend&
 function azLer(){ const f=AZ.ed; if(!f||f.confirm) return; const g=id=>{const e=document.getElementById(id); return e?e.value.trim():null;};
   Object.entries({same:"az_same",nome:"az_nome",comp:"az_comp",dataAut:"az_data",chave:"az_chave",obs:"az_obs"}).forEach(([k,id])=>{ const v=g(id); if(v!=null) f[k]=v; });
   const pr=g("az_proc"); if(pr!=null){ const sp=procSplit(pr); if(sp){ f.sigtap=sp.sigtap; f.proc=sp.proc; } else { f.sigtap=""; f.proc=pr; } } }
-function vAut(){ if(!azPode()) return `<div class="block"><div class="note">Lista visível só para staffs, residentes e secretaria.</div></div>`;
+function vAut(){ if(!azPode()) return `<div class="block"><div class="note">Lista visível só para staffs, residentes e assistentes administrativos.</div></div>`;
   loadSigtap(); const {apt,nao,op}=azLista(), {M,ms}=azMeses(op), opm=op.filter(x=>String(x.opData||"").slice(0,7)===ms), L=AZ.aba==="apt"?apt:nao;
   return `<div class="small muted" style="margin-top:4px">${nao.length} não apto${nao.length===1?"":"s"} · ${apt.length} apto${apt.length===1?"":"s"}${op.length?` · ${op.length} operado${op.length===1?"":"s"}`:""}</div>
     <div class="note">Pacientes com cirurgia autorizada pela regulação. Depois da consulta, com as pendências resolvidas, marque "Consulta feita, pendências resolvidas" e o paciente passa para Aptos. Sai da lista quando é operado: sozinho, se a cirurgia for marcada como realizada no mapa eletivo (mesmo SAME) ou registrada no quadro; ou pelo botão "operado". Os operados ficam em "Operados no mês".</div>
@@ -2188,7 +2188,7 @@ function vMapa(){
     <div class="filters" role="group" aria-label="Visão" style="margin-bottom:10px"><button data-act="mapavis" data-v="sem" aria-pressed="${sem}">Semana</button><button data-act="mapavis" data-v="mes" aria-pressed="${!sem}">Mês</button></div>
     <div class="inline" style="justify-content:space-between;flex-wrap:nowrap"><button class="btn sm ghost" data-act="mapanav" data-v="-1" aria-label="Anterior">‹</button><b>${titulo}</b><button class="btn sm ghost" data-act="mapanav" data-v="1" aria-label="Próximo">›</button></div>
     <div class="small muted" style="margin-top:8px">${L.length} ${L.length===1?nome1:nomeN}${amb?"":` em ${per} período${per===1?"":"s"}`} · ${n("Realizada")} realizad${amb?"o":"a"}${n("Realizada")===1?"":"s"} · ${n("Não realizada")} não realizad${amb?"o":"a"}${n("Não realizada")===1?"":"s"} · ${n("Agendada")} aguardando</div>
-    <div class="note">${amb?"Agenda separada de LECO e biópsia de próstata: a secretaria e o chefe do serviço editam.":"O chefe e a secretaria incluem, editam e removem cirurgias."} Cada ${nome1} some ${MAPA_DIAS} dias depois da data, apagado automaticamente pelo banco.</div>
+    <div class="note">${amb?"Agenda separada de LECO e biópsia de próstata: os assistentes administrativos e o chefe do serviço editam.":"O chefe e os assistentes administrativos incluem, editam e removem cirurgias."} Cada ${nome1} some ${MAPA_DIAS} dias depois da data, apagado automaticamente pelo banco.</div>
     ${f||!(editaMapa()||isSec())?"":`<button class="btn" style="width:100%;margin-top:10px" data-act="mapanovo">${amb?"+ Agendar LECO ou biópsia":"+ Agendar cirurgia"}</button>`}</div>
   ${f&&(editaMapa()||(isSec()&&(f.novo||secDono(f))))?mapaForm(f):""}
   ${amb&&APAC?apacForm():""}${amb&&!APAC?`<div class="block"><button class="btn ghost" style="width:100%" data-act="apacnova">Gerar APAC de LECO (paciente fora da agenda)</button><div class="note">Ou toque em APAC numa LECO da agenda. Só a LECO usa APAC. Nada é gravado.</div></div>`:""}
@@ -2818,12 +2818,12 @@ function vEquipe(){
   <div class="block"><h3>Staffs</h3><ul class="log">${S.staff.map(n=>row(n,"staff")).join("")}</ul></div>
   <div class="block"><h3>Residentes</h3><ul class="log">${S.res.map(n=>row(n,"res")).join("")}</ul></div>
   <div class="block"><h3>Enfermagem</h3><ul class="log">${S.enf.map(n=>row(n,"enf")).join("")}</ul></div>
-  ${(S.sec||[]).length?`<div class="block"><h3>Secretaria</h3><ul class="log">${S.sec.map(n=>row(n,"sec")).join("")}</ul></div>`:""}
+  ${(S.sec||[]).length?`<div class="block"><h3>Assistentes administrativos</h3><ul class="log">${S.sec.map(n=>row(n,"sec")).join("")}</ul></div>`:""}
   ${S.ti&&S.ti.email?`<div class="block"><h3>TI</h3><ul class="log">${row(S.ti.nome,"ti")}</ul></div>`:""}
   ${ch?`<div class="block"><h3>Adicionar usuário</h3>
     <div class="field"><label for="u_nome">Nome</label><input id="u_nome" maxlength="40" autocomplete="off" placeholder="Ex.: Dra. Fulana S. ou R2 Fulano"></div>
     <div class="field"><label for="u_mail">E-mail (para recuperar a senha)</label><input id="u_mail" type="email" maxlength="80" autocomplete="off"></div>
-    <div class="field"><label for="u_perfil">Perfil</label><select id="u_perfil"><option value="res">Residente</option><option value="staff">Staff</option><option value="enf">Enfermagem (só residente responsável)</option><option value="sec">Secretaria (vê o mapa; agenda só LECO e biópsia)</option><option value="ti">TI (só troca a chefia)</option></select></div>
+    <div class="field"><label for="u_perfil">Perfil</label><select id="u_perfil"><option value="res">Residente</option><option value="staff">Staff</option><option value="enf">Enfermagem (só residente responsável)</option><option value="sec">Assistente administrativo (vê o mapa; agenda só LECO e biópsia)</option><option value="ti">TI (só troca a chefia)</option></select></div>
     <button class="btn sm" data-act="uadd">Adicionar</button></div>
   <div class="block"><h3>Transferir chefia</h3>${outros.length?(S.confirmChefe?`<div class="alert crit">Transferir a chefia para ${esc(S.confirmChefe)}? Você continua como staff, mas perde a gestão de usuários.</div>
       <div class="inline"><button class="btn sm danger" data-act="chefeok">Transferir</button><button class="btn sm ghost" data-act="chefecancel">Cancelar</button></div>`
@@ -3611,7 +3611,7 @@ function mkDb(F,fs){
 const DEMO_KEY="urobase-demo-db-v6";
 const DEMO_USERS={"chefe@demo.urobase":{nome:"Dr. Rodrigo",perfil:"staff",ativo:true},"staff@demo.urobase":{nome:"Dr. Fernando",perfil:"staff",ativo:true},
   "r3@demo.urobase":{nome:"R3 Lucas",perfil:"res",ativo:true},"r2@demo.urobase":{nome:"R2 Ana",perfil:"res",ativo:true},"r1@demo.urobase":{nome:"R1 Bruno",perfil:"res",ativo:true},
-  "enf@demo.urobase":{nome:"Enf. Joana",perfil:"enf",ativo:true},"sec@demo.urobase":{nome:"Marta (secretaria)",perfil:"sec",ativo:true},"ti@demo.urobase":{nome:"Suporte TI",perfil:"ti",ativo:true,tel:"Ramal 0000"}};
+  "enf@demo.urobase":{nome:"Enf. Joana",perfil:"enf",ativo:true},"sec@demo.urobase":{nome:"Marta (assistente adm.)",perfil:"sec",ativo:true},"ti@demo.urobase":{nome:"Suporte TI",perfil:"ti",ativo:true,tel:"Ramal 0000"}};
 function mkDbLocal(){
   let D=null; try{ D=JSON.parse(localStorage.getItem(DEMO_KEY)||"null"); }catch(e){} if(!D||typeof D!=="object") D={};
   const L=[], save=()=>{ try{ localStorage.setItem(DEMO_KEY,JSON.stringify(D)); }catch(e){} };
@@ -3670,11 +3670,11 @@ function demoSeed(db){
   M.forEach(([nome,same,proc,sigtap,k,hora,kd,jud,staff,res,real,motivo],i)=>{ const m={id:"demo"+i,same,nome,proc,sigtap,data:d(k),hora,dih:d(kd),jud,staff,res,real,motivo,por:"Dr. Rodrigo (chefe)",em:new Date().toISOString()};
     db.doc("mapa/"+m.id).set({j:JSON.stringify(m),expira:exp(m.data)}); db.doc("auditoria_mapa/"+m.id).set({j:JSON.stringify(mapaAud(m))}); });
   const A=[["Rita C. L.","300112","02.01.01.041-0",0,"08:00","sim",""],["Jorge P. A.","300877","03.09.03.013-7",1,"09:00",null,""],["Sérgio M. D.","301020","02.01.01.041-0",1,"10:00",null,""],["Edson L. F.","301455","03.09.03.013-7",3,"08:30",null,""]];
-  A.forEach(([nome,same,sig,k,hora,real,motivo],i)=>{ const m={amb:true,id:"demoamb"+i,same,nome,proc:AMB_OK[sig],sigtap:sig,data:d(k),hora,real,motivo,por:"Marta (secretaria)",em:new Date().toISOString()};
+  A.forEach(([nome,same,sig,k,hora,real,motivo],i)=>{ const m={amb:true,id:"demoamb"+i,same,nome,proc:AMB_OK[sig],sigtap:sig,data:d(k),hora,real,motivo,por:"Marta (assistente adm.)",em:new Date().toISOString()};
     db.doc("agenda_amb/"+m.id).set({j:JSON.stringify(m),expira:exp(m.data),sig}); db.doc("auditoria_amb/"+m.id).set({j:JSON.stringify(ambAud(m))}); });
   const dd=k=>isoD(new Date(Date.now()-k*864e5));
   [["701234567","Antônio C. M.","(61) 99999-0001","D","Ureter proximal",9,"9 x 6",1100,dd(120),40,null,"R2 Ana"],
-   ["701234568","Maria L. S.","(61) 99999-0002","E","Pelve renal",14,"",900,dd(45),12,null,"Marta (secretaria)"],
+   ["701234568","Maria L. S.","(61) 99999-0002","E","Pelve renal",14,"",900,dd(45),12,null,"Marta (assistente adm.)"],
    ["701234569","José P. R.","(61) 99999-0003","D","Cálice inferior",8,"8 x 7",650,dd(95),5,dd(2),"Dr. Fernando"],
    ["701234570","Lúcia F. A.","(61) 99999-0004","E","Ureter distal",7,"",null,null,20,null,"R1 Bruno"]]
    .forEach(([sisreg,nome,tel,lado,loc,mm,dims,uh,jjData,ped,jjRet,por],i)=>{ const x={id:"demofl"+i,sisreg,nome,tel,lado,loc,mm,dims,uh,jjData,jjRet,em:new Date(Date.now()-ped*864e5).toISOString(),por,aud:null};
@@ -3689,7 +3689,7 @@ function demoLogin(){
   const U=AU.db?AU.db._usuarios().filter(([e,u])=>u&&u.ativo!==false):[];
   const grp=(t,pf)=>{ const L=U.filter(([e,u])=>u.perfil===pf); return L.length?`<div class="field"><span class="flabel">${t}</span><div class="chips">${L.map(([e,u])=>`<button type="button" class="chip" data-act="demopick" data-v="${esc(e)}">${esc(u.nome)}${e==="chefe@demo.urobase"?" (chefe)":""}</button>`).join("")}</div></div>`:""; };
   return `<div class="block"><h3>Demonstração do UroBase</h3><div class="note">Escolha quem você quer ser. Não há senha: na versão oficial cada pessoa entra com e-mail, senha e código do Authenticator. Os pacientes são fictícios e o que você mudar fica só neste aparelho.</div></div>
-  <div class="block">${grp("Staffs","staff")}${grp("Residentes","res")}${grp("Enfermagem","enf")}${grp("Secretaria","sec")}${grp("TI","ti")}</div>
+  <div class="block">${grp("Staffs","staff")}${grp("Residentes","res")}${grp("Enfermagem","enf")}${grp("Assistente administrativo","sec")}${grp("TI","ti")}</div>
   <div class="block"><button class="btn sm ghost" data-act="demoreset">Restaurar o exemplo</button><div class="note">Apaga o que foi feito neste aparelho e volta aos pacientes, ao mapa e à agenda de exemplo.</div></div>`;
 }
 document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-act=demopick],[data-act=demoreset]"); if(!b||!window.UROBASE_DEMO) return;
@@ -4093,7 +4093,7 @@ document.addEventListener("click",async ev=>{
     else if(a==="ercopiar"){ if(!isTI()&&!isChefe()) return; try{ await navigator.clipboard.writeText(erTexto()); toast("Erros copiados. Cole na conversa com o Claude."); }catch(e){ toast("Não consegui copiar."); } }
     else if(a==="acdias"){ if(!isTI()) return; S.acDias=+v||7; await acCarregar(); }
     else if(a==="accsv"){ if(!isTI()) return; const F=acFiltrada(); acLog("copiou_registro","",F.length+" linhas");
-      const C=[{h:"Data e hora",w:17,t:"dt",leg:"Momento registrado pelo servidor."},{h:"Usuário",w:22,leg:"Nome do usuário no app."},{h:"E-mail",w:28,leg:"E-mail de login."},{h:"Perfil",w:9,leg:"staff, res (residente), enf (enfermagem), sec (secretaria), ti."},{h:"Ação",w:26,leg:"O que a pessoa fez."},{h:"Código do paciente",w:16,leg:"Código interno do paciente no app (não é o nome nem o SAME)."},{h:"Detalhe",w:30,t:"w",leg:"Informação complementar (ex.: qual tabela foi exportada)."},{h:"Aparelho",w:11,leg:"Celular ou computador."}];
+      const C=[{h:"Data e hora",w:17,t:"dt",leg:"Momento registrado pelo servidor."},{h:"Usuário",w:22,leg:"Nome do usuário no app."},{h:"E-mail",w:28,leg:"E-mail de login."},{h:"Perfil",w:9,leg:"staff, res (residente), enf (enfermagem), sec (assistente administrativo), ti."},{h:"Ação",w:26,leg:"O que a pessoa fez."},{h:"Código do paciente",w:16,leg:"Código interno do paciente no app (não é o nome nem o SAME)."},{h:"Detalhe",w:30,t:"w",leg:"Informação complementar (ex.: qual tabela foi exportada)."},{h:"Aparelho",w:11,leg:"Celular ou computador."}];
       XL.baixar("UroBase_registro_acessos_"+(S.acDias||7)+"dias",[{nome:"Registro de acessos",titulo:"Registro de acessos – últimos "+(S.acDias||7)+" dias",cols:C,rows:F.map(x=>[x.ts&&x.ts.toDate?x.ts.toDate():null,x.n,x.u,x.pf,AC_NOMES[x.a]||x.a,x.p,x.d,x.dev==="cel"?"Celular":"Computador"])},XL.legenda(C)]); }
     else if(a==="tiedit"||a==="tisave"){ return; }
     else if(a==="reset"){ return; }
