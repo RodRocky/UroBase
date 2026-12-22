@@ -245,6 +245,7 @@ h1.brand span{color:var(--accent)}
   <div class="filters" role="group" aria-label="Aparência" style="justify-content:center;display:inline-flex">
     <button type="button" data-tema="auto">Automático</button><button type="button" data-tema="light">Claro</button><button type="button" data-tema="dark">Escuro</button>
   </div>
+  <div id="tiBar" style="margin-top:14px"></div>
 </footer>
 <script>(function(){
   function cur(){ try{ return localStorage.getItem("urobase-tema")||"auto"; }catch(e){ return "auto"; } }
@@ -418,6 +419,9 @@ function fmtNum(v,key){const x=num(v); if(isNaN(x)) return String(v); if(EX[key]
 const atbs=p=>{const c=p.clinica||(p.clinica={}); if(c.atb&&c.atb.nome){c.atbs=[{nome:c.atb.nome,inicio:c.atb.inicio}];} delete c.atb; return c.atbs||(c.atbs=[]);};
 const atbPrev=p=>{const c=p.clinica||(p.clinica={}); return c.atbPrev||(c.atbPrev=[]);};
 const pareceres=p=>p.pareceres||(p.pareceres=[]);
+function parRiscoHtml(x,i){ const r=x.risco, sel=(k,ops,lbl)=>`<div class="field"><label for="f_prk${k}${i}">${lbl}</label><select id="f_prk${k}${i}" data-parisk="${i}" data-k="${k}"><option value="">—</option>${ops.map(o=>`<option ${r[k]===o?"selected":""}>${o}</option>`).join("")}</select></div>`;
+  return `<div class="field" style="margin-top:8px"><button type="button" class="chip" data-act="parrisco" data-v="${i}" aria-pressed="${!!r}">${r?"☑":"☐"} Parecer de risco cirúrgico</button></div>`+(r?`<div class="row2">${sel("asa",["ASA I","ASA II","ASA III","ASA IV","ASA V"],"Classificação ASA")}${sel("nivel",["Baixo","Intermediário","Alto"],"Risco cardiovascular")}</div><div class="row2">${sel("lib",["Liberado","Liberado com ressalvas","Não liberado"],"Cirurgia")}<div class="field"><label for="f_prkobs${i}">Detalhes (opcional)</label><input id="f_prkobs${i}" data-parisk="${i}" data-k="obs" maxlength="200" autocomplete="off" value="${esc(r.obs||"")}" placeholder="Ex.: Lee 1; suspender AAS 7 dias antes"></div></div>`:"");}
+function riscoTxt(x){ const r=x.risco; if(!r||!(r.asa||r.nivel||r.lib||r.obs)) return ""; return `Risco cirúrgico (${x.esp}${x.respEm?", "+fmtD(x.respEm):""}): ${[r.asa,r.nivel?"risco cardiovascular "+r.nivel.toLowerCase():"",r.lib?r.lib.toLowerCase()+" para cirurgia":"",String(r.obs||"").trim().replace(/\.+$/,"")].filter(Boolean).join("; ")}.`; }
 const ESPS=["Cardiologia","Clínica Médica","Nefrologia","Infectologia","Cirurgia Geral","Cirurgia Vascular","Ginecologia","Oncologia Clínica","Hematologia","Endocrinologia","Pneumologia","Neurologia","Psiquiatria","Anestesiologia","Coloproctologia","Radiologia Intervencionista","Nutrologia"];
 const hoje=iso=>iso&&sod(iso)===sod(Date.now());
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -754,6 +758,7 @@ function evolucao(p,tipo){
   if(!isTx){ const ab=atbs(p), fimTx=x=>x.fim?(sod(x.fim)<=sod(Date.now())?"término ":"previsão de término ")+fmtD(x.fim):"término não definido";
     L.push(ab.length?`Antimicrobiano${ab.length>1?"s":""}: ${ab.map(x=>{ if(!x.inicio) return `${x.nome} (início não informado${x.fim?"; "+fimTx(x):""})`; const tot=x.fim?Math.round((sod(x.fim)-sod(x.inicio))/864e5)+1:null; return `${x.nome} (D${dCal(x.inicio)+1}${tot?"/D"+tot:""} - D1 em ${fmtD(x.inicio)})`; }).join(" + ")}.`:"Sem antimicrobiano em uso."); }
   if(!isTx){ const ap=atbPrev(p); if(ap.length) L.push(`Antimicrobiano${ap.length>1?"s":""} de uso prévio: ${ap.map(x=>x.nome+(x.inicio||x.fim?` (${x.inicio?fmtD(x.inicio):"?"} a ${x.fim?fmtD(x.fim):"?"})`:"")).join(" + ")}.`); }
+  pareceres(p).forEach(x=>{ const t=riscoTxt(x); if(t) L.push(t); });
   { const pr=pareceres(p); if(pr.length){ L.push("Pareceres:"); pr.forEach(x=>L.push(`- ${x.esp}${x.pedido||x.respEm?" ("+[x.pedido?"solicitado em "+fmtD(x.pedido):"",x.respEm&&x.resp&&x.resp.trim()?"respondido em "+fmtD(x.respEm):""].filter(Boolean).join(", ")+")":""}: ${x.resp&&x.resp.trim()?x.resp.trim():"aguardando resposta."}`)); } }
   const falt=pf.ex.filter(k=>!last(p,k)).map(k=>EX[k].n);
   L.push("");
@@ -900,7 +905,7 @@ function tPareceres(p){ const L=pareceres(p), hj=toLocal(new Date().toISOString(
   ${L.map((x,i)=>`<div class="block"><div class="inline" style="flex-wrap:nowrap"><h3 style="flex:1;margin:0">${esc(x.esp)}</h3><button type="button" class="btn sm ghost" data-act="pardel" data-v="${i}" aria-label="Remover parecer ${esc(x.esp)}">Remover</button></div>
     <div class="row2"><div class="field"><label for="f_tpd${i}">Data do pedido</label><input id="f_tpd${i}" type="date" data-pard="${i}" value="${x.pedido?toLocal(x.pedido).slice(0,10):""}"></div>
       <div class="field"><label for="f_tpr${i}">Data da resposta</label><input id="f_tpr${i}" type="date" data-parrd="${i}" value="${x.respEm?toLocal(x.respEm).slice(0,10):""}"></div></div>
-    <div class="field"><label for="f_tpt${i}">Resposta do parecer</label><textarea id="f_tpt${i}" data-parr="${i}" rows="8" placeholder="Em branco = aguardando resposta">${esc(x.resp||"")}</textarea></div></div>`).join("")}
+    <div class="field"><label for="f_tpt${i}">Resposta do parecer</label><textarea id="f_tpt${i}" data-parr="${i}" rows="8" placeholder="Em branco = aguardando resposta">${esc(x.resp||"")}</textarea></div>${parRiscoHtml(x,i)}</div>`).join("")}
   <div class="block"><h3>Novo parecer</h3>
     <div class="row2"><div class="field"><label for="t_pare">Especialidade</label><input id="t_pare" list="dl_esp2" maxlength="60" autocomplete="off" placeholder="Ex.: Cardiologia"></div>
       <div class="field"><label for="t_pard">Data do pedido</label><input id="t_pard" type="date" value="${hj}"></div></div>
@@ -1064,6 +1069,7 @@ function copiarTxt(t,ok){ try{ navigator.clipboard.writeText(t).then(()=>toast(o
 /* ---------- telas ---------- */
 const app=document.getElementById("app");
 function render(){
+  { const tb=document.getElementById("tiBar"); if(tb) tb.innerHTML=S.user&&!isTI()?tiContato():""; }
   if(APAC&&(!S.user||(!isSec()&&S.view!=="mapa")||!ehAmb())){ APAC=null; const pr=document.getElementById("apacPrint"); if(pr) pr.remove(); }
   if(MAN.on){ app.dataset.v="manual"; app.innerHTML=vManual(); manPos(); return; }
   if(!S.user) { app.dataset.v="login"; app.innerHTML=vLogin(); return; }
@@ -1822,14 +1828,14 @@ function urgXls(d){ const L=urgLst(d), rows=L.map((x,i)=>{ const p=S.patients.fi
     return [i+1,locTxt(p),p.nome||"",p.pront||"",(COND[p.cond]||COND.outro).nome,proc,x.obs||"",op?"Operado":"Aguardando",x.uti?"Sim":"Não",p.residente||""]; });
   acLog("csv","","mapa de urgência "+ddmm(d)); XL.baixar("UroBase_urgencia_"+d,[{nome:"Urgência",titulo:"Mapa de urgência – "+ddmm(d)+"/"+d.slice(0,4),cols:URG_COLS,rows},XL.legenda(URG_COLS)]); }
 function vUrg(){ const d=urgDia(), L=urgLst(d), st=urgStaff(), dt=new Date(d+"T12:00"), hj=d===urgHoje(), nop=L.filter(x=>{const p=S.patients.find(y=>y.id===x.pac); return p&&urgOperado(p,d);}).length;
-  return agListaHtml()+`<div class="inline" style="justify-content:space-between;flex-wrap:nowrap;margin-top:4px"><button class="btn sm ghost" data-act="urgnav" data-v="-1" aria-label="Dia anterior">‹</button><b>${hj?"Hoje · ":""}${DSEM[dt.getDay()]} ${ddmm(d)}</b><button class="btn sm ghost" data-act="urgnav" data-v="1" aria-label="Próximo dia">›</button></div>
+  return `<div class="inline" style="justify-content:space-between;flex-wrap:nowrap;margin-top:4px"><button class="btn sm ghost" data-act="urgnav" data-v="-1" aria-label="Dia anterior">‹</button><b>${hj?"Hoje · ":""}${DSEM[dt.getDay()]} ${ddmm(d)}</b><button class="btn sm ghost" data-act="urgnav" data-v="1" aria-label="Próximo dia">›</button></div>
     ${hj?"":`<div style="text-align:center;margin-top:6px"><button class="del" data-act="urgnav" data-v="0">voltar para hoje</button></div>`}
     <div class="small muted" style="margin-top:8px">${L.length} paciente${L.length===1?"":"s"} no mapa · ${nop} operado${nop===1?"":"s"}</div>
     <div class="note">${st?"Só o staff inclui, ordena e retira. A ordem é a sequência de sala.":"Só o staff altera este mapa."} Some sozinho 3 dias depois da data.</div>
     ${st&&!URG.sel?`<button class="btn" style="width:100%;margin-top:10px" data-act="urgsel">+ Escolher pacientes do quadro</button>`:""}
     ${L.length?`<button class="btn ghost" style="width:100%;margin-top:8px" data-act="urgcop">Copiar lista</button>`:""}</div>
   ${st&&URG.sel?urgEscolher(d):""}
-  <div class="block">${L.length?`<ul class="log">${L.map((x,i)=>urgLinha(x,i,L.length,st)).join("")}</ul>`:`<div class="note">Nenhum paciente no mapa de urgência deste dia.</div>`}</div>`; }
+  <div class="block">${L.length?`<ul class="log">${L.map((x,i)=>urgLinha(x,i,L.length,st)).join("")}</ul>`:`<div class="note">Nenhum paciente no mapa de urgência deste dia.</div>`}</div>`+agListaHtml(); }
 function urgPacBox(p){ if(!["staff","res"].includes(S.role)) return ""; const i=urgDe(p), st=urgStaff();
   if(i<0&&!st) return "";
   return `<div class="block"><h3>Mapa de urgência</h3>${i>=0?`<div class="note">No mapa de urgência de hoje, ${i+1}º da lista.</div>${st?`<button class="btn sm ghost" data-act="urgver">Ver mapa de urgência</button>`:""}`:`<button class="btn sm" data-act="urgpac" data-id="${p.id}">Colocar no mapa de urgência de hoje</button>`}</div>`; }
@@ -1954,6 +1960,7 @@ document.addEventListener("submit",ev=>{ const f=ev.target; if(!f||f.id!=="ffila
 const JD={ed:null,conf:null,ops:false};
 const jdPode=()=>!!S.user&&["staff","sec"].includes(S.user.perfil);
 const jdEdita=()=>isChefe();
+const jdInclui=()=>isChefe()||isSec();
 const jdDias=d=>d?Math.floor((Date.now()-new Date(d+"T12:00").getTime())/864e5):null;
 function jdSalvar(x){ return SH.db.doc("judic/"+x.id).set({j:JSON.stringify(x)}); }
 function jdMapa(x){ const k=sameN(x.same); return k?(S.mapa||[]).filter(m=>sameN(m.same)===k):[]; }
@@ -1983,7 +1990,7 @@ function jdLinha(x,op){ const ed=jdEdita(), d=jdDias(x.dataSol), ag=jdMapa(x).fi
     ${op&&a&&a.opComo?`<div class="small muted">${esc(a.opComo)}</div>`:""}
     ${x.obs?`<div class="small">Obs.: ${esc(x.obs)}</div>`:""}
     ${ed?(cf?`<div class="inline" style="margin-top:6px"><span class="small"><b>${JD.conf.t==="del"?"Excluir da lista?":JD.conf.t==="volta"?"Voltar para a lista de espera?":"Marcar como operado hoje? Sai da lista."}</b></span><button class="btn sm ${JD.conf.t==="del"?"danger":""}" data-act="jdconfok" data-id="${x.id}">${JD.conf.t==="del"?"Excluir":"Confirmar"}</button><button class="btn sm ghost" data-act="jdconfnao">Cancelar</button></div>`
-      :`<div class="inline" style="margin-top:6px;gap:14px">${op?(x.st==="operado"&&x.opPor!=="automático"?`<button class="del" data-act="jdvolta" data-id="${x.id}">voltar para a espera</button>`:""):`<button class="del" data-act="jded" data-id="${x.id}">editar</button><button class="del" data-act="jdagendar" data-id="${x.id}">agendar no mapa</button><button class="del" data-act="jdop" data-id="${x.id}">operado</button>`}<button class="del" data-act="jddel" data-id="${x.id}">excluir</button></div>`):""}</li>`; }
+      :`<div class="inline" style="margin-top:6px;gap:14px">${op?(x.st==="operado"&&x.opPor!=="automático"?`<button class="del" data-act="jdvolta" data-id="${x.id}">voltar para a espera</button>`:""):`<button class="del" data-act="jded" data-id="${x.id}">editar</button><button class="del" data-act="jdagendar" data-id="${x.id}">agendar no mapa</button><button class="del" data-act="jdop" data-id="${x.id}">operado</button>`}<button class="del" data-act="jddel" data-id="${x.id}">excluir</button></div>`):(isSec()&&!op?`<div class="inline" style="margin-top:6px"><button class="del" data-act="jdagendar" data-id="${x.id}">agendar no mapa</button></div>`:"")}</li>`; }
 function jdForm(f){ const v=k=>esc(f[k]||""), ck=(k,t)=>`<button type="button" class="chip" data-act="jdck" data-k="${k}" aria-pressed="${!!f[k]}">${f[k]?"☑":"☐"} ${t}</button>`;
   if(f.confirm) return `<div class="block"><h3>Salvar na lista de judicializados?</h3><div class="alert info">${esc(f.nome)} (SAME ${esc(f.same)}) · ${esc(f.proc)}${f.sigtap?" ("+esc(f.sigtap)+")":""}<br>Diagnóstico: ${esc(f.diag)}<br>Origem: ${esc(f.origem)} · Solicitante: ${esc(f.medico)} · Solicitado em ${dataBR_(f.dataSol)}<br>Processo nº ${esc(f.processo)} · SEI nº ${esc(f.sei||"—")}${f.prazo?" · prazo "+dataBR_(f.prazo):""}<br>${f.uti?"Precisa de UTI":"Sem UTI"} · Risco cirúrgico ${f.risco?"feito":"pendente"} · Exames ${f.exames?"atualizados":"desatualizados"}${f.obs?"<br>Obs.: "+esc(f.obs):""}</div>
     <div class="inline" style="margin-top:8px"><button class="btn" data-act="jdok">Salvar</button><button class="btn ghost" data-act="jdvoltaform">Voltar e corrigir</button></div></div>`;
@@ -2010,16 +2017,16 @@ function jdLer(){ const f=JD.ed; if(!f||f.confirm) return; const g=id=>{const e=
 function vJud(){ if(!jdPode()) return `<div class="block"><div class="note">Lista visível só para staffs e secretaria.</div></div>`;
   loadSigtap(); const {ag,op}=jdLista(), ed=jdEdita();
   return `<div class="small muted" style="margin-top:4px">${ag.length} aguardando marcação${op.length?` · ${op.length} operado${op.length===1?"":"s"}`:""}</div>
-    <div class="note">${ed?"Só o chefe inclui e edita.":"Só o chefe inclui e edita; staffs e secretaria veem."} O paciente sai da lista quando é operado: sozinho, se a cirurgia for marcada como realizada no mapa eletivo (mesmo SAME) ou registrada no quadro; ou pelo botão "operado".</div>
-    ${ed&&!JD.ed?`<button class="btn" style="width:100%;margin-top:10px" data-act="jdnovo">+ Incluir paciente judicializado</button>`:""}</div>
-    ${ed&&JD.ed?jdForm(JD.ed):""}
+    <div class="note">${ed?"A secretaria também inclui; só você edita.":isSec()?"A secretaria inclui; só o chefe edita. Staffs veem.":"O chefe e a secretaria incluem; só o chefe edita."} O paciente sai da lista quando é operado: sozinho, se a cirurgia for marcada como realizada no mapa eletivo (mesmo SAME) ou registrada no quadro; ou pelo botão "operado".</div>
+    ${jdInclui()&&!JD.ed?`<button class="btn" style="width:100%;margin-top:10px" data-act="jdnovo">+ Incluir paciente judicializado</button>`:""}</div>
+    ${jdInclui()&&JD.ed&&(ed||JD.ed.novo)?jdForm(JD.ed):""}
     <div class="block"><h3>Aguardando marcação</h3>${ag.length?`<ul class="log">${ag.map(x=>jdLinha(x,false)).join("")}</ul>`:`<div class="note">Nenhum paciente judicializado aguardando.</div>`}</div>
     ${op.length?`<div class="block">${JD.ops?`<h3>Operados</h3><ul class="log">${op.map(x=>jdLinha(x,true)).join("")}</ul><button class="del" data-act="jdops">ocultar operados</button>`:`<button class="del" data-act="jdops">ver operados (${op.length})</button>`}</div>`:""}`; }
 document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.closest("[data-act^=jd]"); if(!b) return; const a=b.dataset.act;
   if(!["jdnovo","jded","jdck","jdsalvar","jdok","jdvoltaform","jdcancel","jdop","jddel","jdvolta","jdconfok","jdconfnao","jdagendar","jdops"].includes(a)) return;
   ev.stopImmediatePropagation(); ev.preventDefault(); const ed=jdEdita(), x=(S.judic||[]).find(y=>y.id===b.dataset.id);
   if(a==="jdops"){ JD.ops=!JD.ops; }
-  else if(!ed){ return; }
+  else if(!ed&&!(isSec()&&(a==="jdnovo"||a==="jdagendar"||(JD.ed&&JD.ed.novo&&["jdck","jdcancel","jdvoltaform","jdsalvar","jdok"].includes(a))))){ return; }
   else if(a==="jdnovo"){ JD.ed={novo:true,id:uid()+uid(),same:"",nome:"",processo:"",sei:"",origem:"",medico:"",dataSol:"",prazo:"",proc:"",sigtap:"",diag:"",uti:false,risco:false,exames:false,obs:"",st:"aguardando"}; JD.conf=null; }
   else if(a==="jded"&&x){ JD.ed=Object.assign({},x); delete JD.ed._auto; JD.conf=null; window.scrollTo(0,0); }
   else if(a==="jdck"&&JD.ed){ jdLer(); JD.ed[b.dataset.k]=!JD.ed[b.dataset.k]; }
@@ -2031,7 +2038,7 @@ document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.clo
     f.err=err; if(!err) f.confirm=true; }
   else if(a==="jdok"&&JD.ed&&JD.ed.confirm){ const f=JD.ed, o={}; ["id","same","nome","processo","sei","origem","medico","dataSol","prazo","proc","sigtap","diag","uti","risco","exames","obs","st","opData","opComo","opPor"].forEach(k=>{ if(f[k]!==undefined&&f[k]!==null) o[k]=f[k]; });
     o.uti=!!o.uti; o.risco=!!o.risco; o.exames=!!o.exames; o.st=o.st||"aguardando"; o.por=S.user.nome; o.em=new Date().toISOString(); if(f.novo){ o.criadoPor=S.user.nome; o.criadoEm=o.em; }
-    b.disabled=true; jdSalvar(o).then(()=>{ JD.ed=null; toast(f.novo?"Paciente incluído na lista":"Lista atualizada"); render(); },()=>{ b.disabled=false; toast("Não foi possível salvar. Só o chefe edita."); }); return; }
+    b.disabled=true; jdSalvar(o).then(()=>{ JD.ed=null; toast(f.novo?"Paciente incluído na lista":"Lista atualizada"); render(); },()=>{ b.disabled=false; toast("Não foi possível salvar."); }); return; }
   else if(["jdop","jddel","jdvolta"].includes(a)&&x){ JD.conf={id:x.id,t:a==="jdop"?"op":a==="jddel"?"del":"volta"}; }
   else if(a==="jdconfnao"){ JD.conf=null; }
   else if(a==="jdconfok"&&x&&JD.conf){ const t=JD.conf.t; JD.conf=null;
@@ -2064,9 +2071,9 @@ function vMapa(){
     <div class="filters" role="group" aria-label="Visão" style="margin-bottom:10px"><button data-act="mapavis" data-v="sem" aria-pressed="${sem}">Semana</button><button data-act="mapavis" data-v="mes" aria-pressed="${!sem}">Mês</button></div>
     <div class="inline" style="justify-content:space-between;flex-wrap:nowrap"><button class="btn sm ghost" data-act="mapanav" data-v="-1" aria-label="Anterior">‹</button><b>${titulo}</b><button class="btn sm ghost" data-act="mapanav" data-v="1" aria-label="Próximo">›</button></div>
     <div class="small muted" style="margin-top:8px">${L.length} ${L.length===1?nome1:nomeN}${amb?"":` em ${per} período${per===1?"":"s"}`} · ${n("Realizada")} realizad${amb?"o":"a"}${n("Realizada")===1?"":"s"} · ${n("Não realizada")} não realizad${amb?"o":"a"}${n("Não realizada")===1?"":"s"} · ${n("Agendada")} aguardando</div>
-    <div class="note">${amb?"Agenda separada de LECO e biópsia de próstata: a secretaria e o chefe do serviço editam.":"Só o chefe do serviço edita."} Cada ${nome1} some ${MAPA_DIAS} dias depois da data, apagado automaticamente pelo banco.</div>
-    ${f||!editaMapa()?"":`<button class="btn" style="width:100%;margin-top:10px" data-act="mapanovo">${amb?"+ Agendar LECO ou biópsia":"+ Agendar cirurgia"}</button>`}</div>
-  ${f&&editaMapa()?mapaForm(f):""}
+    <div class="note">${amb?"Agenda separada de LECO e biópsia de próstata: a secretaria e o chefe do serviço editam.":"A secretaria e o chefe incluem cirurgias; só o chefe edita e remove."} Cada ${nome1} some ${MAPA_DIAS} dias depois da data, apagado automaticamente pelo banco.</div>
+    ${f||!(editaMapa()||isSec())?"":`<button class="btn" style="width:100%;margin-top:10px" data-act="mapanovo">${amb?"+ Agendar LECO ou biópsia":"+ Agendar cirurgia"}</button>`}</div>
+  ${f&&(editaMapa()||(isSec()&&f.novo))?mapaForm(f):""}
   ${amb&&APAC?apacForm():""}${amb&&!APAC?`<div class="block"><button class="btn ghost" style="width:100%" data-act="apacnova">Gerar APAC de LECO (paciente fora da agenda)</button><div class="note">Ou toque em APAC numa LECO da agenda. Só a LECO usa APAC. Nada é gravado.</div></div>`:""}
   ${sem?"":`<div class="block">${cal}${dsel?"":`<div class="note" style="margin-top:8px">Toque num dia para ver ${amb?"os procedimentos":"as cirurgias"}.</div>`}</div>`}
   ${dias.length?dias.map(d=>{const ms=L.filter(m=>m.data===d), dt=new Date(d+"T12:00");
@@ -3152,6 +3159,7 @@ document.addEventListener("click",ev=>{
     case "apdel": { atbPrev(p).splice(+v,1); touch(p); save(); break; }
     case "paradd": { const e=(document.getElementById("f_pare").value||"").trim(), d=document.getElementById("f_pard").value; if(!e){toast("Digite a especialidade");return;} pareceres(p).push({id:uid(),esp:e.slice(0,60),pedido:d?fromLocal(d+"T00:00"):null,resp:""}); touch(p); save(); break; }
     case "paradd2": { const e=(document.getElementById("t_pare").value||"").trim(), d=document.getElementById("t_pard").value, r=document.getElementById("t_parr").value||""; if(!e){toast("Digite a especialidade");return;} pareceres(p).push({id:uid(),esp:e.slice(0,60),pedido:d?fromLocal(d+"T00:00"):null,resp:r,respEm:r.trim()?new Date().toISOString():null}); touch(p); save(); break; }
+    case "parrisco": { const x=pareceres(p)[+v]; if(x){ x.risco=x.risco?null:{asa:"",nivel:"",lib:"",obs:""}; touch(p); save(); } break; }
     case "pardel": { pareceres(p).splice(+v,1); touch(p); save(); break; }
     case "atbadd": { const n=(document.getElementById("f_atbo").value||"").trim(); if(!n){toast("Digite o nome");return;} const ab=atbs(p); if(!ab.some(x=>x.nome.toLowerCase()===n.toLowerCase())) ab.push({nome:n,inicio:new Date().toISOString()}); S.atbOut=false; touch(p); save(); break; }
     case "disc": { if(v==="__nao") p.discutido=null; else { const d=discNomes(p).slice(), i=d.indexOf(v); i>=0?d.splice(i,1):d.push(v); p.discutido=d.length?{nomes:d,em:new Date().toISOString(),por:roleName(S.role)}:null; } touch(p); save(); break; }
@@ -3217,16 +3225,16 @@ document.addEventListener("click",ev=>{
     case "mapaag": FL.ed=null; S.filaConf=null; S.mapaAg=["amb","fila",...(isSec()?[]:["urg"]),...(jdPode()?["jud"]:[])].includes(v)?v:"cir"; JD.ed=null; JD.conf=null; URG.sel=null; URG.conf=null; S.mapaEd=null; S.mapaDia=null; break;
     case "mapadia": S.mapaDia=S.mapaDia===v?null:v; break;
     case "mapanav": if(S.mapaVis!=="mes") S.mapaSem=diaMais(S.mapaSem||segDe(),7*(+v)); else S.mapaMes=mesMove(S.mapaMes||mesAtual(),+v); S.mapaEd=null; break;
-    case "mapanovo": if(!editaMapa()) return; S.mapaEd={novo:true,amb:ehAmb(),id:uid()+uid(),same:"",nome:"",proc:"",sigtap:"",data:S.mapaVis==="mes"&&S.mapaDia||"",hora:"",dih:"",jud:false,staff:"",res:"",real:null,motivo:""}; break;
+    case "mapanovo": if(!(editaMapa()||isSec())) return; S.mapaEd={novo:true,amb:ehAmb(),id:uid()+uid(),same:"",nome:"",proc:"",sigtap:"",data:S.mapaVis==="mes"&&S.mapaDia||"",hora:"",dih:"",jud:false,staff:"",res:"",real:null,motivo:""}; break;
     case "mapaed": { if(!editaMapa()) return; const m=mapaLst().find(x=>x.id===b.dataset.id); if(m){ S.mapaEd=Object.assign({},m); window.scrollTo(0,0);} } break;
     case "mapacancel": S.mapaEd=null; break;
     case "mapavolta": if(S.mapaEd){ S.mapaEd.confirm=false; S.mapaEd.del=false; } break;
     case "mapadel": if(S.mapaEd) S.mapaEd.del=true; break;
-    case "mapaok": { const f=S.mapaEd; if(!f||!editaMapa()) return;
+    case "mapaok": { const f=S.mapaEd; if(!f||!(editaMapa()||(isSec()&&f.novo))) return;
       if(f.amb){ const m={amb:true,id:f.id,same:f.same,nome:f.nome,proc:f.proc,sigtap:f.sigtap,data:f.data,hora:f.hora,real:f.real||null,motivo:f.real==="nao"?f.motivo:"",...(f.obs?{obs:f.obs}:{}),por:S.user.nome,em:new Date().toISOString()};
         b.disabled=true; mapaSalvar(m).then(()=>{ S.mapaEd=null; toast("Agenda atualizada"); render(); },e=>{ console.warn(e); b.disabled=false; toast("Não foi possível salvar na agenda."); }); return; }
       const m={id:f.id,same:f.same,nome:f.nome,proc:f.proc,sigtap:f.sigtap,data:f.data,hora:f.hora,dih:f.dih,jud:!!f.jud,uti:!!f.uti,staff:f.staff,res:f.res,real:f.real||null,motivo:f.real==="nao"?f.motivo:"",por:roleName(S.role),em:new Date().toISOString()};
-      b.disabled=true; mapaSalvar(m).then(()=>{ S.mapaEd=null; toast("Mapa atualizado"); render(); },e=>{ console.warn(e); b.disabled=false; toast("Não foi possível salvar no mapa. Só o chefe do serviço edita."); }); return; }
+      b.disabled=true; mapaSalvar(m).then(()=>{ S.mapaEd=null; toast("Mapa atualizado"); render(); },e=>{ console.warn(e); b.disabled=false; toast("Não foi possível salvar no mapa."); }); return; }
     case "mapadelok": { const id=S.mapaEd&&S.mapaEd.id; if(!id||!editaMapa()) return; b.disabled=true; mapaApagar(id,!!S.mapaEd.amb).then(()=>{ S.mapaEd=null; toast("Removido do mapa"); render(); },()=>{ b.disabled=false; toast("Não foi possível remover"); }); return; }
     case "csvamb": { const m=audMesSel(); XL.baixar("UroBase_leco_biopsia_"+(m||"todos"),[{nome:"LECO e biópsia",titulo:"LECO e biópsia de próstata – "+mesTxt(m),cols:AMB_COLS,rows:ambLinhas(m)},XL.legenda(AMB_COLS)]); break; }
     case "csvmapa": { const m=audMesSel(); XL.baixar("UroBase_mapa_"+(m||"todos"),[{nome:"Eletivas (mapa)",titulo:"Mapa cirúrgico – "+mesTxt(m),cols:MAPA_COLS,rows:mapaLinhas(m)},XL.legenda(MAPA_COLS)]); break; }
@@ -3264,6 +3272,7 @@ document.addEventListener("change",ev=>{
   if(p&&t.dataset.atbi!=null){ const ab=atbs(p), x=ab[+t.dataset.atbi]; if(x&&t.value){x.inicio=fromLocal(t.value+"T00:00"); touch(p); save(); render();} return; }
   if(p&&t.dataset.api!=null){ const x=atbPrev(p)[+t.dataset.api]; if(x){x.inicio=t.value?fromLocal(t.value+"T00:00"):null; touch(p); save(); render();} return; }
   if(p&&t.dataset.apf!=null){ const x=atbPrev(p)[+t.dataset.apf]; if(x){x.fim=t.value?fromLocal(t.value+"T00:00"):null; touch(p); save(); render();} return; }
+  if(p&&t.dataset.parisk!=null){ const x=pareceres(p)[+t.dataset.parisk]; if(x&&x.risco){ x.risco[t.dataset.k]=String(t.value).slice(0,200); touch(p); save(); render(); } return; }
   if(p&&t.dataset.parr!=null){ const x=pareceres(p)[+t.dataset.parr]; if(x){x.resp=t.value; if(t.value.trim()&&!x.respEm) x.respEm=new Date().toISOString(); touch(p); save(); render();} return; }
   if(p&&t.dataset.pard!=null){ const x=pareceres(p)[+t.dataset.pard]; if(x){x.pedido=t.value?fromLocal(t.value+"T00:00"):null; touch(p); save(); render();} return; }
   if(p&&t.dataset.parrd!=null){ const x=pareceres(p)[+t.dataset.parrd]; if(x){x.respEm=t.value?fromLocal(t.value+"T00:00"):null; touch(p); save(); render();} return; }
