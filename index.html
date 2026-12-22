@@ -896,8 +896,7 @@ function diffList(){ const p=cur(); if(!p||!S.base) return []; const a=JSON.pars
       out.push(du!==null&&dv!==null?`${lb}: ${du} → ${dv}`:`${lb} alterado`); }); };
   walk(a,p,""); return out; }
 function tPareceres(p){ const L=pareceres(p), hj=toLocal(new Date().toISOString()).slice(0,10);
-  return `<div class="block"><h3>Pareceres de outras especialidades</h3>
-    <div class="small muted">Cole aqui a resposta escrita pela outra especialidade (ex.: risco cirúrgico da Cardiologia, conduta da Nefrologia para hipercalemia). Entra na evolução.</div></div>
+  return `<div class="block"><h3>Pareceres de outras especialidades</h3></div>
   ${L.map((x,i)=>`<div class="block"><div class="inline" style="flex-wrap:nowrap"><h3 style="flex:1;margin:0">${esc(x.esp)}</h3><button type="button" class="btn sm ghost" data-act="pardel" data-v="${i}" aria-label="Remover parecer ${esc(x.esp)}">Remover</button></div>
     <div class="row2"><div class="field"><label for="f_tpd${i}">Data do pedido</label><input id="f_tpd${i}" type="date" data-pard="${i}" value="${x.pedido?toLocal(x.pedido).slice(0,10):""}"></div>
       <div class="field"><label for="f_tpr${i}">Data da resposta</label><input id="f_tpr${i}" type="date" data-parrd="${i}" value="${x.respEm?toLocal(x.respEm).slice(0,10):""}"></div></div>
@@ -1010,10 +1009,10 @@ document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.clo
   render(); },true);
 
 /* ===== Mapa > Urgência: lista de quem aguarda cirurgia (TESTE 21/12) ===== */
-function agLista(){ return ordenar(S.patients).q.filter(p=>p.status==="aguardando"&&!eletivo(p)&&(p.tipo||"urgencia")==="urgencia").sort((a,b)=>(a.dih||"9")<(b.dih||"9")?-1:(a.dih||"9")>(b.dih||"9")?1:0); }
+function agLista(){ return S.patients.filter(p=>p.status==="aguardando"&&!eletivo(p)&&((p.tipo||"urgencia")==="urgencia"||!!p.parecer)).sort((a,b)=>(a.dih||"9")<(b.dih||"9")?-1:(a.dih||"9")>(b.dih||"9")?1:0); }
 function agListaHtml(){ const L=agLista();
-  return `<div class="block"><h3>Aguardando cirurgia (${L.length})</h3><div class="note">Urgências internadas que aguardam cirurgia, da internação mais antiga para a mais recente.</div>
-    ${L.length?`<button type="button" class="btn sm ghost" style="margin:6px 0" data-act="urgagcop">Copiar lista</button><ol class="aglst">${L.map((p,i)=>`<li><span class="n">${i+1}.</span><span><button class="del" style="text-align:left" data-act="urgabrir" data-id="${p.id}"><b>${esc(p.nome)}</b></button> <span class="mono small muted">${esc(p.pront||"")}</span><br><span class="small">${esc(p.proc?procNome(p.proc,p.procOutro,p.procVia):"cirurgia a definir")}</span></span><span class="d">D${p.dih?dCal(p.dih)+1:"?"}</span></li>`).join("")}</ol>`:`<div class="note">Ninguém aguardando cirurgia.</div>`}</div>`; }
+  return `<div class="block"><h3>Aguardando cirurgia (${L.length})</h3><div class="note">Urgências e pareceres que aguardam cirurgia ou procedimento da Urologia, da internação mais antiga para a mais recente.</div>
+    ${L.length?`<button type="button" class="btn sm ghost" style="margin:6px 0" data-act="urgagcop">Copiar lista</button><ol class="aglst">${L.map((p,i)=>`<li><span class="n">${i+1}.</span><span><button class="del" style="text-align:left" data-act="urgabrir" data-id="${p.id}"><b>${esc(p.nome)}</b></button> <span class="mono small muted">${esc(p.pront||"")}</span><br><span class="small">${esc(p.proc?procNome(p.proc,p.procOutro,p.procVia):"cirurgia a definir")}${p.parecer?` · <i>parecer (${esc(p.parecer)})</i>`:""}</span></span><span class="d">D${p.dih?dCal(p.dih)+1:"?"}</span></li>`).join("")}</ol>`:`<div class="note">Ninguém aguardando cirurgia.</div>`}</div>`; }
 
 /* ===== Pareceres: mesmo paciente pedido de novo em 7 dias (TESTE 21/12) ===== */
 const PX_REP_DIAS=7;
@@ -1430,8 +1429,7 @@ function tQuadro(p){
         <div class="row2"><div class="field"><label for="f_api${i}">Início</label><input id="f_api${i}" type="date" data-api="${i}" value="${x.inicio?toLocal(x.inicio).slice(0,10):""}"></div>
         <div class="field"><label for="f_apf${i}">Término</label><input id="f_apf${i}" type="date" data-apf="${i}" value="${x.fim?toLocal(x.fim).slice(0,10):""}"></div></div></div>`).join("")}
       <div class="inline" style="flex-wrap:nowrap"><input id="f_apn" list="dl_atb" placeholder="Nome do antimicrobiano usado antes" maxlength="50" autocomplete="off" style="flex:1;min-width:0"><button type="button" class="btn sm" data-act="apadd">Adicionar</button></div>
-      <datalist id="dl_atb">${ATB.map(n=>`<option value="${esc(n)}">`).join("")}</datalist>
-      <span class="note">Ex.: antibiótico da UPA ou de internação anterior. Datas opcionais.</span></div>
+      <datalist id="dl_atb">${ATB.map(n=>`<option value="${esc(n)}">`).join("")}</datalist></div>
   </div>
   <div class="block"><div class="qhd"><h3>Pareceres solicitados</h3>${parSwitch(p)}</div>${parLigado(p)?`
     ${pareceres(p).map((x,i)=>`<div class="calcbox"><div class="inline" style="flex-wrap:nowrap"><b class="small" style="flex:1">${esc(x.esp)}</b><span class="small muted">${x.pedido?"pedido "+fmtD(x.pedido):""}</span><button type="button" class="btn sm ghost" data-act="pardel" data-v="${i}" aria-label="Remover parecer ${esc(x.esp)}">Remover</button></div>
@@ -1448,8 +1446,7 @@ function tQuadro(p){
   ${(()=>{const d=discNomes(p), extra=d.filter(n=>!S.staff.includes(n));
     return `<div class="block"><h3>Caso discutido com</h3>
     <div class="chips">${[...S.staff,...extra].map(n=>`<button type="button" class="chip" data-act="disc" data-v="${esc(n)}" aria-pressed="${d.includes(n)}">${esc(n)}</button>`).join("")}<button type="button" class="chip" data-act="disc" data-v="__nao" aria-pressed="${!d.length}">Não discutido</button></div>
-    <div class="inline" style="flex-wrap:nowrap"><input id="f_disc" placeholder="Outro nome" maxlength="40" autocomplete="off"><button type="button" class="btn sm ghost" data-act="discadd">Adicionar</button></div>
-    <div class="note">Pode marcar mais de um. Vale só para hoje; amanhã volta a "Não discutido".</div></div>`;})()}
+    <div class="inline" style="flex-wrap:nowrap"><input id="f_disc" placeholder="Outro nome" maxlength="40" autocomplete="off"><button type="button" class="btn sm ghost" data-act="discadd">Adicionar</button></div></div>`;})()}
   ${(()=>{const r=p.ret||{}, dj=r.dj, sv=r.svd, sug=p.procFeito&&p.procFeito.staff, extraAmb=p.ambAlta&&!S.staff.includes(p.ambAlta)?[p.ambAlta]:[];
     const loc=(k,cur)=>["PS","Ambulatório"].map(o=>`<button type="button" class="chip" data-act="rset" data-k="${k}" data-f="local" data-v="${o}" aria-pressed="${cur===o}">${o}</button>`).join("");
     const opOk=p.status==="operado"&&p.procFeito&&p.procFeito.staff&&p.procFeito.res, cons=p.status==="conservador";
@@ -1570,8 +1567,7 @@ function tAdm(p){
       <div class="field"><label for="f_crbd">De quando (opcional)</label><input id="f_crbd" data-f="ant.crBasalData" maxlength="20" placeholder="Ex.: ambulatório 08/2026" value="${esc(A_.crBasalData||"")}"></div></div>
       <div class="note">Com a basal preenchida, o app compara a creatinina com ela (alta ≥ 1,5× basal pelo KDIGO) em vez de usar o menor valor da internação.</div>`:""}
     ${its.length?"":`<div class="note">Marque quais.</div>`}`:""}</div>`;}).join("")+
-  `<div class="block"><h3>Resumo da admissão (opcional)</h3><textarea id="f_hda" data-f="ant.hda" rows="5" placeholder="Ex.: dor lombar à direita há 3 dias, febre há 1 dia; TC com cálculo de 8 mm em ureter proximal direito">${esc(A_.hda)}</textarea>
-  <div class="note">Entra só na evolução de admissão.</div></div>`;
+  `<div class="block"><h3>Resumo da admissão (opcional)</h3><textarea id="f_hda" data-f="ant.hda" rows="5" placeholder="Ex.: dor lombar à direita há 3 dias, febre há 1 dia; TC com cálculo de 8 mm em ureter proximal direito">${esc(A_.hda)}</textarea></div>`;
 }
 function spark(vals){
   if(vals.length<2) return "";
@@ -1849,7 +1845,7 @@ document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.clo
       const op=urgOperado(p,d), proc=op&&p.procFeito?pfNome(p.procFeito):p.proc?procNome(p.proc,p.procOutro,p.procVia):"a definir";
       return `${i+1}. ${p.nome||""} · SAME ${p.pront||"-"} · ${locTxt(p)} · ${proc}${op?" (operado)":""}${x.uti?" · UTI pós-op":""}${x.obs?" · "+x.obs:""}`; })].join("\n");
     acLog("csv","","copiou mapa de urgência "+ddmm(d)); copiarTxt(t,"Lista copiada"); return; }
-  else if(a==="urgagcop"){ const L2=agLista(); copiarTxt(["Aguardando cirurgia ("+L2.length+")",...L2.map((p,i)=>`${i+1}. ${p.nome||""} · SAME ${p.pront||"-"} · ${p.proc?procNome(p.proc,p.procOutro,p.procVia):"cirurgia a definir"} · D${p.dih?dCal(p.dih)+1:"?"}`)].join("\n"),"Lista copiada"); return; }
+  else if(a==="urgagcop"){ const L2=agLista(); copiarTxt(["Aguardando cirurgia ("+L2.length+")",...L2.map((p,i)=>`${i+1}. ${p.nome||""} · SAME ${p.pront||"-"} · ${p.proc?procNome(p.proc,p.procOutro,p.procVia):"cirurgia a definir"}${p.parecer?" · parecer ("+p.parecer+")":""} · D${p.dih?dCal(p.dih)+1:"?"}`)].join("\n"),"Lista copiada"); return; }
   else if(a==="urgcancel"){ URG.sel=null; }
   else if(a==="urgtog"&&URG.sel){ const id=b.dataset.id; URG.sel=URG.sel.includes(id)?URG.sel.filter(y=>y!==id):[...URG.sel,id]; }
   else if(a==="urgadd"&&st&&URG.sel&&URG.sel.length){ const base=L.reduce((m,y)=>Math.max(m,y.ordem||0),0), ids=urgOrd(S.patients.filter(p=>URG.sel.includes(p.id))).map(p=>p.id);
@@ -2791,13 +2787,11 @@ function tReg(p){
     <button class="btn sm" type="submit">Salvar identificação</button></form>`+tRegResto(p,hist); }
 function tRegResto(p,hist){ return `
   <div class="block"><h3>Mudanças de nível</h3>${hist.length?`<ul class="log">${hist.map(h=>`<li><span class="mono">${fmtDT(h.em)}</span> · ${esc(h.por)}: ${h.de?esc(h.de)+" → ":""}<b>${esc(h.para)}</b><div class="muted small">${esc(h.motivo||"")}</div></li>`).join("")}</ul>`:`<div class="note">Nenhuma mudança registrada.</div>`}</div>
-  <div class="block"><h3>Prazos estourados</h3>${(p.estouros||[]).length?`<ul class="log">${p.estouros.map(x=>`<li><span class="mono">${fmtDT(x.em)}</span> · ${esc(x.motivo)} <span class="muted small">(${esc(x.por)})</span></li>`).join("")}</ul>`:`<div class="note">Nenhum.</div>`}
-    <div class="note">Esse registro vira o indicador de gestão: tempo decisão → sala por nível e motivo de atraso.</div></div>
-  <div class="block"><h3>Log de evoluções</h3>${S.role!=="staff"?`<div class="note">Visível apenas para staffs.</div>`:(()=>{const lg=(p.logEvo||[]).slice().reverse();
-    return lg.length?`<div class="log" style="display:flex;flex-direction:column;gap:8px">${lg.map(x=>`<details class="logevo"><summary><span class="mono">${fmtDT(x.em)}</span> · <b>${esc(x.por)}</b> (${x.perfil==="staff"?"staff":"residente"}) · evolução ${x.tipo==="adm"?"de admissão":"diária"}</summary><pre>${esc(x.texto)}</pre></details>`).join("")}</div>`:`<div class="note">Nenhuma evolução registrada ainda.</div>`;})()}
-    <div class="note">Uma entrada por evolução gerada (ao confirmar o registro), com hora, autor e o texto daquele momento.</div></div>
+  <div class="block"><h3>Prazos estourados</h3>${(p.estouros||[]).length?`<ul class="log">${p.estouros.map(x=>`<li><span class="mono">${fmtDT(x.em)}</span> · ${esc(x.motivo)} <span class="muted small">(${esc(x.por)})</span></li>`).join("")}</ul>`:`<div class="note">Nenhum.</div>`}</div>
+  <div class="block" ${S.role!=="staff"?"hidden":""}><h3>Log de evoluções</h3>${S.role!=="staff"?"":(()=>{const lg=(p.logEvo||[]).slice().reverse();
+    return lg.length?`<div class="log" style="display:flex;flex-direction:column;gap:8px">${lg.map(x=>`<details class="logevo"><summary><span class="mono">${fmtDT(x.em)}</span> · <b>${esc(x.por)}</b> (${x.perfil==="staff"?"staff":"residente"}) · evolução ${x.tipo==="adm"?"de admissão":"diária"}</summary><pre>${esc(x.texto)}</pre></details>`).join("")}</div>`:`<div class="note">Nenhuma evolução registrada ainda.</div>`;})()}</div>
   <div class="block"><h3>Atualização e revisão</h3><div class="small">Atualizado: ${p.atualizado?`${esc(p.atualizado.por)} · ${fmtDT(p.atualizado.em)}`:"—"}<br>Revisado: ${p.revisado?`${esc(p.revisado.por)} · ${fmtDT(p.revisado.em)}${revisadoOk(p)?"":" (antes da última atualização)"}`:"—"}</div></div>
-  <div class="block"><h3>Alta</h3><div class="note">Os dados deste paciente existem no app só até a alta. Na alta, nome, leito, exames, culturas e evoluções são apagados de forma definitiva. Fica só o SAME com os dados de auditoria (tempos, atrasos, complicações). O registro oficial é o prontuário.</div>
+  <div class="block"><h3>Alta</h3>
     ${S.confirmAlta?`<div class="field"><span class="flabel">Desfecho</span><div class="chips">${DESFECHO.map(o=>`<button type="button" class="chip" data-act="af" data-k="desfecho" data-v="${o}" aria-pressed="${S.af.desfecho===o}">${o}</button>`).join("")}</div></div>
       <div class="field"><span class="flabel">Complicações na internação</span><div class="chips">${COMPL.map(o=>`<button type="button" class="chip" data-act="aftog" data-v="${o}" aria-pressed="${S.af.compl.includes(o)}">${o}</button>`).join("")}</div></div>
       <div class="field"><span class="flabel">Clavien-Dindo (marque o maior grau ocorrido)</span><div class="cdlist">${CLAVIEN.map(o=>`<button type="button" class="chip cd" data-act="af" data-k="clavien" data-v="${o}" aria-pressed="${S.af.clavien===o}"><b>${o==="Sem complicação"?o:"Grau "+o}</b><span>${CLAVIEN_D[o]}</span></button>`).join("")}</div>
