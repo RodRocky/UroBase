@@ -1969,7 +1969,7 @@ document.addEventListener("submit",ev=>{ const f=ev.target; if(!f||f.id!=="ffila
 },true);
 
 /* ---- Judicializados aguardando marcação ---- */
-const JD={ed:null,conf:null,ops:false};
+const JD={ed:null,conf:null,ops:false,q:"",fp:""};
 const jdPode=()=>!!S.user&&["staff","sec"].includes(S.user.perfil);
 const jdEdita=()=>isChefe()||isSec();
 const jdInclui=()=>isChefe()||isSec();
@@ -2027,19 +2027,21 @@ function jdLer(){ const f=JD.ed; if(!f||f.confirm) return; const g=id=>{const e=
   Object.entries(M).forEach(([k,id])=>{ const v=g(id); if(v!=null) f[k]=v; });
   const pr=g("jd_proc"); if(pr!=null){ const sp=procSplit(pr)||(()=>{const m=pr.match(/^(\d{2}\.\d{2}\.\d{2}\.\d{3}-\d)\s+(.+)$/); return m?{sigtap:m[1],proc:m[2]}:null;})(); if(sp){ f.sigtap=sp.sigtap; f.proc=sp.proc; } else { f.sigtap=""; f.proc=pr; } } }
 function vJud(){ if(!jdPode()) return `<div class="block"><div class="note">Lista visível só para staffs e assistentes administrativos.</div></div>`;
-  loadSigtap(); const {ag,op}=jdLista(), ed=jdEdita();
+  loadSigtap(); const Z=jdLista(), ag=lstFiltra(Z.ag,JD), op=lstFiltra(Z.op,JD), ed=jdEdita();
   return `<div class="small muted" style="margin-top:4px">${ag.length} aguardando marcação${op.length?` · ${op.length} operado${op.length===1?"":"s"}`:""}</div>
     <div class="note">${ed?"O chefe e os assistentes administrativos incluem e editam; staffs consultam.":"O chefe e os assistentes administrativos incluem e editam."} O paciente sai da lista quando é operado: sozinho, se a cirurgia for marcada como realizada no mapa eletivo (mesmo SAME) ou registrada no quadro; ou pelo botão "operado".</div>
     ${jdInclui()&&!JD.ed?`<button class="btn" style="width:100%;margin-top:10px" data-act="jdnovo">+ Incluir paciente judicializado</button>`:""}
     ${(S.judic||[]).length?`<button class="btn ghost" style="width:100%;margin-top:8px" data-act="jdxls">Baixar Excel</button>`:""}</div>
     ${jdInclui()&&JD.ed&&(ed||JD.ed.novo||secDono(JD.ed))?jdForm(JD.ed):""}
-    <div class="block"><h3>Aguardando marcação</h3>${ag.length?`<ul class="log">${ag.map(x=>jdLinha(x,false)).join("")}</ul>`:`<div class="note">Nenhum paciente judicializado aguardando.</div>`}</div>
+    ${(S.judic||[]).length?filtroBar("jd",JD,[...Z.ag,...Z.op]):""}
+    <div class="block"><h3>Aguardando marcação</h3>${ag.length?`<ul class="log">${ag.map(x=>jdLinha(x,false)).join("")}</ul>`:`<div class="note">${JD.q||JD.fp?"Nenhum paciente com este filtro.":"Nenhum paciente judicializado aguardando."}</div>`}</div>
     ${op.length?`<div class="block">${JD.ops?`<h3>Operados</h3><ul class="log">${op.map(x=>jdLinha(x,true)).join("")}</ul><button class="del" data-act="jdops">ocultar operados</button>`:`<button class="del" data-act="jdops">ver operados (${op.length})</button>`}</div>`:""}`; }
 document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.closest("[data-act^=jd]"); if(!b) return; const a=b.dataset.act;
-  if(!["jdnovo","jded","jdck","jdsalvar","jdok","jdvoltaform","jdcancel","jdop","jddel","jdvolta","jdconfok","jdconfnao","jdagendar","jdops","jdxls"].includes(a)) return;
+  if(!["jdnovo","jded","jdck","jdsalvar","jdok","jdvoltaform","jdcancel","jdop","jddel","jdvolta","jdconfok","jdconfnao","jdagendar","jdops","jdxls","jdlimpaf"].includes(a)) return;
   ev.stopImmediatePropagation(); ev.preventDefault(); const ed=jdEdita(), x=(S.judic||[]).find(y=>y.id===b.dataset.id);
   if(a==="jdops"){ JD.ops=!JD.ops; }
   else if(a==="jdxls"){ jdXls(); return; }
+  else if(a==="jdlimpaf"){ JD.q=""; JD.fp=""; }
   else if(!ed&&!(isSec()&&(a==="jdnovo"||a==="jdagendar"||a==="jdconfnao"||(["jded","jddel"].includes(a)&&secDono(x))||(a==="jdconfok"&&secDono(x)&&JD.conf&&JD.conf.t==="del")||(JD.ed&&(JD.ed.novo||secDono(JD.ed))&&["jdck","jdcancel","jdvoltaform","jdsalvar","jdok"].includes(a))))){ return; }
   else if(a==="jdnovo"){ JD.ed={novo:true,id:uid()+uid(),same:"",nome:"",processo:"",sei:"",origem:"",medico:"",dataSol:"",prazo:"",proc:"",sigtap:"",diag:"",uti:false,risco:false,exames:false,obs:"",st:"aguardando"}; JD.conf=null; }
   else if(a==="jded"&&x){ JD.ed=Object.assign({},x); delete JD.ed._auto; JD.conf=null; window.scrollTo(0,0); }
@@ -2069,7 +2071,21 @@ function jdXls(){ const {ag,op}=jdLista(), d=v=>v?new Date(v+"T12:00"):"", hj=is
   XL.baixar("UroBase_judicializados_"+hj,[{nome:"Aguardando",titulo:"Judicializados aguardando marcação – "+dataBR_(hj),cols:JDX_COLS,rows:ag.map(x=>row(x,"Aguardando"))},{nome:"Operados",titulo:"Judicializados operados",cols:JDX_COLS,rows:op.map(x=>row(x,"Operado"))}]); }
 
 /* ---- Autorizados pela regulação: Não aptos / Aptos / Operados no mês ---- */
-const AZ={ed:null,conf:null,mes:"",aba:"nao"};
+const AZ={ed:null,conf:null,mes:"",aba:"nao",q:"",fp:""};
+const normB=t=>String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+function lstFiltra(L,st,extra){ const q=normB(st.q).trim(), d=q.replace(/\D/g,"");
+  return L.filter(x=>{ if(st.fp&&x.proc!==st.fp) return false; if(!q) return true;
+    const campos=[x.nome,x.proc,...(extra?extra(x):[])].map(normB).join(" | "), nums=[x.same,x.chave,x.processo,x.sei,...(extra?extra(x):[])].map(v=>String(v||"").replace(/\D/g,"")).filter(Boolean);
+    return q.split(/\s+/).every(w=>campos.includes(w))||(d.length>=3&&nums.some(n=>n.includes(d))); }); }
+const azJud=x=>{ const k=sameN(x.same); return k?(S.judic||[]).filter(j=>sameN(j.same)===k):[]; };
+function filtroBar(pre,st,L){ const procs=[...new Set(L.map(x=>x.proc).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  return `<div class="block" style="padding-top:8px;padding-bottom:8px"><input id="${pre}_busca" type="search" autocomplete="off" placeholder="🔍 Nome, SAME, chave SISREG, processo judicial ou SEI" value="${esc(st.q)}" style="width:100%">
+    <select id="${pre}_fproc" aria-label="Filtrar por procedimento" style="width:100%;margin-top:6px"><option value="">Todos os procedimentos</option>${procs.map(p=>`<option ${p===st.fp?"selected":""}>${esc(p)}</option>`).join("")}</select>
+    ${st.q||st.fp?`<div class="inline" style="margin-top:6px;justify-content:space-between"><span class="small muted">Filtro ativo</span><button class="del" data-act="${pre}limpaf">limpar filtro</button></div>`:""}</div>`; }
+let _fbT=null;
+document.addEventListener("input",ev=>{ const t=ev.target; if(!t||!["az_busca","jd_busca"].includes(t.id)) return; const st=t.id==="az_busca"?AZ:JD; st.q=t.value; clearTimeout(_fbT);
+  _fbT=setTimeout(()=>{ const pos=t.selectionStart; render(); const e=document.getElementById(t.id); if(e){ e.focus(); try{ e.setSelectionRange(pos,pos); }catch(_){} } },250); });
+document.addEventListener("change",ev=>{ const t=ev.target; if(!t) return; if(t.id==="az_fproc"){ AZ.fp=t.value; render(); } else if(t.id==="jd_fproc"){ JD.fp=t.value; render(); } });
 const azPode=()=>!!S.user&&["staff","res","sec"].includes(S.user.perfil);
 const azApaga=()=>!!S.user&&["staff","sec"].includes(S.user.perfil);
 const AZ_PEND=[["risco","Risco cirúrgico pendente"],["exames","Exames desatualizados"],["revisao","Pedido precisa ser revisto"]];
@@ -2089,7 +2105,7 @@ function azLinha(x,tipo){ const cf=AZ.conf&&AZ.conf.id===x.id, ag=jdMapa(x).filt
   return `<li${tipo==="op"?' style="opacity:.85"':""}>
     <div><b>${esc(x.nome)}</b> <span class="mono small muted">${x.same?"SAME "+esc(x.same):"sem SAME"}</span></div>
     <div class="small">${esc(x.proc)}${x.sigtap?` <span class="mono muted">(${esc(x.sigtap)})</span>`:""}</div>
-    <div class="small muted">Autorizado em ${x.dataAut?dataBR_(x.dataAut):compBR(x.comp)}${x.chave?` · SISREG ${esc(x.chave)}`:""}</div>
+    <div class="small muted">Autorizado em ${x.dataAut?dataBR_(x.dataAut):compBR(x.comp)}${x.chave?` · SISREG ${esc(x.chave)}`:""}</div>${(()=>{ const J=azJud(x); return J.length?`<div class="small muted">⚖ Judicializado · processo ${esc(J[0].processo||"—")}${J[0].sei?" · SEI "+esc(J[0].sei):""}</div>`:""; })()}
     <div class="tags" style="margin-top:4px">${tipo==="op"?`<span class="tag ok">Operado ${x.opData?dataBR_(x.opData):""}</span>`:x.apto?`<span class="tag ok">Apto${x.aptoEm?" desde "+dataBR_(String(x.aptoEm).slice(0,10)):""}</span>`:(pend.length?pend.map(p=>`<span class="tag warn">${p[1]}</span>`).join(""):`<span class="tag warn">Aguardando consulta</span>`)}${tipo!=="op"&&ag?`<span class="tag info">🗓 Agendado no mapa ${ddmm(ag.data)}${ag.hora?" "+esc(ag.hora):""}</span>`:""}</div>
     ${tipo==="op"&&x.opComo?`<div class="small muted">${esc(x.opComo)}</div>`:""}
     ${x.obs?`<div class="small">Obs.: ${esc(x.obs)}</div>`:""}
@@ -2118,12 +2134,13 @@ function azLer(){ const f=AZ.ed; if(!f||f.confirm) return; const g=id=>{const e=
   Object.entries({same:"az_same",nome:"az_nome",comp:"az_comp",dataAut:"az_data",chave:"az_chave",obs:"az_obs"}).forEach(([k,id])=>{ const v=g(id); if(v!=null) f[k]=v; });
   const pr=g("az_proc"); if(pr!=null){ const sp=procSplit(pr); if(sp){ f.sigtap=sp.sigtap; f.proc=sp.proc; } else { f.sigtap=""; f.proc=pr; } } }
 function vAut(){ if(!azPode()) return `<div class="block"><div class="note">Lista visível só para staffs, residentes e assistentes administrativos.</div></div>`;
-  loadSigtap(); const {apt,nao,op}=azLista(), {M,ms}=azMeses(op), opm=op.filter(x=>String(x.opData||"").slice(0,7)===ms), L=AZ.aba==="apt"?apt:nao;
+  loadSigtap(); const Z=azLista(), ex=x=>azJud(x).flatMap(j=>[j.processo,j.sei]), todos=[...Z.apt,...Z.nao,...Z.op], apt=lstFiltra(Z.apt,AZ,ex), nao=lstFiltra(Z.nao,AZ,ex), op=lstFiltra(Z.op,AZ,ex), {M,ms}=azMeses(Z.op), opm=op.filter(x=>String(x.opData||"").slice(0,7)===ms), L=AZ.aba==="apt"?apt:nao;
   return `<div class="small muted" style="margin-top:4px">${nao.length} não apto${nao.length===1?"":"s"} · ${apt.length} apto${apt.length===1?"":"s"}${op.length?` · ${op.length} operado${op.length===1?"":"s"}`:""}</div>
     <div class="note">Pacientes com cirurgia autorizada pela regulação. Depois da consulta, com as pendências resolvidas, marque "Consulta feita, pendências resolvidas" e o paciente passa para Aptos. Sai da lista quando é operado: sozinho, se a cirurgia for marcada como realizada no mapa eletivo (mesmo SAME) ou registrada no quadro; ou pelo botão "operado". Os operados ficam em "Operados no mês".</div>
     ${!AZ.ed?`<button class="btn" style="width:100%;margin-top:10px" data-act="aznovo">+ Incluir paciente autorizado</button>`:""}
     ${(S.autoriz||[]).length?`<button class="btn ghost" style="width:100%;margin-top:8px" data-act="azxls">Baixar Excel (não aptos, aptos e operados${ms?" em "+azMesN(ms):""})</button>`:""}</div>
     ${AZ.ed?azForm(AZ.ed):""}
+    ${todos.length?filtroBar("az",AZ,todos):""}
     <div class="filters" role="group" aria-label="Autorizados" style="margin:4px 0 8px"><button data-act="azaba" data-v="nao" aria-pressed="${AZ.aba==="nao"}">Não aptos (${nao.length})</button><button data-act="azaba" data-v="apt" aria-pressed="${AZ.aba==="apt"}">Aptos (${apt.length})</button><button data-act="azaba" data-v="op" aria-pressed="${AZ.aba==="op"}">Operados no mês</button></div>
     ${AZ.aba==="op"?`<div class="block"><div class="inline" style="flex-wrap:nowrap"><h3 style="flex:1;margin:0">Operados${ms?" em "+azMesN(ms):""}</h3>${M.length>1?`<select id="az_mes" aria-label="Mês">${M.map(m=>`<option value="${m}" ${m===ms?"selected":""}>${azMesN(m)}</option>`).join("")}</select>`:""}</div>${opm.length?`<ul class="log">${opm.map(x=>azLinha(x,"op")).join("")}</ul>`:`<div class="note">Nenhum paciente autorizado operado ainda.</div>`}</div>`
       :`<div class="block"><h3>${AZ.aba==="apt"?"Aptos":"Não aptos"}</h3>${L.length?`<ul class="log">${L.map(x=>azLinha(x,AZ.aba)).join("")}</ul>`:`<div class="note">Nenhum paciente.</div>`}</div>`}`; }
@@ -2134,9 +2151,10 @@ function azXls(){ const {apt,nao,op}=azLista(), {ms}=azMeses(op), d=v=>v?new Dat
   XL.baixar("UroBase_autorizados_"+hj,[{nome:"Não aptos",titulo:"Autorizados não aptos – "+dataBR_(hj),cols:AZ_COLS,rows:nao.map(x=>row(x,"Não apto"))},{nome:"Aptos",titulo:"Autorizados aptos – "+dataBR_(hj),cols:AZ_COLS,rows:apt.map(x=>row(x,"Apto"))},{nome:"Operados "+(ms?azMesN(ms).replace("/"," "):""),titulo:"Autorizados operados"+(ms?" em "+azMesN(ms):""),cols:AZ_COLS,rows:op.filter(x=>String(x.opData||"").slice(0,7)===ms).map(x=>row(x,"Operado"))},XL.legenda(AZ_COLS)]); }
 document.addEventListener("change",ev=>{ if(ev.target&&ev.target.id==="az_mes"){ AZ.mes=ev.target.value; render(); } });
 document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.closest("[data-act^=az]"); if(!b) return; const a=b.dataset.act;
-  if(!["aznovo","azed","azck","azsalvar","azok","azvoltaform","azcancel","azop","azdel","azvolta","azapto","aznaoapto","azconfok","azconfnao","azagendar","azaba","azxls"].includes(a)) return;
+  if(!["aznovo","azed","azck","azsalvar","azok","azvoltaform","azcancel","azop","azdel","azvolta","azapto","aznaoapto","azconfok","azconfnao","azagendar","azaba","azxls","azlimpaf"].includes(a)) return;
   ev.stopImmediatePropagation(); ev.preventDefault(); if(!azPode()) return; const x=(S.autoriz||[]).find(y=>y.id===b.dataset.id);
   if(a==="azaba"){ AZ.aba=b.dataset.v; AZ.conf=null; }
+  else if(a==="azlimpaf"){ AZ.q=""; AZ.fp=""; }
   else if(a==="azxls"){ azXls(); return; }
   else if(a==="aznovo"){ AZ.ed={novo:true,id:uid()+uid(),same:"",nome:"",proc:"",sigtap:"",comp:mesAtual(),dataAut:"",chave:"",pend:{},apto:false,obs:"",st:"ativo"}; AZ.conf=null; }
   else if(a==="azed"&&x){ AZ.ed=JSON.parse(JSON.stringify(x)); delete AZ.ed._auto; AZ.ed.pend=AZ.ed.pend||{}; AZ.conf=null; window.scrollTo(0,0); }
