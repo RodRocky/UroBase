@@ -1923,19 +1923,20 @@ function vFila(){
       <div class="small">${esc(flCalc(x))}</div>
       <div class="small">Telefone: ${wa?`<a href="${wa}" target="_blank" rel="noopener">${esc(x.tel)}</a> (WhatsApp)`:esc(x.tel||"—")}</div>
       <div class="small muted">Pedido em ${flDBR(x.em)} (há ${dp} dia${dp===1?"":"s"}) por ${esc(x.por||"—")}${x.jjData?` · implante em ${flDBR(x.jjData)}`:""}</div>
-      ${st?(cf?`<div class="inline" style="margin-top:6px"><span class="small"><b>${cf==="real"?"Confirmar LECO realizada? O paciente sai da fila e o telefone é apagado.":"Remover da fila sem LECO realizada?"}</b></span><button class="btn sm ${cf==="real"?"":"danger"}" data-act="flok" data-id="${x.id}">Confirmar</button><button class="btn sm ghost" data-act="flnao">Cancelar</button></div>`
+      ${st?(cf?`<div class="inline" style="margin-top:6px"><span class="small"><b>${cf==="real"?"Confirmar LECO realizada? O paciente vai para as realizadas e o telefone é apagado.":"Remover da lista sem LECO realizada? (use só para quem entrou por engano ou não fará LECO)"}</b></span><button class="btn sm ${cf==="real"?"":"danger"}" data-act="flok" data-id="${x.id}">Confirmar</button><button class="btn sm ghost" data-act="flnao">Cancelar</button></div>`
         :`<div class="inline" style="margin-top:6px;gap:12px"><button class="del" data-act="flreal" data-id="${x.id}">LECO realizada</button><button class="del" data-act="fledit" data-id="${x.id}">editar</button><button class="del" data-act="fldel" data-id="${x.id}">remover</button></div>`):""}</li>`; };
   return `<div class="block"><h3>Prioridades LECO: pacientes com duplo J</h3>
-    <div class="note">Para encaixar na agenda de LECO os pacientes com duplo J. Staff, residentes e assistentes administrativos incluem; só o staff altera, remove e marca como realizada. Ao marcar a LECO como realizada, o paciente sai da fila e o telefone é apagado.</div>
+    <div class="note">Para encaixar na agenda de LECO os pacientes com duplo J. Staff, residentes e assistentes administrativos incluem; só o staff altera, remove e marca como realizada. Ao marcar a LECO como realizada, o paciente sai da lista e vai para "LECO realizadas" (o telefone é apagado); fica guardado para consulta.</div>
     <div class="filters" role="group" aria-label="Ordem" style="margin:10px 0 6px"><button data-act="flord" data-v="ped" aria-pressed="${ord==="ped"}">Ordem pelo pedido</button><button data-act="flord" data-v="jj" aria-pressed="${ord==="jj"}">Ordem pelo tempo de JJ</button></div>
     <div class="small muted">${L.length} paciente${L.length===1?"":"s"} na fila${n90?` · <b style="color:var(--crit)">${n90} com duplo J há mais de 90 dias</b>`:""} · mais dias no topo</div>
     ${FL.ed?"":`<button class="btn" style="width:100%;margin-top:10px" data-act="flnovo">+ Incluir paciente</button>`}</div>
   ${FL.ed?flForm():""}
-  <div class="block">${L.length?`<ul class="log">${L.map(item).join("")}</ul>`:`<div class="note">Nenhum paciente na fila.</div>`}</div>`;
+  <div class="block">${L.length?`<ul class="log">${L.map(item).join("")}</ul>`:`<div class="note">Nenhum paciente na fila.</div>`}</div>
+  ${(S.filaReal||[]).length?`<div class="block">${S.filaVerReal?`<h3>LECO realizadas</h3><ul class="log">${(S.filaReal||[]).slice().sort((a,b)=>String(b.realEm||"").localeCompare(String(a.realEm||""))).map(x=>`<li style="opacity:.85"><b>${esc(x.nome)}</b> · <span class="mono small">SISREG ${esc(x.sisreg)}</span><div class="small">${esc(flCalc(x))}</div><div class="small muted"><span class="tag ok">LECO realizada ${flDBR(x.realEm)}</span> marcada por ${esc(x.realPor||"—")} · pedido em ${flDBR(x.em)}${x.jjData?` · implante em ${flDBR(x.jjData)}`:""}</div></li>`).join("")}</ul><button class="del" data-act="flreais">ocultar realizadas</button>`:`<button class="del" data-act="flreais">ver LECO realizadas (${(S.filaReal||[]).length})</button>`}</div>`:""}`;
 }
 const FL={ed:null,err:""};
 document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.closest("[data-act^=fl]"); if(!b) return; const a=b.dataset.act;
-  if(!["flord","flnovo","flcancel","fledit","flreal","fldel","flok","flnao","flenvia","flpac"].includes(a)) return;
+  if(!["flord","flnovo","flcancel","fledit","flreal","fldel","flok","flnao","flenvia","flpac","flreais"].includes(a)) return;
   ev.stopImmediatePropagation(); ev.preventDefault(); const L=S.fila||[], x=L.find(y=>y.id===b.dataset.id);
   if(a==="flord"){ S.filaOrd=b.dataset.v; }
   else if(a==="flnovo"){ FL.ed={novo:true}; FL.err=""; }
@@ -1944,7 +1945,9 @@ document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.clo
   else if((a==="flreal"||a==="fldel")&&flStaff()&&x){ S.filaConf={id:x.id,a:a==="flreal"?"real":"del"}; }
   else if(a==="flnao"){ S.filaConf=null; }
   else if(a==="flok"&&flStaff()&&x){ const real=S.filaConf&&S.filaConf.a==="real"; S.filaConf=null;
-    SH.db.doc("fila_leco/"+x.id).delete().then(()=>toast(real?"LECO realizada: paciente saiu da fila":"Paciente removido da fila")).catch(()=>toast("Não foi possível salvar")); }
+    const o=Object.assign({},x,{st:"realizada",realEm:isoD(new Date()),realPor:S.user.nome}); delete o.tel;
+    (real?flSalvar(o):SH.db.doc("fila_leco/"+x.id).delete()).then(()=>toast(real?"LECO realizada: paciente foi para as realizadas":"Paciente removido da lista")).catch(()=>toast("Não foi possível salvar")); }
+  else if(a==="flreais"){ S.filaVerReal=!S.filaVerReal; }
   else if(a==="flenvia"){ const r=(S.audit||[]).find(y=>y.id===b.dataset.id); if(!r) return;
     const c=(r.cirurgias||[]).find(c=>/duplo j|\bjj\b/i.test(c.proc||""))||(r.cirurgias||[]).slice(-1)[0];
     const k=r.dj&&r.dj.calc||{};
@@ -3867,7 +3870,7 @@ function startData(perfil){
     AU.unsub.push(db.collection("auditoria_amb").onSnapshot(sn=>{ S.audAmb=_lst(sn); if(SH.ready&&S.view==="auditoria") liveRender(); },e=>console.warn("auditoria_amb:",e&&e.code)));
     AU.unsub.push(db.collection("agenda_amb").onSnapshot(sn=>{ S.amb=lstAmb(sn); if(SH.ready&&S.view==="mapa"&&!S.mapaEd) liveRender(); },e=>console.warn("agenda_amb:",e&&e.code)));
     AU.unsub.push(db.collection("autoriz").onSnapshot(sn=>{ S.autoriz=_lst(sn); if(SH.ready&&S.view==="mapa"&&!AZ.ed) liveRender(); },e=>console.warn("autoriz:",e&&e.code)));
-    AU.unsub.push(db.collection("fila_leco").onSnapshot(sn=>{ S.fila=_lst(sn); if(SH.ready&&S.view==="mapa"&&!FL.ed) liveRender(); },e=>console.warn("fila_leco:",e&&e.code)));
+    AU.unsub.push(db.collection("fila_leco").onSnapshot(sn=>{ const _a=_lst(sn); S.fila=_a.filter(x=>x.st!=="realizada"); S.filaReal=_a.filter(x=>x.st==="realizada"); if(SH.ready&&S.view==="mapa"&&!FL.ed) liveRender(); },e=>console.warn("fila_leco:",e&&e.code)));
     if(perfil==="staff") AU.unsub.push(db.collection("judic").onSnapshot(sn=>{ S.judic=_lst(sn); if(SH.ready&&S.view==="mapa"&&!JD.ed) liveRender(); },e=>console.warn("judic:",e&&e.code)));
     if(perfil==="staff") AU.unsub.push(db.collection("staff_info").onSnapshot(sn=>{ const M={}; sn.docs.forEach(d=>{ try{ M[d.id.toLowerCase()]=JSON.parse(d.data().j); }catch(e){} }); S.sinfo=M; if(SH.ready&&S.view==="equipe"&&!SI.ed) liveRender(); },()=>{ S.sinfo={}; }));
     if(perfil==="staff") AU.unsub.push(db.doc("escala/semana").onSnapshot(sn=>{ ESC.semana=sn.exists?escParse(sn.data()):null; if(SH.ready&&S.view==="escala") liveRender(); if(SH.ready) escAnoSync(); },e=>console.warn("escala:",e&&e.code)));
@@ -3885,7 +3888,7 @@ function startData(perfil){
     AU.unsub.push(db.collection("agenda_amb").onSnapshot(sn=>{ S.amb=lstAmb(sn); if(SH.ready&&!S.mapaEd) liveRender(); },e=>console.warn("agenda_amb:",e&&e.code)));
     AU.unsub.push(db.collection("judic").onSnapshot(sn=>{ S.judic=_l2(sn); if(SH.ready&&!JD.ed) liveRender(); },e=>console.warn("judic:",e&&e.code)));
     AU.unsub.push(db.collection("autoriz").onSnapshot(sn=>{ S.autoriz=_l2(sn); if(SH.ready&&!AZ.ed) liveRender(); },e=>console.warn("autoriz:",e&&e.code)));
-    AU.unsub.push(db.collection("fila_leco").onSnapshot(sn=>{ S.fila=_l2(sn); if(SH.ready&&!FL.ed) liveRender(); },e=>console.warn("fila_leco:",e&&e.code)));
+    AU.unsub.push(db.collection("fila_leco").onSnapshot(sn=>{ const _a=_l2(sn); S.fila=_a.filter(x=>x.st!=="realizada"); S.filaReal=_a.filter(x=>x.st==="realizada"); if(SH.ready&&!FL.ed) liveRender(); },e=>console.warn("fila_leco:",e&&e.code)));
   } else if(perfil==="enf"){
     SH.gotA=true;
     AU.unsub.push(db.collection("quadro_enf").onSnapshot(sn=>{ const L=[]; sn.docs.forEach(d=>{try{L.push(JSON.parse(d.data().j));}catch(e){}}); S.patients=L; SH.gotP=true; if(SH.ready) liveRender(); else checkReady(); },subErr));
