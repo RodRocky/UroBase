@@ -1309,7 +1309,7 @@ function flJJPac(p){ const C=(p.cirurgias||[]).filter(c=>temJJ(c)||/duplo j/i.te
   const tem=!!c||((p.clinica&&p.clinica.disp)||[]).includes("Duplo J"); return tem?{data:c&&c.data?isoD(new Date(c.data)):""}:null; }
 function flCalcPac(p){ const L=calcs(p); const k=L.find(x=>x.alvo)||L[0]; return k?{lado:k.lado||"",loc:FL_LOC.includes(k.loc)?k.loc:"",locOrig:k.loc||"",mm:k.mm||null,dims:k.dims||""}:{}; }
 function flPacBox(p){ const j=flJJPac(p); if(!j||!["staff","res"].includes(S.role)) return ""; const na=(S.fila||[]).find(x=>x.pac===p.id);
-  return `<div class="block"><h3>Fila de LECO</h3>${na?`<div class="note">Já está na fila de LECO desde ${flDBR(na.em)}.</div>`:`<div class="note">Paciente com duplo J. Envie para a fila de LECO: nome, cálculo e data do implante vão preenchidos; complete SISREG, telefone e densidade.</div><button class="btn sm" data-act="flpac" data-id="${p.id}">Enviar para a fila de LECO</button>`}</div>`; }
+  return `<div class="block"><h3>Prioridades LECO</h3>${na?`<div class="note">Já está na Prioridades LECO desde ${flDBR(na.em)}.</div>`:`<div class="note">Paciente com duplo J. Envie para Prioridades LECO: nome, cálculo e data do implante vão preenchidos; complete SISREG, telefone e densidade.</div><button class="btn sm" data-act="flpac" data-id="${p.id}">Enviar para Prioridades LECO</button>`}</div>`; }
 function tResumo(p){ return tResumo0(p)+flPacBox(p); }
 function tResumo0(p){ return tResumoU(p)+urgPacBox(p); }
 function tResumoU(p){
@@ -1612,7 +1612,7 @@ function historico(p){
   ${cult.length?`<div class="block"><h3>Culturas</h3><ul class="log">${cult.map(e=>`<li><span class="mono">${fmtDT(e.coleta)}</span> · ${EX[e.tipo].n}: ${esc(cultTxt(e))}</li>`).join("")}</ul></div>`:""}`;
 }
 
-/* ---- Mapa cirúrgico eletivo (cada linha é apagada 45 dias após a data da cirurgia) ---- */
+/* ---- Mapa cirúrgico eletivo (guardado sem prazo desde 23/12/2026; o campo expira continua gravado, mas o apagamento automático foi desligado) ---- */
 const MAPA_DIAS=45;
 const MOT_MAPA=[...MOTIVO_SUSP,"Paciente faltou"];
 const MESES=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"], DSEM=["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
@@ -1623,7 +1623,7 @@ const mesMove=(ym,k)=>{const [y,m]=ym.split("-").map(Number);return isoD(new Dat
 const segDe=iso=>{const d=iso?new Date(iso+"T12:00"):new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));return isoD(d);};
 const diaMais=(iso,k)=>{const d=new Date(iso+"T12:00");d.setDate(d.getDate()+k);return isoD(d);};
 const ddmm=iso=>iso.split("-").reverse().slice(0,2).join("/");
-const mapaVivo=m=>m&&m.data&&new Date(m.data+"T00:00").getTime()+MAPA_DIAS*864e5>Date.now();
+const mapaVivo=m=>!!(m&&m.data);
 const turnoDe=m=>m.hora?(m.hora<"13:00"?"Manhã":"Tarde"):(m.turno||"");
 const sigtapFmt=v=>{const d=String(v||"").replace(/\D/g,""); return d.length===10?`${d.slice(0,2)}.${d.slice(2,4)}.${d.slice(4,6)}.${d.slice(6,9)}-${d[9]}`:null;};
 const PROC_TODOS=()=>[...new Set(Object.values(COND).flatMap(c=>c.procs||[]))].filter(x=>x!=="Outro").sort((a,b)=>a.localeCompare(b,"pt-BR"));
@@ -1802,7 +1802,7 @@ function vEscFer(){
 const $v=id=>{const e=document.getElementById(id);return e?e.value:"";};
 function vMapaTopo(bloco){ const ag=mapaAg();
   return `${banner()}${isSec()?`<div class="toprow"><div><h1 class="brand">Uro<span>Base</span></h1><div class="small muted">Mapa cirúrgico</div></div>${roleSeg()}</div>`:`<div class="dhead"><div class="r"><button class="back" data-act="back">‹ Quadro</button><h2 style="font-size:17px">Mapa cirúrgico</h2></div></div>`}
-  ${bloco?"":`<div class="block">`}<div class="filters" role="group" aria-label="Agenda" style="margin-bottom:8px;flex-wrap:wrap"><button data-act="mapaag" data-v="cir" aria-pressed="${ag==="cir"}">Eletivas</button>${isSec()?"":`<button data-act="mapaag" data-v="urg" aria-pressed="${ag==="urg"}">Urgência${urgLst(urgHoje()).length?` (${urgLst(urgHoje()).length})`:""}</button>`}<button data-act="mapaag" data-v="amb" aria-pressed="${ag==="amb"}">LECO e biópsia</button><button data-act="mapaag" data-v="fila" aria-pressed="${ag==="fila"}">Fila LECO${(S.fila||[]).length?` (${(S.fila||[]).length})`:""}</button>${jdPode()?`<button data-act="mapaag" data-v="jud" aria-pressed="${ag==="jud"}">⚖ Judicializados${jdLista().ag.length?` (${jdLista().ag.length})`:""}</button>`:""}${azPode()?`<button data-act="mapaag" data-v="aut" aria-pressed="${ag==="aut"}">✅ Autorizados${(()=>{const z=azLista(); const n=z.apt.length+z.nao.length; return n?` (${n})`:"";})()}</button>`:""}</div>`; }
+  ${bloco?"":`<div class="block">`}<div class="filters" role="group" aria-label="Agenda" style="margin-bottom:8px;flex-wrap:wrap"><button data-act="mapaag" data-v="cir" aria-pressed="${ag==="cir"}">Eletivas</button>${isSec()?"":`<button data-act="mapaag" data-v="urg" aria-pressed="${ag==="urg"}">Urgência${urgLst(urgHoje()).length?` (${urgLst(urgHoje()).length})`:""}</button>`}<button data-act="mapaag" data-v="amb" aria-pressed="${ag==="amb"}">LECO e biópsia</button><button data-act="mapaag" data-v="fila" aria-pressed="${ag==="fila"}">Prioridades LECO${(S.fila||[]).length?` (${(S.fila||[]).length})`:""}</button>${jdPode()?`<button data-act="mapaag" data-v="jud" aria-pressed="${ag==="jud"}">⚖ Judicializados${jdLista().ag.length?` (${jdLista().ag.length})`:""}</button>`:""}${azPode()?`<button data-act="mapaag" data-v="aut" aria-pressed="${ag==="aut"}">✅ Autorizados${(()=>{const z=azLista(); const n=z.apt.length+z.nao.length; return n?` (${n})`:"";})()}</button>`:""}</div>`; }
 
 const urgOrd=L=>{const o=ordenar(L); return [...o.q,...o.f,...o.el];};
 /* ---- Mapa de urgência do dia ---- Só o staff inclui, ordena e retira; residentes veem. */
@@ -1898,7 +1898,7 @@ function flLista(){ const L=(S.fila||[]).slice(), ord=S.filaOrd||"ped";
 function flSalvar(x){ return SH.db.doc("fila_leco/"+x.id).set({j:JSON.stringify(x)}); }
 function flForm(){ const f=FL.ed, ed=!!f.id&&!f.novo, v=k=>esc(f[k]==null?"":String(f[k]));
   const ops=(L,cur,vazio)=>`<option value="">${vazio}</option>`+L.map(([k,t])=>`<option value="${esc(k)}"${cur===k?" selected":""}>${esc(t)}</option>`).join("");
-  return `<form class="block" id="ffila"><h3>${ed?"Editar paciente da fila":"Incluir paciente na fila de LECO"}</h3>
+  return `<form class="block" id="ffila"><h3>${ed?"Editar paciente da fila":"Incluir paciente em Prioridades LECO"}</h3>
     ${f.aud?`<div class="note">Vindo da seção Duplo J: o app preencheu o que guardou na alta (data do implante e cálculo). Nome e telefone são apagados na alta: complete SISREG, nome, telefone e densidade.</div>`:""}
     ${f.pac?`<div class="note">Vindo do paciente internado: nome, cálculo e data do implante preenchidos. Complete SISREG, telefone e densidade.${f.locOrig?` A localização "${esc(f.locOrig)}" não existe na lista da fila: escolha a mais próxima.`:""}</div>`:""}
     <div class="row2"><div class="field"><label for="fl_sis">Número SISREG</label><input id="fl_sis" inputmode="numeric" autocomplete="off" maxlength="20" value="${v("sisreg")}"></div>
@@ -1925,7 +1925,7 @@ function vFila(){
       <div class="small muted">Pedido em ${flDBR(x.em)} (há ${dp} dia${dp===1?"":"s"}) por ${esc(x.por||"—")}${x.jjData?` · implante em ${flDBR(x.jjData)}`:""}</div>
       ${st?(cf?`<div class="inline" style="margin-top:6px"><span class="small"><b>${cf==="real"?"Confirmar LECO realizada? O paciente sai da fila e o telefone é apagado.":"Remover da fila sem LECO realizada?"}</b></span><button class="btn sm ${cf==="real"?"":"danger"}" data-act="flok" data-id="${x.id}">Confirmar</button><button class="btn sm ghost" data-act="flnao">Cancelar</button></div>`
         :`<div class="inline" style="margin-top:6px;gap:12px"><button class="del" data-act="flreal" data-id="${x.id}">LECO realizada</button><button class="del" data-act="fledit" data-id="${x.id}">editar</button><button class="del" data-act="fldel" data-id="${x.id}">remover</button></div>`):""}</li>`; };
-  return `<div class="block"><h3>Fila de LECO: pacientes com duplo J</h3>
+  return `<div class="block"><h3>Prioridades LECO: pacientes com duplo J</h3>
     <div class="note">Para encaixar na agenda de LECO os pacientes com duplo J. Staff, residentes e assistentes administrativos incluem; só o staff altera, remove e marca como realizada. Ao marcar a LECO como realizada, o paciente sai da fila e o telefone é apagado.</div>
     <div class="filters" role="group" aria-label="Ordem" style="margin:10px 0 6px"><button data-act="flord" data-v="ped" aria-pressed="${ord==="ped"}">Ordem pelo pedido</button><button data-act="flord" data-v="jj" aria-pressed="${ord==="jj"}">Ordem pelo tempo de JJ</button></div>
     <div class="small muted">${L.length} paciente${L.length===1?"":"s"} na fila${n90?` · <b style="color:var(--crit)">${n90} com duplo J há mais de 90 dias</b>`:""} · mais dias no topo</div>
@@ -1964,8 +1964,8 @@ document.addEventListener("submit",ev=>{ const f=ev.target; if(!f||f.id!=="ffila
   if(x.uh!=null&&(isNaN(x.uh)||x.uh<0||x.uh>3000)) faltam.push("densidade válida (0 a 3000 UH)");
   if(faltam.length){ FL.err="Falta: "+faltam.join(", ")+"."; render(); return; }
   if((S.fila||[]).some(y=>y.sisreg===x.sisreg&&y.id!==x.id)){ FL.err="Este SISREG já está na fila."; render(); return; }
-  if(x.pac&&(S.fila||[]).some(y=>y.pac===x.pac&&y.id!==x.id)){ FL.err="Este paciente já está na fila de LECO."; render(); return; }
-  flSalvar(x).then(()=>{ FL.ed=null; FL.err=""; toast(ed?"Alterações salvas":"Paciente incluído na fila de LECO"); render(); }).catch(()=>{ FL.err="Não foi possível salvar."; render(); });
+  if(x.pac&&(S.fila||[]).some(y=>y.pac===x.pac&&y.id!==x.id)){ FL.err="Este paciente já está na Prioridades LECO."; render(); return; }
+  flSalvar(x).then(()=>{ FL.ed=null; FL.err=""; toast(ed?"Alterações salvas":"Paciente incluído na Prioridades LECO"); render(); }).catch(()=>{ FL.err="Não foi possível salvar."; render(); });
 },true);
 
 /* ---- Judicializados aguardando marcação ---- */
@@ -2310,7 +2310,7 @@ const hj=new Date();hj.setHours(0,0,0,0);const lst=A.filter(r=>r.dj&&!r.dj.retir
     const st=r=>{if(!r.dj.data) return ["crit","sem data programada"];const d=new Date(r.dj.data+"T00:00");const dias=Math.round((d-hj)/864e5);return dias<0?["crit",`vencido há ${-dias} d`]:dias<=7?["warn",dias===0?"hoje":`em ${dias} d`]:["ok",`em ${dias} d`];};
     return `<div class="block"><h3>Duplo J a retirar</h3>${lst.length?`<ul class="log">${lst.map(r=>{const [c,t]=st(r);return `<li><div class="inline" style="justify-content:space-between"><b class="mono">SAME ${esc(r.same)}</b><span class="tag ${c}">${t}</span></div>
       <div class="small">${r.dj.data?r.dj.data.split("-").reverse().join("/"):"—"} · ${esc(r.dj.local||"local a definir")}${r.dj.fio?" · "+esc(r.dj.fio.toLowerCase()):""} · alta em ${fmtD(r.alta)}</div>
-      <div class="inline" style="gap:14px"><button class="del" data-act="djok" data-id="${r.id}">marcar como retirado</button>${(S.fila||[]).some(x=>x.aud===r.id)?`<span class="small muted">na fila de LECO</span>`:`<button class="del" data-act="flenvia" data-id="${r.id}">enviar para a fila de LECO</button>`}</div></li>`;}).join("")}</ul>`:`<div class="note">Nenhum duplo J pendente.</div>`}
+      <div class="inline" style="gap:14px"><button class="del" data-act="djok" data-id="${r.id}">marcar como retirado</button>${(S.fila||[]).some(x=>x.aud===r.id)?`<span class="small muted">na Prioridades LECO</span>`:`<button class="del" data-act="flenvia" data-id="${r.id}">enviar para Prioridades LECO</button>`}</div></li>`;}).join("")}</ul>`:`<div class="note">Nenhum duplo J pendente.</div>`}
       <div class="note">${feitos} retirado${feitos===1?"":"s"} registrado${feitos===1?"":"s"}. Confirme a retirada no MV antes de marcar.</div></div>`;}
 function djInt(){ const L=S.patients.filter(djTem).sort(cmpLoc);
   return `<div class="block"><h3>Internados com duplo J (${L.length})</h3>${L.length?`<ul class="log">${L.map(p=>{const r=(p.ret||{}).dj;return `<li><button class="del" style="text-align:left" data-act="open" data-id="${p.id}"><b>${esc(locTxt(p))}</b> · ${esc(p.nome)} <span class="mono small muted">${esc(p.pront)}</span></button>
