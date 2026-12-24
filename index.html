@@ -2629,6 +2629,50 @@ document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.clo
   else if(a==="spconfok"&&x){ SP.conf=null; SH.db.doc("seiproc/"+x.id).delete().then(()=>toast("Processo excluído"),()=>toast("Não foi possível excluir.")); }
   render();
 },true);
+/* ---- Afazeres do chefe (Auditoria) ---- */
+const AFZ={ed:null,conf:null,feitas:false};
+function afzSalvar(x){ return SH.db.doc("afazeres/"+x.id).set({j:JSON.stringify(x)}); }
+function afzBloco(){ if(!isChefe()) return ""; const on=!!S.afzOn, T=S.afazeres||[], hj=isoD(new Date());
+  const ab=T.filter(x=>!x.feito).sort((a,b)=>(b.urg?1:0)-(a.urg?1:0)||String(a.prazo||"9999").localeCompare(String(b.prazo||"9999"))||String(a.criadoEm||"").localeCompare(String(b.criadoEm||""))),
+    fe=T.filter(x=>x.feito).sort((a,b)=>String(b.feitoEm||"").localeCompare(String(a.feitoEm||""))), venc=ab.filter(x=>x.prazo&&x.prazo<hj).length, nu=ab.filter(x=>x.urg).length;
+  const f=AFZ.ed, v=k=>esc(f&&f[k]||"");
+  const form=!f?"":f.confirm?`<div class="alert info" style="margin-top:8px"><b>Salvar tarefa?</b><br>${esc(f.texto)}${f.prazo?"<br>Prazo: "+dataBR_(f.prazo):""}${f.urg?"<br>🔴 Urgente":""}<div class="inline" style="margin-top:6px"><button class="btn sm" data-act="afzok">Salvar</button><button class="btn sm ghost" data-act="afzvolta">Voltar e corrigir</button></div></div>`
+    :`<div class="field" style="margin-top:8px"><label for="afz_txt">Tarefa</label><input id="afz_txt" maxlength="200" autocomplete="off" value="${v("texto")}"></div>
+    <div class="row2"><div class="field"><label for="afz_pz">Prazo (opcional)</label><input id="afz_pz" type="date" value="${v("prazo")}"></div><div class="field" style="align-self:end"><button type="button" class="chip" data-act="afzck" aria-pressed="${!!f.urg}">${f.urg?"☑":"☐"} Urgente</button></div></div>
+    ${f.err?`<div class="alert crit">${esc(f.err)}</div>`:""}
+    <div class="inline"><button class="btn sm" data-act="afzsalvar">Revisar e salvar</button><button class="btn sm ghost" data-act="afzcancel">Cancelar</button></div>`;
+  const item=x=>{ const cf=AFZ.conf===x.id, pz=x.prazo&&!x.feito?(x.prazo<hj?`<span class="tag crit">venceu ${dataBR_(x.prazo)}</span>`:x.prazo===hj?`<span class="tag warn">vence hoje</span>`:`<span class="tag info">até ${dataBR_(x.prazo)}</span>`):"";
+    return `<li${x.urg&&!x.feito?' style="border-left:4px solid var(--crit);padding-left:8px"':x.feito?' style="opacity:.7"':""}><div class="inline" style="flex-wrap:nowrap;align-items:flex-start;gap:8px"><button type="button" class="chip" data-act="afzfeito" data-id="${x.id}" aria-pressed="${!!x.feito}" aria-label="${x.feito?"Desmarcar":"Marcar como feita"}">${x.feito?"☑":"☐"}</button>
+      <div style="flex:1"><div${x.feito?' style="text-decoration:line-through"':""}>${esc(x.texto)}</div><div class="tags" style="margin-top:2px">${x.urg&&!x.feito?`<span class="tag crit">Urgente</span>`:""}${pz}${x.feito?`<span class="small muted">feita em ${dhBR(x.feitoEm)}</span>`:""}</div></div></div>
+      ${cf?`<div class="inline" style="margin-top:6px"><span class="small"><b>Excluir esta tarefa?</b></span><button class="btn sm danger" data-act="afzconfok" data-id="${x.id}">Excluir</button><button class="btn sm ghost" data-act="afzconfnao">Cancelar</button></div>`
+        :`<div class="inline" style="margin-top:4px;gap:14px">${x.feito?"":`<button class="del" data-act="afzurg" data-id="${x.id}">${x.urg?"tirar urgência":"marcar urgente"}</button><button class="del" data-act="afzed" data-id="${x.id}">editar</button>`}<button class="del" data-act="afzdel" data-id="${x.id}">excluir</button></div>`}</li>`; };
+  return `<div class="block"><div class="qhd"><h3>✅ Afazeres (${ab.length})${nu?` <span class="tag crit">${nu} urgente${nu===1?"":"s"}</span>`:""}${venc?` <span class="tag warn">${venc} vencida${venc===1?"":"s"}</span>`:""}</h3>${swBtn("afzsw",on,"Afazeres")}</div>
+    ${on?`${!f?`<button class="btn ghost" style="width:100%;margin-top:8px" data-act="afznovo">+ Nova tarefa</button>`:form}
+    ${ab.length?`<ul class="log" style="margin-top:8px">${ab.map(item).join("")}</ul>`:`<div class="note" style="margin-top:8px">Nenhuma tarefa pendente.</div>`}
+    ${fe.length?(AFZ.feitas?`<h3 style="margin-top:10px">Concluídas</h3><ul class="log">${fe.map(item).join("")}</ul><button class="del" data-act="afzfeitas">ocultar concluídas</button>`:`<button class="del" data-act="afzfeitas">ver concluídas (${fe.length})</button>`):""}`:""}</div>`; }
+document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.closest("[data-act^=afz]"); if(!b) return; const a=b.dataset.act;
+  if(!["afzsw","afznovo","afzed","afzck","afzsalvar","afzok","afzvolta","afzcancel","afzurg","afzdel","afzconfok","afzconfnao","afzfeito","afzfeitas"].includes(a)) return;
+  ev.stopImmediatePropagation(); ev.preventDefault(); if(!isChefe()) return;
+  const x=(S.afazeres||[]).find(y=>y.id===b.dataset.id), g=id=>{ const e=document.getElementById(id); return e?e.value.trim():null; }, now=new Date().toISOString();
+  const ler=()=>{ if(!AFZ.ed||AFZ.ed.confirm) return; const t=g("afz_txt"), p=g("afz_pz"); if(t!=null) AFZ.ed.texto=t; if(p!=null) AFZ.ed.prazo=p; };
+  const up=(o,msg)=>afzSalvar(Object.assign({},o,{em:now})).then(()=>msg&&toast(msg),()=>toast("Não foi possível salvar."));
+  if(a==="afzsw"){ S.afzOn=!S.afzOn; }
+  else if(a==="afzfeitas"){ AFZ.feitas=!AFZ.feitas; }
+  else if(a==="afznovo"){ AFZ.ed={novo:true,id:uid()+uid(),texto:"",prazo:"",urg:false}; AFZ.conf=null; }
+  else if(a==="afzed"&&x){ AFZ.ed=Object.assign({},x); AFZ.conf=null; }
+  else if(a==="afzck"&&AFZ.ed){ ler(); AFZ.ed.urg=!AFZ.ed.urg; }
+  else if(a==="afzcancel"){ AFZ.ed=null; }
+  else if(a==="afzvolta"&&AFZ.ed){ AFZ.ed.confirm=false; }
+  else if(a==="afzsalvar"&&AFZ.ed){ ler(); AFZ.ed.err=AFZ.ed.texto?"":"Escreva a tarefa."; if(!AFZ.ed.err) AFZ.ed.confirm=true; }
+  else if(a==="afzok"&&AFZ.ed&&AFZ.ed.confirm){ const f=AFZ.ed, o={id:f.id,texto:f.texto,prazo:f.prazo||"",urg:!!f.urg,feito:!!f.feito,feitoEm:f.feitoEm||"",criadoEm:f.criadoEm||now};
+    b.disabled=true; afzSalvar(Object.assign(o,{em:now})).then(()=>{ AFZ.ed=null; toast(f.novo?"Tarefa incluída":"Tarefa atualizada"); render(); },()=>{ b.disabled=false; toast("Não foi possível salvar."); }); return; }
+  else if(a==="afzfeito"&&x){ up(Object.assign({},x,x.feito?{feito:false,feitoEm:""}:{feito:true,feitoEm:now}),x.feito?"Tarefa reaberta":"Tarefa concluída"); }
+  else if(a==="afzurg"&&x){ up(Object.assign({},x,{urg:!x.urg})); }
+  else if(a==="afzdel"&&x){ AFZ.conf=x.id; }
+  else if(a==="afzconfnao"){ AFZ.conf=null; }
+  else if(a==="afzconfok"&&x){ AFZ.conf=null; SH.db.doc("afazeres/"+x.id).delete().then(()=>toast("Tarefa excluída"),()=>toast("Não foi possível excluir.")); }
+  render();
+},true);
 function vAudit(){
   const A=(S.audit||[]).filter(r=>noMes(r.alta,audMesSel()));
   const cir=A.flatMap(r=>r.cirurgias.filter(c=>c.esperaH!=null));
@@ -2639,6 +2683,7 @@ function vAudit(){
   const elA=A.filter(r=>r.tipo==="Eletiva"), elS=elA.filter(r=>r.suspensoes&&r.suspensoes.length).length;
   return `${banner()}<div class="dhead"><div class="r"><button class="back" data-act="back">‹ Quadro</button><h2 style="font-size:17px">Auditoria</h2></div></div>
   <div class="block"><button type="button" class="btn ghost" style="width:100%" data-act="lrver">🩺 Cirurgias dos residentes</button></div>
+  ${afzBloco()}
   ${seiBloco()}
   <div class="block"><div class="note">Na alta, o app apaga nome, leito, exames e evoluções. Fica só o SAME e os dados de processo abaixo. O SAME identifica o paciente para quem tem acesso ao hospital: pela LGPD isso é dado pseudonimizado, não anônimo, e entra na consulta ao DPO.</div></div>
   ${vAudResumo()}
@@ -3927,6 +3972,7 @@ function startData(perfil){
     if(perfil==="staff") AU.unsub.push(db.doc("escala/ano").onSnapshot(sn=>{ ESC.ano=sn.exists?escParse(sn.data()):null; if(SH.ready&&S.view==="escala"&&S.escAba==="ano"&&!isChefe()) liveRender(); },e=>console.warn("escala/ano:",e&&e.code)));
     if(perfil==="staff") AU.unsub.push(db.doc("escala/ferias").onSnapshot(sn=>{ ESC.fer=sn.exists?escParse(sn.data()):null; if(SH.ready&&S.view==="escala") liveRender(); if(SH.ready) escAnoSync(); },()=>{ ESC.fer=null; }));
     if(perfil==="staff") AU.unsub.push(db.collection("producao").onSnapshot(sn=>{ S.prod=_lst(sn); if(SH.ready&&S.view==="auditoria") liveRender(); },()=>{ S.prod=[]; }));
+    if(perfil==="staff") AU.unsub.push(db.collection("afazeres").onSnapshot(sn=>{ S.afazeres=_lst(sn); if(SH.ready&&S.view==="auditoria"&&!AFZ.ed) liveRender(); },()=>{ S.afazeres=[]; }));
     if(perfil==="staff") AU.unsub.push(db.collection("seiproc").onSnapshot(sn=>{ S.seiproc=_lst(sn); if(SH.ready&&S.view==="auditoria"&&!SP.ed) liveRender(); },()=>{ S.seiproc=[]; }));
     if(perfil==="staff") AU.unsub.push(db.collection("auditoria_urg").onSnapshot(sn=>{ S.audUrg=_lst(sn); if(SH.ready&&S.view==="auditoria") liveRender(); },()=>{ S.audUrg=[]; }));
     AU.unsub.push(db.collection("pq_estudo").onSnapshot(sn=>{ PQ.est=_lst(sn); if(SH.ready&&S.view==="pesquisa") liveRender(); },()=>{ PQ.est=[]; }));
