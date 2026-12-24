@@ -2607,10 +2607,11 @@ function seiBloco(){ if(!isChefe()) return ""; const on=!!S.spOn, T=(S.seiproc||
     ${L.length?`<ul class="log" style="margin-top:8px">${L.map(item).join("")}</ul>`:`<div class="note" style="margin-top:8px">${T.length?"Nenhum processo com esta busca.":"Nenhum processo registrado."}</div>`}`:""}</div>`; }
 let _spT=null;
 document.addEventListener("input",ev=>{ const t=ev.target; if(!t||t.id!=="sp_busca") return; SP.q=t.value; clearTimeout(_spT); _spT=setTimeout(()=>{ const pos=t.selectionStart; render(); const e=document.getElementById("sp_busca"); if(e){ e.focus(); try{ e.setSelectionRange(pos,pos); }catch(_){} } },250); });
-document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.closest("[data-act^=sp],[data-act=audaltsw]"); if(!b) return; const a=b.dataset.act;
-  if(!["spsw","audaltsw","spnovo","sped","spck","spsalvar","spok","spvolta","spcancel","spurg","spdel","spconfok","spconfnao"].includes(a)) return;
+document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.closest("[data-act^=sp],[data-act=audaltsw],[data-act=ressw]"); if(!b) return; const a=b.dataset.act;
+  if(!["spsw","audaltsw","ressw","spnovo","sped","spck","spsalvar","spok","spvolta","spcancel","spurg","spdel","spconfok","spconfnao"].includes(a)) return;
   ev.stopImmediatePropagation(); ev.preventDefault();
   if(a==="audaltsw"){ S.audAltOn=!S.audAltOn; render(); return; }
+  if(a==="ressw"){ S.resOn=!S.resOn; render(); return; }
   if(!isChefe()) return; const x=(S.seiproc||[]).find(y=>y.id===b.dataset.id), g=id=>{ const e=document.getElementById(id); return e?e.value.trim():null; };
   const ler=()=>{ if(!SP.ed||SP.ed.confirm) return; const A=g("sp_ass"), N=g("sp_num"), O=g("sp_obs"); if(A!=null) SP.ed.assunto=A; if(N!=null) SP.ed.num=N; if(O!=null) SP.ed.obs=O; };
   if(a==="spsw"){ S.spOn=!S.spOn; }
@@ -2632,41 +2633,59 @@ document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.clo
 /* ---- Afazeres do chefe (Auditoria) ---- */
 const AFZ={ed:null,conf:null,feitas:false};
 function afzSalvar(x){ return SH.db.doc("afazeres/"+x.id).set({j:JSON.stringify(x)}); }
-function afzBloco(){ if(!isChefe()) return ""; const on=!!S.afzOn, T=S.afazeres||[], hj=isoD(new Date());
+function afzBloco(){ if(!isChefe()) return ""; const on=!!S.afzOn, hj=isoD(new Date()); let T=S.afazeres||[];
+  const SL=T.filter(x=>x.tipo==="sis"&&!x.feito).sort((a,b)=>String(a.desde||"").localeCompare(String(b.desde||""))); T=T.filter(x=>x.tipo!=="sis"||x.feito);
   const ab=T.filter(x=>!x.feito).sort((a,b)=>(b.urg?1:0)-(a.urg?1:0)||String(a.prazo||"9999").localeCompare(String(b.prazo||"9999"))||String(a.criadoEm||"").localeCompare(String(b.criadoEm||""))),
     fe=T.filter(x=>x.feito).sort((a,b)=>String(b.feitoEm||"").localeCompare(String(a.feitoEm||""))), venc=ab.filter(x=>x.prazo&&x.prazo<hj).length, nu=ab.filter(x=>x.urg).length;
   const f=AFZ.ed, v=k=>esc(f&&f[k]||"");
-  const form=!f?"":f.confirm?`<div class="alert info" style="margin-top:8px"><b>Salvar tarefa?</b><br>${esc(f.texto)}${f.prazo?"<br>Prazo: "+dataBR_(f.prazo):""}${f.urg?"<br>🔴 Urgente":""}<div class="inline" style="margin-top:6px"><button class="btn sm" data-act="afzok">Salvar</button><button class="btn sm ghost" data-act="afzvolta">Voltar e corrigir</button></div></div>`
+  const fsis=f&&f.tipo==="sis", formSis=!fsis?"":f.confirm?`<div class="alert info" style="margin-top:8px"><b>Salvar na lista do SISLEITOS?</b><br>${esc(f.nome)}${f.same?" · SAME "+esc(f.same):""}<br>Aguarda: ${esc(f.texto)}${f.sol?" · solicitação "+esc(f.sol):""}<br>Desde ${dataBR_(f.desde)}${f.obs?"<br>Obs.: "+esc(f.obs):""}<div class="inline" style="margin-top:6px"><button class="btn sm" data-act="afzok">Salvar</button><button class="btn sm ghost" data-act="afzvolta">Voltar e corrigir</button></div></div>`
+    :`<div class="row2" style="margin-top:8px"><div class="field"><label for="afz_nome">Paciente (primeiro nome + iniciais)</label><input id="afz_nome" maxlength="40" autocomplete="off" value="${v("nome")}"></div><div class="field"><label for="afz_same">SAME (opcional)</label><input id="afz_same" inputmode="numeric" maxlength="20" value="${v("same")}"></div></div>
+    <div class="field"><label for="afz_sis">Aguarda (ex.: leito de UTI, transferência)</label><input id="afz_sis" maxlength="120" autocomplete="off" value="${v("texto")}"></div>
+    <div class="row2"><div class="field"><label for="afz_sol">Nº da solicitação (opcional)</label><input id="afz_sol" maxlength="40" autocomplete="off" value="${v("sol")}"></div><div class="field"><label for="afz_desde">Desde</label><input id="afz_desde" type="date" value="${v("desde")}"></div></div>
+    <div class="field"><label for="afz_obs">Observação (opcional)</label><input id="afz_obs" maxlength="200" autocomplete="off" value="${v("obs")}"></div>
+    ${f.err?`<div class="alert crit">${esc(f.err)}</div>`:""}
+    <div class="inline"><button class="btn sm" data-act="afzsalvar">Revisar e salvar</button><button class="btn sm ghost" data-act="afzcancel">Cancelar</button></div>`;
+  const form=!f||fsis?"":f.confirm?`<div class="alert info" style="margin-top:8px"><b>Salvar tarefa?</b><br>${esc(f.texto)}${f.prazo?"<br>Prazo: "+dataBR_(f.prazo):""}${f.urg?"<br>🔴 Urgente":""}<div class="inline" style="margin-top:6px"><button class="btn sm" data-act="afzok">Salvar</button><button class="btn sm ghost" data-act="afzvolta">Voltar e corrigir</button></div></div>`
     :`<div class="field" style="margin-top:8px"><label for="afz_txt">Tarefa</label><input id="afz_txt" maxlength="200" autocomplete="off" value="${v("texto")}"></div>
     <div class="row2"><div class="field"><label for="afz_pz">Prazo (opcional)</label><input id="afz_pz" type="date" value="${v("prazo")}"></div><div class="field" style="align-self:end"><button type="button" class="chip" data-act="afzck" aria-pressed="${!!f.urg}">${f.urg?"☑":"☐"} Urgente</button></div></div>
     ${f.err?`<div class="alert crit">${esc(f.err)}</div>`:""}
     <div class="inline"><button class="btn sm" data-act="afzsalvar">Revisar e salvar</button><button class="btn sm ghost" data-act="afzcancel">Cancelar</button></div>`;
-  const item=x=>{ const cf=AFZ.conf===x.id, pz=x.prazo&&!x.feito?(x.prazo<hj?`<span class="tag crit">venceu ${dataBR_(x.prazo)}</span>`:x.prazo===hj?`<span class="tag warn">vence hoje</span>`:`<span class="tag info">até ${dataBR_(x.prazo)}</span>`):"";
+  const itemSis=x=>{ const cf=AFZ.conf===x.id, d=x.desde?Math.floor((Date.now()-new Date(x.desde+"T12:00"))/864e5):null;
+    return `<li><div><b>${esc(x.nome)}</b>${x.same?` <span class="mono small muted">SAME ${esc(x.same)}</span>`:""}${d!=null?` <span class="tag ${d>=3?"crit":d>=1?"warn":"info"}">há ${d} dia${d===1?"":"s"}</span>`:""}</div>
+      <div class="small">Aguarda: ${esc(x.texto)}${x.sol?` · solicitação <span class="mono">${esc(x.sol)}</span>`:""}</div><div class="small muted">Desde ${dataBR_(x.desde)}${x.obs?" · "+esc(x.obs):""}</div>
+      ${cf?`<div class="inline" style="margin-top:6px"><span class="small"><b>Excluir da lista?</b></span><button class="btn sm danger" data-act="afzconfok" data-id="${x.id}">Excluir</button><button class="btn sm ghost" data-act="afzconfnao">Cancelar</button></div>`
+        :`<div class="inline" style="margin-top:4px;gap:14px"><button class="del" data-act="afzfeito" data-id="${x.id}">conseguiu o leito</button><button class="del" data-act="afzed" data-id="${x.id}">editar</button><button class="del" data-act="afzdel" data-id="${x.id}">excluir</button></div>`}</li>`; };
+  const item=x=>{ if(x.tipo==="sis") return `<li style="opacity:.7"><div><b>🛏 ${esc(x.nome)}</b> conseguiu leito (${esc(x.texto)})</div><div class="small muted">aguardou desde ${dataBR_(x.desde)} · resolvido em ${dhBR(x.feitoEm)}</div><div class="inline" style="margin-top:4px;gap:14px"><button class="del" data-act="afzfeito" data-id="${x.id}">voltar para a espera</button><button class="del" data-act="afzdel" data-id="${x.id}">excluir</button></div>${AFZ.conf===x.id?`<div class="inline" style="margin-top:6px"><span class="small"><b>Excluir?</b></span><button class="btn sm danger" data-act="afzconfok" data-id="${x.id}">Excluir</button><button class="btn sm ghost" data-act="afzconfnao">Cancelar</button></div>`:""}</li>`;
+    const cf=AFZ.conf===x.id, pz=x.prazo&&!x.feito?(x.prazo<hj?`<span class="tag crit">venceu ${dataBR_(x.prazo)}</span>`:x.prazo===hj?`<span class="tag warn">vence hoje</span>`:`<span class="tag info">até ${dataBR_(x.prazo)}</span>`):"";
     return `<li${x.urg&&!x.feito?' style="border-left:4px solid var(--crit);padding-left:8px"':x.feito?' style="opacity:.7"':""}><div class="inline" style="flex-wrap:nowrap;align-items:flex-start;gap:8px"><button type="button" class="chip" data-act="afzfeito" data-id="${x.id}" aria-pressed="${!!x.feito}" aria-label="${x.feito?"Desmarcar":"Marcar como feita"}">${x.feito?"☑":"☐"}</button>
       <div style="flex:1"><div${x.feito?' style="text-decoration:line-through"':""}>${esc(x.texto)}</div><div class="tags" style="margin-top:2px">${x.urg&&!x.feito?`<span class="tag crit">Urgente</span>`:""}${pz}${x.feito?`<span class="small muted">feita em ${dhBR(x.feitoEm)}</span>`:""}</div></div></div>
       ${cf?`<div class="inline" style="margin-top:6px"><span class="small"><b>Excluir esta tarefa?</b></span><button class="btn sm danger" data-act="afzconfok" data-id="${x.id}">Excluir</button><button class="btn sm ghost" data-act="afzconfnao">Cancelar</button></div>`
         :`<div class="inline" style="margin-top:4px;gap:14px">${x.feito?"":`<button class="del" data-act="afzurg" data-id="${x.id}">${x.urg?"tirar urgência":"marcar urgente"}</button><button class="del" data-act="afzed" data-id="${x.id}">editar</button>`}<button class="del" data-act="afzdel" data-id="${x.id}">excluir</button></div>`}</li>`; };
-  return `<div class="block"><div class="qhd"><h3>✅ Afazeres (${ab.length})${nu?` <span class="tag crit">${nu} urgente${nu===1?"":"s"}</span>`:""}${venc?` <span class="tag warn">${venc} vencida${venc===1?"":"s"}</span>`:""}</h3>${swBtn("afzsw",on,"Afazeres")}</div>
-    ${on?`${!f?`<button class="btn ghost" style="width:100%;margin-top:8px" data-act="afznovo">+ Nova tarefa</button>`:form}
+  return `<div class="block"><div class="qhd"><h3>✅ Afazeres (${ab.length})${SL.length?` <span class="tag info">🛏 ${SL.length}</span>`:""}${nu?` <span class="tag crit">${nu} urgente${nu===1?"":"s"}</span>`:""}${venc?` <span class="tag warn">${venc} vencida${venc===1?"":"s"}</span>`:""}</h3>${swBtn("afzsw",on,"Afazeres")}</div>
+    ${on?`${!f||fsis?`<button class="btn ghost" style="width:100%;margin-top:8px" data-act="afznovo">+ Nova tarefa</button>`:form}
     ${ab.length?`<ul class="log" style="margin-top:8px">${ab.map(item).join("")}</ul>`:`<div class="note" style="margin-top:8px">Nenhuma tarefa pendente.</div>`}
+    <div class="qhd" style="margin-top:12px"><h3>🛏 Aguardando SISLEITOS (${SL.length})</h3></div>
+    ${fsis?formSis:`<button class="btn ghost" style="width:100%;margin-top:6px" data-act="afznovosis">+ Incluir paciente</button>`}
+    ${SL.length?`<ul class="log" style="margin-top:8px">${SL.map(itemSis).join("")}</ul>`:`<div class="note" style="margin-top:6px">Nenhum paciente aguardando.</div>`}
     ${fe.length?(AFZ.feitas?`<h3 style="margin-top:10px">Concluídas</h3><ul class="log">${fe.map(item).join("")}</ul><button class="del" data-act="afzfeitas">ocultar concluídas</button>`:`<button class="del" data-act="afzfeitas">ver concluídas (${fe.length})</button>`):""}`:""}</div>`; }
 document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.closest("[data-act^=afz]"); if(!b) return; const a=b.dataset.act;
-  if(!["afzsw","afznovo","afzed","afzck","afzsalvar","afzok","afzvolta","afzcancel","afzurg","afzdel","afzconfok","afzconfnao","afzfeito","afzfeitas"].includes(a)) return;
+  if(!["afzsw","afznovo","afzed","afzck","afzsalvar","afzok","afzvolta","afzcancel","afzurg","afzdel","afzconfok","afzconfnao","afzfeito","afzfeitas","afznovosis"].includes(a)) return;
   ev.stopImmediatePropagation(); ev.preventDefault(); if(!isChefe()) return;
   const x=(S.afazeres||[]).find(y=>y.id===b.dataset.id), g=id=>{ const e=document.getElementById(id); return e?e.value.trim():null; }, now=new Date().toISOString();
-  const ler=()=>{ if(!AFZ.ed||AFZ.ed.confirm) return; const t=g("afz_txt"), p=g("afz_pz"); if(t!=null) AFZ.ed.texto=t; if(p!=null) AFZ.ed.prazo=p; };
+  const ler=()=>{ if(!AFZ.ed||AFZ.ed.confirm) return; const M=AFZ.ed.tipo==="sis"?{nome:"afz_nome",same:"afz_same",texto:"afz_sis",sol:"afz_sol",desde:"afz_desde",obs:"afz_obs"}:{texto:"afz_txt",prazo:"afz_pz"}; Object.entries(M).forEach(([k,id])=>{ const v=g(id); if(v!=null) AFZ.ed[k]=v; }); };
   const up=(o,msg)=>afzSalvar(Object.assign({},o,{em:now})).then(()=>msg&&toast(msg),()=>toast("Não foi possível salvar."));
   if(a==="afzsw"){ S.afzOn=!S.afzOn; }
   else if(a==="afzfeitas"){ AFZ.feitas=!AFZ.feitas; }
   else if(a==="afznovo"){ AFZ.ed={novo:true,id:uid()+uid(),texto:"",prazo:"",urg:false}; AFZ.conf=null; }
+  else if(a==="afznovosis"){ AFZ.ed={novo:true,tipo:"sis",id:uid()+uid(),nome:"",same:"",texto:"",sol:"",desde:isoD(new Date()),obs:""}; AFZ.conf=null; }
   else if(a==="afzed"&&x){ AFZ.ed=Object.assign({},x); AFZ.conf=null; }
   else if(a==="afzck"&&AFZ.ed){ ler(); AFZ.ed.urg=!AFZ.ed.urg; }
   else if(a==="afzcancel"){ AFZ.ed=null; }
   else if(a==="afzvolta"&&AFZ.ed){ AFZ.ed.confirm=false; }
-  else if(a==="afzsalvar"&&AFZ.ed){ ler(); AFZ.ed.err=AFZ.ed.texto?"":"Escreva a tarefa."; if(!AFZ.ed.err) AFZ.ed.confirm=true; }
-  else if(a==="afzok"&&AFZ.ed&&AFZ.ed.confirm){ const f=AFZ.ed, o={id:f.id,texto:f.texto,prazo:f.prazo||"",urg:!!f.urg,feito:!!f.feito,feitoEm:f.feitoEm||"",criadoEm:f.criadoEm||now};
+  else if(a==="afzsalvar"&&AFZ.ed){ ler(); const f=AFZ.ed; f.err=f.tipo==="sis"?(!f.nome?"Informe o paciente (primeiro nome + iniciais).":f.nome.split(/\s+/).filter(w=>w.replace(/\./g,"").length>2).length>1?"Use só o primeiro nome e as iniciais dos sobrenomes.":!f.texto?"Informe o que o paciente aguarda.":!f.desde?"Informe desde quando.":""):(f.texto?"":"Escreva a tarefa."); if(!f.err) f.confirm=true; }
+  else if(a==="afzok"&&AFZ.ed&&AFZ.ed.confirm){ const f=AFZ.ed, o=f.tipo==="sis"?{id:f.id,tipo:"sis",nome:f.nome,same:f.same||"",texto:f.texto,sol:f.sol||"",desde:f.desde,obs:f.obs||"",feito:!!f.feito,feitoEm:f.feitoEm||"",criadoEm:f.criadoEm||now}:{id:f.id,texto:f.texto,prazo:f.prazo||"",urg:!!f.urg,feito:!!f.feito,feitoEm:f.feitoEm||"",criadoEm:f.criadoEm||now};
     b.disabled=true; afzSalvar(Object.assign(o,{em:now})).then(()=>{ AFZ.ed=null; toast(f.novo?"Tarefa incluída":"Tarefa atualizada"); render(); },()=>{ b.disabled=false; toast("Não foi possível salvar."); }); return; }
-  else if(a==="afzfeito"&&x){ up(Object.assign({},x,x.feito?{feito:false,feitoEm:""}:{feito:true,feitoEm:now}),x.feito?"Tarefa reaberta":"Tarefa concluída"); }
+  else if(a==="afzfeito"&&x){ up(Object.assign({},x,x.feito?{feito:false,feitoEm:""}:{feito:true,feitoEm:now}),x.tipo==="sis"?(x.feito?"Voltou para a espera":"Leito conseguido: foi para as concluídas"):x.feito?"Tarefa reaberta":"Tarefa concluída"); }
   else if(a==="afzurg"&&x){ up(Object.assign({},x,{urg:!x.urg})); }
   else if(a==="afzdel"&&x){ AFZ.conf=x.id; }
   else if(a==="afzconfnao"){ AFZ.conf=null; }
@@ -2901,11 +2920,11 @@ function audBaixarTudo(mes){
 }
 function vAudResumo(){
   const m=audMesSel(), R=audResumo(m); let sec="";
-  return `<div class="block"><h3>Resumo do período</h3>
+  return `<div class="block"><div class="qhd"><h3>Resumo do período</h3>${swBtn("ressw",!!S.resOn,"Resumo do período")}</div>
   <div class="field"><label for="aud_mes">Período</label><select id="aud_mes"><optgroup label="Mês">${audMeses().map(x=>`<option value="${x}"${x===m?" selected":""}>${esc(mesNome(x))}</option>`).join("")}</optgroup>${(()=>{ const ys=[...new Set(audMeses().map(x=>x.slice(0,4)))].sort().reverse(), P=[]; ys.forEach(y=>{ P.push(y+"-A"); ["S2","S1"].forEach(k=>P.push(y+"-"+k)); ["T4","T3","T2","T1"].forEach(k=>P.push(y+"-"+k)); }); return `<optgroup label="Trimestre, semestre e ano">${P.map(x=>`<option value="${x}"${x===m?" selected":""}>${esc(mesTxt(x))}</option>`).join("")}</optgroup>`; })()}<option value=""${m===""?" selected":""}>Todos os meses</option></select></div>
-  <ul class="log">${R.map(([s,i,v,o])=>{const h=s!==sec?`<li class="small" style="margin-top:6px"><b>${esc(s)}</b></li>`:""; sec=s; return h+`<li class="small">${esc(i)}: <b>${esc(String(v))}</b>${o?` <span class="muted">(${esc(o)})</span>`:""}</li>`;}).join("")}</ul>
+  ${!S.resOn?`<div class="note">Resumo fechado. O período escolhido acima vale para toda a Auditoria.</div>`:`<ul class="log">${R.map(([s,i,v,o])=>{const h=s!==sec?`<li class="small" style="margin-top:6px"><b>${esc(s)}</b></li>`:""; sec=s; return h+`<li class="small">${esc(i)}: <b>${esc(String(v))}</b>${o?` <span class="muted">(${esc(o)})</span>`:""}</li>`;}).join("")}</ul>
   <div class="inline" style="flex-wrap:wrap"><button class="btn sm" data-act="audres">Copiar resumo (sem SAME)</button><button class="btn sm ghost" data-act="audxls">Baixar planilha do mês (Excel)</button></div>
-  <div class="note">O resumo copiado tem só números e pode ser colado aqui na conversa para montar o relatório. A planilha tem o SAME: não envie por e-mail.</div></div>`;
+  <div class="note">O resumo copiado tem só números e pode ser colado aqui na conversa para montar o relatório. A planilha tem o SAME: não envie por e-mail.</div>`}</div>`;
 }
 function auditCSV(){
   const reint=r=>S.audit.some(o=>o!==r&&o.same&&o.same===r.same&&new Date(o.alta)<=new Date(r.dih)&&new Date(r.dih)-new Date(o.alta)<=30*864e5);
