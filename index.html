@@ -875,7 +875,7 @@ let S={enf:ENF0.slice(),device:"cel",loginSel:null,loginPw:false,qrSeed:1,qrAt:D
 try{ S.ord=localStorage.getItem("urobase-ordem")==="leito"?"leito":"grav"; }catch(e){}
 function load(){try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);if(d&&d.device)S.device=d.device;}}catch(e){} S.patients=[]; S.audit=[]; try{localStorage.setItem(KEY,JSON.stringify({device:S.device}));}catch(e){}}
 function save(){syncNow(); if(typeof pqSyncTodos==="function") pqSyncTodos();try{localStorage.setItem(KEY,JSON.stringify({device:S.device}));}catch(e){}}
-const IDLE_MS=5*60*1000;
+const IDLE_MS=((/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent)))?5:10)*60*1000; // celular 5 min (trava), computador 10 min
 const isEnf=()=>S.user&&S.user.perfil==="enf";
 const isTI=()=>S.user&&S.user.perfil==="ti";
 const isSec=()=>S.user&&S.user.perfil==="sec";
@@ -1120,7 +1120,7 @@ function vLogin(){
     return `${head}${devSeg}
     <div class="block" style="text-align:center"><h3 style="text-align:left">Entrar com o celular</h3>${qrSvg(S.qrSeed)}
       <div class="small">No celular, abra o app, toque em <b>Entrar no PC</b> e aponte a câmera para o código.</div>
-      <div class="note">No computador nunca se digita senha. O código muda a cada 60 s e vale para um único acesso. A sessão fecha após 5 min sem uso.</div></div>
+      <div class="note">No computador nunca se digita senha. O código muda a cada 60 s e vale para um único acesso. A sessão fecha após 10 min sem uso.</div></div>
     <div class="block"><h3>Simular leitura pelo celular de:</h3><div class="chips">${todos.map(([n,k])=>`<button type="button" class="chip" data-act="qrscan" data-k="${k}" data-v="${esc(n)}">${esc(n)}</button>`).join("")}</div>
       <div class="note">No app real, o celular de quem leu mostra "Entrar no computador?" e só libera depois do Face ID.</div></div>
     <div class="block">${tiContato()}</div>`;
@@ -4054,7 +4054,7 @@ function vLogin(){
       <div class="field"><label for="la_pw">Senha</label><input id="la_pw" type="password" autocomplete="current-password" required></div>
       <button class="btn" type="submit" style="width:100%" ${AU.busy?"disabled":""}>${AU.busy?"Entrando…":"Entrar"}</button>
       <div class="inline" style="justify-content:space-between;margin-top:8px"><button type="button" class="del" data-act="au" data-v="primeiro">Primeiro acesso</button><button type="button" class="del" data-act="au" data-v="esqueci">Esqueci minha senha</button></div>
-      <div class="note">No seu celular, depois de entrar com senha e código, você pode ativar o desbloqueio com Face ID ou digital (código de novo a cada 7 dias). Em computador, a sessão fecha após 5 min sem uso.</div>
+      <div class="note">No seu celular, depois de entrar com senha e código, você pode ativar o desbloqueio com Face ID ou digital (código de novo a cada 7 dias). Em computador, a sessão fecha após 10 min sem uso.</div>
       <div class="note"><b>Todos os acessos são registrados</b> (usuário, data, hora, aparelho e pacientes abertos).${window.UROBASE_APPCHECK?` Protegido pelo reCAPTCHA do Google: <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privacidade</a> e <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Termos</a>.`:""}</div></form>`;
   return `${head}${c}<div class="block">${tiContato()}</div>`;
 }
