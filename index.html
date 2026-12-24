@@ -2581,6 +2581,54 @@ function filasBloco(){ const per=audMesSel();
     <div class="kpis">${lin("Judicializados",J)}${lin("Autorizados",A,` · ${aptosP} passaram a aptos no período · hoje ${aptosHoje} aptos aguardando`)}</div>
     <div class="field"><span class="flabel">Desde o início da gestão (01/01/2027)</span>${base("Judicializados",J)}${base("Autorizados",A)}</div>
     <div class="note">Entrada = data da solicitação (judicializados) ou da autorização (autorizados); saída = data da cirurgia ou da saída sem cirurgia (desistiu, óbito, operou em outro serviço), que é contada à parte e não entra como produção. Quem passa dos Autorizados para os Judicializados sai da fila de autorizados e entra na de judicializados, sem contar como cirurgia. Paciente excluído some também desta conta: exclua só quem entrou por engano.</div></div>`; }
+/* ---- Processos SEI (só o chefe, dentro da Auditoria) ---- */
+const SP={ed:null,conf:null,q:""};
+const swBtn=(act,on,lbl)=>`<span class="inline" style="flex-wrap:nowrap;gap:6px"><span class="small muted">${on?"Aberto":"Fechado"}</span><button type="button" class="sw" role="switch" aria-checked="${on}" aria-label="${lbl}" data-act="${act}"></button></span>`;
+function spSalvar(x){ return SH.db.doc("seiproc/"+x.id).set({j:JSON.stringify(x)}); }
+function seiBloco(){ if(!isChefe()) return ""; const on=!!S.spOn, T=(S.seiproc||[]), nu=T.filter(x=>x.urg).length, q=normB(SP.q).trim(), qd=q.replace(/\D/g,"");
+  const L=T.filter(x=>!q||normB(x.assunto+" "+(x.obs||"")).includes(q)||(qd.length>=3&&String(x.num||"").replace(/\D/g,"").includes(qd))).sort((a,b)=>(b.urg?1:0)-(a.urg?1:0)||String(b.criadoEm||"").localeCompare(String(a.criadoEm||"")));
+  const f=SP.ed, v=k=>esc(f&&f[k]||"");
+  const form=!f?"":f.confirm?`<div class="alert info" style="margin-top:8px"><b>Salvar processo?</b><br>${esc(f.assunto)}<br>SEI nº <span class="mono">${esc(f.num)}</span>${f.urg?"<br>🔴 Checar com urgência":""}${f.obs?"<br>Obs.: "+esc(f.obs):""}<div class="inline" style="margin-top:6px"><button class="btn sm" data-act="spok">Salvar</button><button class="btn sm ghost" data-act="spvolta">Voltar e corrigir</button></div></div>`
+    :`<div class="field" style="margin-top:8px"><label for="sp_ass">Assunto</label><input id="sp_ass" maxlength="200" autocomplete="off" value="${v("assunto")}"></div>
+    <div class="field"><label for="sp_num">Nº do processo SEI</label><input id="sp_num" maxlength="40" autocomplete="off" placeholder="00000-00000000/0000-00" value="${v("num")}"></div>
+    <div class="field"><label for="sp_obs">Observação (opcional)</label><textarea id="sp_obs" maxlength="400" rows="2">${v("obs")}</textarea></div>
+    <div class="field"><button type="button" class="chip" data-act="spck" aria-pressed="${!!f.urg}">${f.urg?"☑":"☐"} Checar com urgência</button></div>
+    ${f.err?`<div class="alert crit">${esc(f.err)}</div>`:""}
+    <div class="inline"><button class="btn sm" data-act="spsalvar">Revisar e salvar</button><button class="btn sm ghost" data-act="spcancel">Cancelar</button></div>`;
+  const item=x=>{ const cf=SP.conf===x.id; return `<li${x.urg?' style="border-left:4px solid var(--crit);padding-left:8px"':""}><div><b>${esc(x.assunto)}</b>${x.urg?` <span class="tag crit">Checar com urgência</span>`:""}</div>
+    <div class="small">SEI nº <span class="mono">${esc(x.num)}</span></div>${x.obs?`<div class="small">Obs.: ${esc(x.obs)}</div>`:""}
+    <div class="small muted">Incluído em ${dhBR(x.criadoEm)}${x.em&&x.em!==x.criadoEm?` · alterado em ${dhBR(x.em)}`:""}</div>
+    ${cf?`<div class="inline" style="margin-top:6px"><span class="small"><b>Excluir este processo da lista?</b></span><button class="btn sm danger" data-act="spconfok" data-id="${x.id}">Excluir</button><button class="btn sm ghost" data-act="spconfnao">Cancelar</button></div>`
+      :`<div class="inline" style="margin-top:6px;gap:14px"><button class="del" data-act="spurg" data-id="${x.id}">${x.urg?"tirar urgência":"marcar urgente"}</button><button class="del" data-act="sped" data-id="${x.id}">editar</button><button class="del" data-act="spdel" data-id="${x.id}">excluir</button></div>`}</li>`; };
+  return `<div class="block"><div class="qhd"><h3>📁 Processos SEI (${T.length})${nu?` <span class="tag crit">${nu} urgente${nu===1?"":"s"}</span>`:""}</h3>${swBtn("spsw",on,"Processos SEI")}</div>
+    ${on?`<div class="note">Só o chefe vê. Registre o assunto e o número para consultar depois; os marcados como urgentes ficam no topo.</div>
+    ${!f?`<button class="btn ghost" style="width:100%;margin-top:8px" data-act="spnovo">+ Novo processo</button>`:form}
+    ${T.length>3?`<input id="sp_busca" type="search" autocomplete="off" placeholder="🔍 Assunto ou número" value="${esc(SP.q)}" style="width:100%;margin-top:8px">`:""}
+    ${L.length?`<ul class="log" style="margin-top:8px">${L.map(item).join("")}</ul>`:`<div class="note" style="margin-top:8px">${T.length?"Nenhum processo com esta busca.":"Nenhum processo registrado."}</div>`}`:""}</div>`; }
+let _spT=null;
+document.addEventListener("input",ev=>{ const t=ev.target; if(!t||t.id!=="sp_busca") return; SP.q=t.value; clearTimeout(_spT); _spT=setTimeout(()=>{ const pos=t.selectionStart; render(); const e=document.getElementById("sp_busca"); if(e){ e.focus(); try{ e.setSelectionRange(pos,pos); }catch(_){} } },250); });
+document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.closest("[data-act^=sp],[data-act=audaltsw]"); if(!b) return; const a=b.dataset.act;
+  if(!["spsw","audaltsw","spnovo","sped","spck","spsalvar","spok","spvolta","spcancel","spurg","spdel","spconfok","spconfnao"].includes(a)) return;
+  ev.stopImmediatePropagation(); ev.preventDefault();
+  if(a==="audaltsw"){ S.audAltOn=!S.audAltOn; render(); return; }
+  if(!isChefe()) return; const x=(S.seiproc||[]).find(y=>y.id===b.dataset.id), g=id=>{ const e=document.getElementById(id); return e?e.value.trim():null; };
+  const ler=()=>{ if(!SP.ed||SP.ed.confirm) return; const A=g("sp_ass"), N=g("sp_num"), O=g("sp_obs"); if(A!=null) SP.ed.assunto=A; if(N!=null) SP.ed.num=N; if(O!=null) SP.ed.obs=O; };
+  if(a==="spsw"){ S.spOn=!S.spOn; }
+  else if(a==="spnovo"){ SP.ed={novo:true,id:uid()+uid(),assunto:"",num:"",obs:"",urg:false}; SP.conf=null; }
+  else if(a==="sped"&&x){ SP.ed=Object.assign({},x); SP.conf=null; }
+  else if(a==="spck"&&SP.ed){ ler(); SP.ed.urg=!SP.ed.urg; }
+  else if(a==="spcancel"){ SP.ed=null; }
+  else if(a==="spvolta"&&SP.ed){ SP.ed.confirm=false; }
+  else if(a==="spsalvar"&&SP.ed){ ler(); const f=SP.ed, nd=String(f.num||"").replace(/\D/g,"");
+    f.err=!f.assunto?"Informe o assunto.":!f.num?"Informe o número do processo.":nd&&(S.seiproc||[]).some(y=>y.id!==f.id&&String(y.num||"").replace(/\D/g,"")===nd)?"Este número de processo já está na lista.":""; if(!f.err) f.confirm=true; }
+  else if(a==="spok"&&SP.ed&&SP.ed.confirm){ const f=SP.ed, now=new Date().toISOString(), o={id:f.id,assunto:f.assunto,num:f.num,obs:f.obs||"",urg:!!f.urg,criadoEm:f.criadoEm||now,criadoPor:f.criadoPor||S.user.nome,em:now,por:S.user.nome};
+    b.disabled=true; spSalvar(o).then(()=>{ SP.ed=null; toast(f.novo?"Processo registrado":"Processo atualizado"); render(); },()=>{ b.disabled=false; toast("Não foi possível salvar."); }); return; }
+  else if(a==="spurg"&&x){ spSalvar(Object.assign({},x,{urg:!x.urg,em:new Date().toISOString(),por:S.user.nome})).then(()=>toast(x.urg?"Urgência retirada":"Marcado como urgente"),()=>toast("Não foi possível salvar.")); }
+  else if(a==="spdel"&&x){ SP.conf=x.id; }
+  else if(a==="spconfnao"){ SP.conf=null; }
+  else if(a==="spconfok"&&x){ SP.conf=null; SH.db.doc("seiproc/"+x.id).delete().then(()=>toast("Processo excluído"),()=>toast("Não foi possível excluir.")); }
+  render();
+},true);
 function vAudit(){
   const A=(S.audit||[]).filter(r=>noMes(r.alta,audMesSel()));
   const cir=A.flatMap(r=>r.cirurgias.filter(c=>c.esperaH!=null));
@@ -2591,6 +2639,7 @@ function vAudit(){
   const elA=A.filter(r=>r.tipo==="Eletiva"), elS=elA.filter(r=>r.suspensoes&&r.suspensoes.length).length;
   return `${banner()}<div class="dhead"><div class="r"><button class="back" data-act="back">‹ Quadro</button><h2 style="font-size:17px">Auditoria</h2></div></div>
   <div class="block"><button type="button" class="btn ghost" style="width:100%" data-act="lrver">🩺 Cirurgias dos residentes</button></div>
+  ${seiBloco()}
   <div class="block"><div class="note">Na alta, o app apaga nome, leito, exames e evoluções. Fica só o SAME e os dados de processo abaixo. O SAME identifica o paciente para quem tem acesso ao hospital: pela LGPD isso é dado pseudonimizado, não anônimo, e entra na consulta ao DPO.</div></div>
   ${vAudResumo()}
   ${audMapaBloco()}
@@ -2600,7 +2649,8 @@ function vAudit(){
   <div class="block"><h3>${A.length} alta${A.length===1?"":"s"} registrada${A.length===1?"":"s"} · ${esc(mesTxt(audMesSel()))}</h3><div class="kpis">${porNivel||`<div class="note">Sem cirurgias registradas.</div>`}${elA.length?`<div class="kpi"><span class="pill fora">ELET</span> <span class="small muted">${elA.length} internação${elA.length>1?"ões":""} eletiva${elA.length>1?"s":""}</span><b>${Math.round(elS/elA.length*100)}%</b><span class="small muted">com pelo menos uma suspensão</span></div>`:""}</div>
     ${Object.keys(mot).length?`<div class="field"><span class="flabel">Motivos de atraso</span><div class="tags">${Object.entries(mot).sort((a,b)=>b[1]-a[1]).map(([m,n])=>`<span class="tag warn">${esc(m)}: ${n}</span>`).join("")}</div></div>`:""}
     <div class="inline"><button class="btn sm" data-act="csv">Baixar altas (Excel)</button><span class="note">Com legenda das colunas. Do mês selecionado acima.</span></div></div>
-  ${A.slice().reverse().map(r=>`<div class="block"><div class="inline" style="justify-content:space-between"><b class="mono">SAME ${esc(r.same)}</b><span class="small muted">${fmtD(r.dih)} → ${fmtD(r.alta)} · ${fmtDur(r.internacaoH)}</span></div>
+  <div class="block"><div class="qhd"><h3>Pacientes com alta (${A.length}) · ${esc(mesTxt(audMesSel()))}</h3>${swBtn("audaltsw",!!S.audAltOn,"Pacientes com alta")}</div>${S.audAltOn?"":`<div class="note">Lista fechada. Ligue a chave para ver os pacientes com alta do mês.</div>`}</div>
+  ${!S.audAltOn?"":A.slice().reverse().map(r=>`<div class="block"><div class="inline" style="justify-content:space-between"><b class="mono">SAME ${esc(r.same)}</b><span class="small muted">${fmtD(r.dih)} → ${fmtD(r.alta)} · ${fmtDur(r.internacaoH)}</span></div>
     <div class="small">${esc(r.cond)} · nível inicial ${r.nivelInicial}, mais urgente ${r.nivelMax} · ${esc(r.desfecho)}</div>
     ${r.cirurgias.map(c=>`<div class="small">${esc(c.proc)}${c.nivel==="ELET"?"":" ("+c.nivel+")"}: ${c.nivel==="ELET"?"cirurgia eletiva":c.esperaH!=null?"espera "+fmtDur(c.esperaH):"sem hora de decisão"}${c.atrasoH?` · <span style="color:var(--crit)">atraso ${fmtDur(c.atrasoH)}</span>`:""}</div>`).join("")}
     ${r.tipo==="Eletiva"?`<div class="small">Internação eletiva${r.suspensoes&&r.suspensoes.length?` · <span style="color:var(--crit)">${r.suspensoes.length} suspensão(ões): ${r.suspensoes.map(x=>esc(x.motivo)).join(", ")}</span>`:" · sem suspensão"}</div>`:""}
@@ -3877,6 +3927,7 @@ function startData(perfil){
     if(perfil==="staff") AU.unsub.push(db.doc("escala/ano").onSnapshot(sn=>{ ESC.ano=sn.exists?escParse(sn.data()):null; if(SH.ready&&S.view==="escala"&&S.escAba==="ano"&&!isChefe()) liveRender(); },e=>console.warn("escala/ano:",e&&e.code)));
     if(perfil==="staff") AU.unsub.push(db.doc("escala/ferias").onSnapshot(sn=>{ ESC.fer=sn.exists?escParse(sn.data()):null; if(SH.ready&&S.view==="escala") liveRender(); if(SH.ready) escAnoSync(); },()=>{ ESC.fer=null; }));
     if(perfil==="staff") AU.unsub.push(db.collection("producao").onSnapshot(sn=>{ S.prod=_lst(sn); if(SH.ready&&S.view==="auditoria") liveRender(); },()=>{ S.prod=[]; }));
+    if(perfil==="staff") AU.unsub.push(db.collection("seiproc").onSnapshot(sn=>{ S.seiproc=_lst(sn); if(SH.ready&&S.view==="auditoria"&&!SP.ed) liveRender(); },()=>{ S.seiproc=[]; }));
     if(perfil==="staff") AU.unsub.push(db.collection("auditoria_urg").onSnapshot(sn=>{ S.audUrg=_lst(sn); if(SH.ready&&S.view==="auditoria") liveRender(); },()=>{ S.audUrg=[]; }));
     AU.unsub.push(db.collection("pq_estudo").onSnapshot(sn=>{ PQ.est=_lst(sn); if(SH.ready&&S.view==="pesquisa") liveRender(); },()=>{ PQ.est=[]; }));
     AU.unsub.push(db.collection("pq_part").onSnapshot(sn=>{ PQ.part=_lst(sn); if(SH.ready&&S.view==="pesquisa"&&!(PQ.edit&&document.getElementById("fpq"))) liveRender(); },()=>{ PQ.part=[]; }));
