@@ -2957,7 +2957,7 @@ function vEquipe(){
   ${ch?`<div class="block"><h3>Adicionar usuário</h3>
     <div class="field"><label for="u_nome">Nome</label><input id="u_nome" maxlength="40" autocomplete="off" placeholder="Ex.: Dra. Fulana S. ou R2 Fulano"></div>
     <div class="field"><label for="u_mail">E-mail (para recuperar a senha)</label><input id="u_mail" type="email" maxlength="80" autocomplete="off"></div>
-    <div class="field"><label for="u_perfil">Perfil</label><select id="u_perfil"><option value="res">Residente</option><option value="staff">Staff</option><option value="enf">Enfermagem (só residente responsável)</option><option value="sec">Assistente administrativo (vê o mapa; agenda só LECO e biópsia)</option><option value="ti">TI (só troca a chefia)</option></select></div>
+    <div class="field"><label for="u_perfil">Perfil</label><select id="u_perfil"><option value="res">Residente</option><option value="staff">Staff</option><option value="enf">Enfermagem</option><option value="sec">Assistente administrativo</option><option value="ti">TI</option></select></div>
     <button class="btn sm" data-act="uadd">Adicionar</button></div>
   <div class="block"><h3>Transferir chefia</h3>${outros.length?(S.confirmChefe?`<div class="alert crit">Transferir a chefia para ${esc(S.confirmChefe)}? Você continua como staff, mas perde a gestão de usuários.</div>
       <div class="inline"><button class="btn sm danger" data-act="chefeok">Transferir</button><button class="btn sm ghost" data-act="chefecancel">Cancelar</button></div>`
