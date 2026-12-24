@@ -2581,6 +2581,43 @@ function filasBloco(){ const per=audMesSel();
     <div class="kpis">${lin("Judicializados",J)}${lin("Autorizados",A,` · ${aptosP} passaram a aptos no período · hoje ${aptosHoje} aptos aguardando`)}</div>
     <div class="field"><span class="flabel">Desde o início da gestão (01/01/2027)</span>${base("Judicializados",J)}${base("Autorizados",A)}</div>
     <div class="note">Entrada = data da solicitação (judicializados) ou da autorização (autorizados); saída = data da cirurgia ou da saída sem cirurgia (desistiu, óbito, operou em outro serviço), que é contada à parte e não entra como produção. Quem passa dos Autorizados para os Judicializados sai da fila de autorizados e entra na de judicializados, sem contar como cirurgia. Paciente excluído some também desta conta: exclua só quem entrou por engano.</div></div>`; }
+/* ---- Backup completo (só o chefe): baixa um JSON com tudo que o chefe lê ---- */
+const BK_COLS=["pacientes","quadro_enf","auditoria","auditoria_dj","auditoria_mapa","auditoria_amb","auditoria_urg","producao","cirres","mapa","agenda_amb","urgencia","fila_leco","judic","autoriz","seiproc","afazeres","lixeira","escala","config","usuarios","staff_info"];
+const BK={busy:false,msg:""};
+function bkBloco(){ if(!isChefe()) return ""; return `<div class="block"><div class="qhd"><h3>💾 Backup completo</h3>${swBtn("bksw",!!S.bkOn,"Backup")}</div>
+  ${S.bkOn?`<div class="note">Baixa um arquivo com todos os dados do UroBase (pacientes, listas, mapa, auditoria, escala, usuários). Guarde só no computador institucional definido para isso, com BitLocker ligado, e apague a cópia da pasta Downloads. Não envie por e-mail, WhatsApp ou nuvem pessoal. Sugestão: uma vez por mês.</div>
+  <div class="inline"><button class="btn sm" data-act="bkbaixar" ${BK.busy?"disabled":""}>${BK.busy?"Gerando…":"Baixar backup completo"}</button></div>${BK.msg?`<div class="small muted" style="margin-top:6px">${esc(BK.msg)}</div>`:""}`:""}</div>`; }
+function bkVal(v){ if(v&&typeof v==="object"){ if(typeof v.toMillis==="function") return {_ts:v.toMillis()}; if(Array.isArray(v)) return v.map(bkVal); const o={}; Object.keys(v).forEach(k=>{ o[k]=bkVal(v[k]); }); return o; } return v; }
+async function bkBaixar(){ if(BK.busy||!SH.db) return; BK.busy=true; BK.msg=""; render();
+  const out={app:"UroBase",formato:1,gerado:new Date().toISOString(),por:String(S.user.nome||""),colecoes:{},contagem:{},falhas:[]};
+  for(const c of BK_COLS){ try{ const L=c==="config"?(await Promise.all(["chefia","auditoria"].map(k=>SH.db.doc("config/"+k).get()))).filter(d=>d.exists):await SH.db.collection(c).todos(); const o={}; L.forEach(d=>{ o[d.id]=bkVal(d.data()); }); out.colecoes[c]=o; out.contagem[c]=L.length; }catch(e){ out.falhas.push(c+": "+((e&&e.code)||"erro")); } }
+  try{ const blob=new Blob([JSON.stringify(out)],{type:"application/json"}), a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="UroBase_backup_"+isoD(new Date())+".json"; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1500);
+    const n=Object.values(out.contagem).reduce((a,b)=>a+b,0); BK.msg="Backup gerado: "+n+" documentos"+(out.falhas.length?". Não lidas: "+out.falhas.join(", "):"")+"."; try{ acLog("backup","",n+" docs"); }catch(e){} }
+  catch(e){ BK.msg="Não foi possível gerar o arquivo."; }
+  BK.busy=false; render(); }
+document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.closest("[data-act^=bk]"); if(!b) return; const a=b.dataset.act;
+  if(!["bksw","bkbaixar"].includes(a)) return; ev.stopImmediatePropagation(); ev.preventDefault(); if(!isChefe()) return;
+  if(a==="bksw"){ S.bkOn=!S.bkOn; render(); } else bkBaixar(); },true);
+/* ---- Lixeira de pacientes (só o chefe): removidos do quadro sem alta ficam 30 dias ---- */
+const LX={conf:null};
+function lxBloco(){ if(!isChefe()) return ""; const on=!!S.lxOn, L=(S.lixeira||[]).filter(x=>x.tipo!=="alta"&&x.j).map(x=>{ let p={}; try{ p=JSON.parse(x.j)||{}; }catch(e){} return {x,p}; }).sort((a,b)=>String(b.x.em||"").localeCompare(String(a.x.em||"")));
+  const ativo=id=>S.patients.some(p=>p.id===id);
+  return `<div class="block"><div class="qhd"><h3>🗑 Lixeira (${L.length})</h3>${swBtn("lxsw",on,"Lixeira")}</div>
+    ${on?`<div class="note">Pacientes removidos do quadro sem alta (cadastro duplicado ou exclusão) ficam aqui por 30 dias e podem ser restaurados. Altas não entram aqui: os dados delas são apagados.</div>
+    ${L.length?`<ul class="log">${L.map(({x,p})=>{ const cf=LX.conf===x.id; return `<li><div><b>${esc(p.nome||"—")}</b> <span class="mono small muted">SAME ${esc(p.pront||"—")}</span></div>
+      <div class="small muted">${x.tipo==="duplicado"?"Cadastro duplicado apagado":"Removido do quadro"} por ${esc(x.por||"—")} em ${dhBR(x.em)}</div>
+      ${ativo(x.id)?`<div class="small">Já está de volta no quadro.</div>`:cf?`<div class="inline" style="margin-top:6px"><span class="small"><b>Restaurar este paciente no quadro?</b></span><button class="btn sm" data-act="lxok" data-id="${x.id}">Restaurar</button><button class="btn sm ghost" data-act="lxnao">Cancelar</button></div>`
+        :`<div class="inline" style="margin-top:6px"><button class="del" data-act="lxrest" data-id="${x.id}">restaurar no quadro</button></div>`}</li>`; }).join("")}</ul>`:`<div class="note">Lixeira vazia.</div>`}`:""}</div>`; }
+document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.closest("[data-act^=lx]"); if(!b) return; const a=b.dataset.act;
+  if(!["lxsw","lxrest","lxok","lxnao"].includes(a)) return; ev.stopImmediatePropagation(); ev.preventDefault(); if(!isChefe()) return;
+  const x=(S.lixeira||[]).find(y=>y.id===b.dataset.id);
+  if(a==="lxsw"){ S.lxOn=!S.lxOn; }
+  else if(a==="lxrest"&&x){ LX.conf=x.id; }
+  else if(a==="lxnao"){ LX.conf=null; }
+  else if(a==="lxok"&&x&&x.j){ LX.conf=null; let p={}; try{ p=JSON.parse(x.j)||{}; }catch(e){}
+    SH.db.doc("pacientes/"+x.id).set({j:x.j}).then(()=>{ SH.db.doc("quadro_enf/"+x.id).set({j:JSON.stringify({id:p.id,setor:p.setor||null,leito:p.leito||"",nome:p.nome||"",residente:p.residente||null})}).catch(()=>{}); SH.db.doc("lixeira/"+x.id).delete().catch(()=>{}); try{ acLog("restaurou_pac",x.id); }catch(e){} toast("Paciente restaurado no quadro"); },()=>toast("Não foi possível restaurar.")); }
+  render();
+},true);
 /* ---- Processos SEI (só o chefe, dentro da Auditoria) ---- */
 const SP={ed:null,conf:null,q:""};
 const swBtn=(act,on,lbl)=>`<span class="inline" style="flex-wrap:nowrap;gap:6px"><span class="small muted">${on?"Aberto":"Fechado"}</span><button type="button" class="sw" role="switch" aria-checked="${on}" aria-label="${lbl}" data-act="${act}"></button></span>`;
@@ -2704,6 +2741,8 @@ function vAudit(){
   <div class="block"><button type="button" class="btn ghost" style="width:100%" data-act="lrver">🩺 Cirurgias dos residentes</button></div>
   ${afzBloco()}
   ${seiBloco()}
+  ${lxBloco()}
+  ${bkBloco()}
   <div class="block"><div class="note">Na alta, o app apaga nome, leito, exames e evoluções. Fica só o SAME e os dados de processo abaixo. O SAME identifica o paciente para quem tem acesso ao hospital: pela LGPD isso é dado pseudonimizado, não anônimo, e entra na consulta ao DPO.</div></div>
   ${vAudResumo()}
   ${audMapaBloco()}
@@ -3137,7 +3176,7 @@ function dupHtml(p){
   const f=S.confirmDup.fica, o=f&&S.patients.find(x=>x.id===f);
   return `<div class="field"><label for="dupSel">Este cadastro repete qual paciente? (o escolhido fica; este é apagado)</label>
     <select id="dupSel"><option value="">Escolha o cadastro que fica…</option>${L.map(({x,d,nm})=>`<option value="${esc(x.id)}" ${f===x.id?"selected":""}>${esc(x.nome||"")} · SAME ${esc(x.pront||"—")} · ${esc(locEvo(x))}${d<=2?" · SAME parecido":nm?" · mesmo 1º nome":""}</option>`).join("")}</select></div>
-    ${o?`<div class="alert crit">Apagar definitivamente este cadastro (${esc(p.nome||"")}, SAME ${esc(p.pront||"—")})? Fica o de ${esc(o.nome||"")}, SAME ${esc(o.pront||"—")}. Não gera alta nem auditoria. Antes, passe para o cadastro que fica tudo o que só existe neste (exames, evoluções, cirurgias).</div>`:""}
+    ${o?`<div class="alert crit">Apagar este cadastro (${esc(p.nome||"")}, SAME ${esc(p.pront||"—")})? Fica o de ${esc(o.nome||"")}, SAME ${esc(o.pront||"—")}. Não gera alta nem auditoria; fica 30 dias na lixeira (só o chefe restaura). Antes, passe para o cadastro que fica tudo o que só existe neste (exames, evoluções, cirurgias).</div>`:""}
     <div class="inline"><button class="btn sm danger" data-act="dupok" ${o?"":"disabled"}>Apagar duplicado</button><button class="btn sm ghost" data-act="dupcancel">Cancelar</button></div>
     <div class="note">Use só quando for o mesmo paciente cadastrado duas vezes (ex.: SAME digitado errado). Fica no registro de acessos.</div>`;
 }
@@ -3563,10 +3602,10 @@ document.addEventListener("click",ev=>{
     case "dup": if(S.role!=="staff"&&S.role!=="res") return; S.confirmAlta=false; S.confirmDup={fica:null}; break;
     case "dupcancel": S.confirmDup=null; break;
     case "dupok": { if((S.role!=="staff"&&S.role!=="res")||!S.confirmDup||!S.confirmDup.fica) return; const o=S.patients.find(x=>x.id===S.confirmDup.fica); if(!o||o.id===p.id) return;
-      S.patients=S.patients.filter(x=>x.id!==p.id); S.view="list"; S.sel=null; S.confirmDup=null; save(); toast("Cadastro duplicado apagado. Fica o de SAME "+(o.pront||"—")+"; nada foi para a auditoria"); break; }
+      (SH.saiPac=SH.saiPac||{})[p.id]={tipo:"duplicado"}; S.patients=S.patients.filter(x=>x.id!==p.id); S.view="list"; S.sel=null; S.confirmDup=null; save(); toast("Cadastro duplicado apagado. Fica o de SAME "+(o.pront||"—")+"; nada foi para a auditoria"); break; }
     case "relgerar": { if(!S.af) return; const c=document.getElementById("af_cid"); S.af.cid=c?c.value.trim().slice(0,40):""; S.af.rel=relAlta(p,S.af); S.af.relOk=false; break; }
     case "relcopiar": { if(!S.af||!S.af.rel) return; const t=S.af.rel; try{ navigator.clipboard.writeText(t).then(()=>{ S.af.relOk=true; S.af.avisoRel=false; toast("Relatório copiado. Cole no MV."); render(); },()=>toast("O navegador bloqueou a cópia")); }catch(e){ toast("O navegador bloqueou a cópia"); } return; }
-    case "altaok": if(!S.af||!S.af.desfecho) return; if(!S.af.relOk&&!S.af.avisoRel){ S.af.avisoRel=true; break; } try{ pqSync(p,S.af); }catch(e){} try{ lrAlta(p); }catch(e){} { const ra=registroAuditoria(p); S.audit.push(ra); (SH.audNew=SH.audNew||{})[ra.id]=1; try{ if(SH.mode==="live"&&SH.db) (p.cirurgias||[]).forEach((c,i)=>{ SH.db.doc("producao/a_"+ra.id+"_"+i).set({j:JSON.stringify({fonte:"Alta",data:c.data,proc:procNome(c.nome,c.outro,c.via),sigtap:"",staff:c.staff||"",res:c.res||"",tipo:c.nivel==="ELET"?"Eletiva":"Urgência",jud:!!p.judicial,nivel:c.nivel})}).catch(e=>console.warn("producao",e)); }); }catch(e){} } S.patients=S.patients.filter(x=>x.id!==p.id); S.view="list"; S.sel=null; S.confirmAlta=false; save(); toast("Alta registrada. Dados apagados; auditoria guardada"); break;
+    case "altaok": if(!S.af||!S.af.desfecho) return; if(!S.af.relOk&&!S.af.avisoRel){ S.af.avisoRel=true; break; } try{ pqSync(p,S.af); }catch(e){} try{ lrAlta(p); }catch(e){} { const ra=registroAuditoria(p); S.audit.push(ra); (SH.saiPac=SH.saiPac||{})[p.id]={tipo:"alta"}; (SH.audNew=SH.audNew||{})[ra.id]=1; try{ if(SH.mode==="live"&&SH.db) (p.cirurgias||[]).forEach((c,i)=>{ SH.db.doc("producao/a_"+ra.id+"_"+i).set({j:JSON.stringify({fonte:"Alta",data:c.data,proc:procNome(c.nome,c.outro,c.via),sigtap:"",staff:c.staff||"",res:c.res||"",tipo:c.nivel==="ELET"?"Eletiva":"Urgência",jud:!!p.judicial,nivel:c.nivel})}).catch(e=>console.warn("producao",e)); }); }catch(e){} } S.patients=S.patients.filter(x=>x.id!==p.id); S.view="list"; S.sel=null; S.confirmAlta=false; save(); toast("Alta registrada. Dados apagados; auditoria guardada"); break;
     default: return;
   }
   render();
@@ -3731,7 +3770,9 @@ function syncNow(){
   if(SH.mode!=="live"||!SH.ready||SH.ro||!S.user||!["staff","res"].includes(S.user.perfil)) return; const db=SH.db, cur={};
   const dId=dirtyId(); S.patients.forEach(p=>{cur[p.id]=p.id===dId?S.base.full:JSON.stringify(p);});
   Object.keys(cur).forEach(id=>{ if(cur[id]!==SH.synced[id]){ const j=cur[id]; SH.synced[id]=j; wq("p:"+id,()=>db.doc("pacientes/"+id).set({j})); try{const x=JSON.parse(j); wq("e:"+id,()=>db.doc("quadro_enf/"+id).set({j:JSON.stringify({id:x.id,setor:x.setor||null,leito:x.leito||"",nome:x.nome||"",residente:x.residente||null})}));}catch(e){} } });
-  Object.keys(SH.synced).forEach(id=>{ if(!(id in cur)){ delete SH.synced[id]; wq("p:"+id,()=>db.doc("pacientes/"+id).delete()); wq("e:"+id,()=>db.doc("quadro_enf/"+id).delete()); } });
+  Object.keys(SH.synced).forEach(id=>{ if(!(id in cur)){ const old=SH.synced[id]; delete SH.synced[id]; const mt=(SH.saiPac&&SH.saiPac[id])||{tipo:"exclusao"}; if(SH.saiPac) delete SH.saiPac[id];
+    const lx={tipo:mt.tipo,em:new Date().toISOString(),por:String(S.user.nome||"").slice(0,79),expira:db.ts(Date.now()+30*864e5)}; if(mt.tipo!=="alta"&&typeof old==="string") lx.j=old;
+    wq("p:"+id,()=>db.doc("lixeira/"+id).set(lx).catch(e=>console.warn("lixeira",e&&e.code)).then(()=>db.doc("pacientes/"+id).delete())); wq("e:"+id,()=>db.doc("quadro_enf/"+id).delete()); } });
   audSync();
 }
 /* auditoria: um registro por alta (auditoria/{id}) e um por retirada de duplo J (auditoria_dj/{id}); só acréscimo, ninguém edita nem apaga */
@@ -3802,7 +3843,7 @@ const aerr=e=>AERR[e&&e.code]||("Não foi possível concluir ("+((e&&e.code)||"e
 function mkDb(F,fs){
   const w=x=>({id:x.id,exists:x.exists(),data:()=>x.data()});
   return {doc:p=>{const r=F.doc(fs,p);return{get:()=>F.getDoc(r).then(w),set:d=>F.setDoc(r,d),delete:()=>F.deleteDoc(r),update:d=>F.updateDoc(r,d),onSnapshot:(n,e)=>F.onSnapshot(r,x=>n(w(x)),e)};},
-    collection:p=>{const r=F.collection(fs,p);return{onSnapshot:(n,e)=>F.onSnapshot(r,x=>n({docs:x.docs.map(w)}),e),add:d=>F.addDoc(r,d),
+    collection:p=>{const r=F.collection(fs,p);return{todos:()=>F.getDocs(r).then(x=>x.docs.map(w)),onSnapshot:(n,e)=>F.onSnapshot(r,x=>n({docs:x.docs.map(w)}),e),add:d=>F.addDoc(r,d),
       desde:(campo,ms,lim)=>F.getDocs(F.query(r,F.where(campo,">=",F.Timestamp.fromMillis(ms)),F.orderBy(campo,"desc"),F.limit(lim))).then(x=>x.docs.map(w))};},
     agora:()=>F.serverTimestamp(), ts:ms=>F.Timestamp.fromMillis(ms)};
 }
@@ -3827,7 +3868,7 @@ function mkDbLocal(){
       update:d=>{ if(!(p in D)) return Promise.reject(Object.assign(new Error("not-found"),{code:"not-found"})); Object.assign(D[p],cp(d)); save(); fire(p); return Promise.resolve(); },
       delete:()=>{ delete D[p]; save(); fire(p); return Promise.resolve(); },
       onSnapshot:(n)=>{ const l={k:"d",p,n}; return sub(l,()=>n(sd(p))); }}),
-    collection:c=>({onSnapshot:(n)=>{ const l={k:"c",p:c,n}; return sub(l,()=>n(sc(c))); },
+    collection:c=>({todos:()=>Promise.resolve(sc(c).docs),onSnapshot:(n)=>{ const l={k:"c",p:c,n}; return sub(l,()=>n(sc(c))); },
       add:d=>{ const p=c+"/"+Date.now().toString(36)+Math.random().toString(36).slice(2,8); D[p]=cp(d); save(); fire(p); return Promise.resolve({id:p.split("/").pop()}); },
       desde:(campo,ms,lim)=>{ const tsw=v=>typeof v==="number"?{toDate:()=>new Date(v),toMillis:()=>v}:v;
         const L=Object.keys(D).filter(k=>inCol(k,c)&&typeof D[k][campo]==="number"&&D[k][campo]>=ms).sort((a,b)=>D[b][campo]-D[a][campo]).slice(0,lim);
@@ -3992,6 +4033,7 @@ function startData(perfil){
     if(perfil==="staff") AU.unsub.push(db.doc("escala/ferias").onSnapshot(sn=>{ ESC.fer=sn.exists?escParse(sn.data()):null; if(SH.ready&&S.view==="escala") liveRender(); if(SH.ready) escAnoSync(); },()=>{ ESC.fer=null; }));
     if(perfil==="staff") AU.unsub.push(db.collection("producao").onSnapshot(sn=>{ S.prod=_lst(sn); if(SH.ready&&S.view==="auditoria") liveRender(); },()=>{ S.prod=[]; }));
     if(perfil==="staff") AU.unsub.push(db.collection("afazeres").onSnapshot(sn=>{ S.afazeres=_lst(sn); if(SH.ready&&S.view==="auditoria"&&!AFZ.ed) liveRender(); },()=>{ S.afazeres=[]; }));
+    if(perfil==="staff") AU.unsub.push(db.collection("lixeira").onSnapshot(sn=>{ S.lixeira=sn.docs.map(d=>Object.assign({id:d.id},d.data())); if(SH.ready&&S.view==="auditoria") liveRender(); },()=>{ S.lixeira=[]; }));
     if(perfil==="staff") AU.unsub.push(db.collection("seiproc").onSnapshot(sn=>{ S.seiproc=_lst(sn); if(SH.ready&&S.view==="auditoria"&&!SP.ed) liveRender(); },()=>{ S.seiproc=[]; }));
     if(perfil==="staff") AU.unsub.push(db.collection("auditoria_urg").onSnapshot(sn=>{ S.audUrg=_lst(sn); if(SH.ready&&S.view==="auditoria") liveRender(); },()=>{ S.audUrg=[]; }));
     AU.unsub.push(db.collection("pq_estudo").onSnapshot(sn=>{ PQ.est=_lst(sn); if(SH.ready&&S.view==="pesquisa") liveRender(); },()=>{ PQ.est=[]; }));
@@ -4178,7 +4220,7 @@ function vErros(){
 }
 /* ---- registro de acessos (só o perfil TI lê; ninguém edita nem apaga; o banco apaga após 1 ano) ---- */
 const AC_DIAS=365;
-const AC_NOMES={entrou:"Entrou",saiu:"Saiu",abriu_pac:"Abriu paciente",internou:"Internou paciente",alta:"Deu alta",copiou_evo:"Copiou evolução",gerou_evo:"Gerou evolução",
+const AC_NOMES={entrou:"Entrou",backup:"Baixou backup completo",restaurou_pac:"Restaurou paciente da lixeira",saiu:"Saiu",abriu_pac:"Abriu paciente",internou:"Internou paciente",alta:"Deu alta",copiou_evo:"Copiou evolução",gerou_evo:"Gerou evolução",
   abriu_aud:"Abriu auditoria",copiou_csv:"Exportou planilha",copiou_resumo:"Copiou resumo do mês",abriu_mapa:"Abriu mapa cirúrgico",abriu_escala:"Abriu escala",abriu_dj:"Abriu duplo J",
   salvou_escala:"Salvou escala",salvou_ferias:"Salvou férias/ajustes",liberou_usuario:"Liberou usuário",removeu_usuario:"Removeu usuário",trocou_chefia:"Trocou chefia",apagou_dup:"Apagou cadastro duplicado",abriu_registro:"Abriu registro de acessos",copiou_registro:"Exportou registro de acessos"};
 function acLog(a,pid,det){
