@@ -3141,7 +3141,7 @@ function relAlta(p,af){
     L.push(`Admissão: paciente admitido com quadro de ${condNome(p).replace(/^./,x=>x.toLowerCase())}${det?` (${det})`:""}${fl.length?", apresentando "+fl.join(", "):""}.${A_.hda?" "+fraseCase(A_.hda).replace(/\.?$/,"."):""}`); }
   { const E=[];
     (p.cirurgias&&p.cirurgias.length?p.cirurgias:(p.status==="operado"&&p.procFeito?[p.procFeito]:[])).filter(c=>c&&c.data).forEach((c,ix,arr)=>{ const ult=ix===arr.length-1&&p.procFeito, st=(ult?p.procFeito.staff:c.staff)||c.staff, rs=(ult?p.procFeito.res:c.res)||c.res;
-      E.push([c.data,`Submetido a ${pfNome(c).replace(/^./,x=>x.toLowerCase())} em ${fmtD(c.data)}${st?`, sob responsabilidade do staff ${st}`:""}${rs?`${st?",":""} realizado pelo residente ${rs}`:""}.`]); });
+      E.push([c.data,`Submetido a ${pfNome(c).replace(/^./,x=>x.toLowerCase())} em ${fmtD(c.data)}${st||rs?", realizado pelo "+[st,rs?"residente "+rs:""].filter(Boolean).join(" e "):""}.`]); });
     if(p.status==="conservador") E.push([hj.toISOString(),"Conduzido de forma conservadora."]);
     if(p.status==="aguardando"&&!E.length) E.push([hj.toISOString(),p.proc?`Procedimento indicado (${procNome(p.proc,p.procOutro,p.procVia).replace(/^./,x=>x.toLowerCase())}) não realizado nesta internação.`:"Sem procedimento cirúrgico nesta internação."]);
     if(p.srpaAcum||srpaH(p)) E.push([p.dih,`Permaneceu ${fmtDur((p.srpaAcum||0)+srpaH(p))} na SRPA.`]);
