@@ -335,9 +335,16 @@ const txPO=p=>p.tx&&p.tx.data?dCal(p.tx.data+"T12:00:00"):null;
 const LADO_TXT={D:"à direita",E:"à esquerda",Bil:"bilateral"};
 const isJJ=n=>/^duplo j( bilateral)?$/i.test(n||"");
 /* nome do que foi operado: principal + auxiliares (duplo J auxiliar vira "JJ") + lado */
+function pfBilat(a){ const RE=/\s+(direit|esquerd)([ao])$/i, out=[], usado={};
+  a.forEach((n,i)=>{ if(usado[i]) return; const m=String(n).match(RE); if(m){ const base=String(n).replace(RE,""), opo=/^direit/i.test(m[1])?"esquerd":"direit";
+      const j=a.findIndex((x,k)=>k>i&&!usado[k]&&new RegExp("^"+base.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\s+"+opo+"[ao]$","i").test(String(x)));
+      if(j>0){ usado[j]=1; out.push(base+" bilateral"); return; } } out.push(n); });
+  return out; }
+/* texto corrido: "A com B e C" (pfNome continua com " + " para listas e auditoria) */
+function pfTxt(o){ const a=pfNome(o).split(" + "); return a.length<2?a[0]:a[0]+" com "+(a.length===2?a[1]:a.slice(1,-1).join(", ")+" e "+a[a.length-1]); }
 function pfNome(o){ if(!o) return ""; const ex=(o.extras||[]).map(n=>isJJ(n)?(/bilateral/i.test(n)?"JJ bilateral":"JJ"):n==="Troca de duplo J"?"troca de JJ":n==="Outro"?(o.outro||"outro procedimento"):n.charAt(0).toLowerCase()+n.slice(1));
   const ladoNoNome=[o.nome,...(o.extras||[])].some(n=>/(direit|esquerd)[ao]$/i.test(String(n||"")));
-  return [o.nome?procNome(o.nome,o.outro,o.via):"procedimento a definir",...ex].join(" + ")+(!ladoNoNome&&o.lado&&LADO_TXT[o.lado]?" "+LADO_TXT[o.lado]:""); }
+  return pfBilat([o.nome?procNome(o.nome,o.outro,o.via):"procedimento a definir",...ex]).join(" + ")+(!ladoNoNome&&o.lado&&LADO_TXT[o.lado]?" "+LADO_TXT[o.lado]:""); }
 const temJJ=o=>!!o&&[o.nome,...(o.extras||[])].some(n=>isJJ(n)||n==="Troca de duplo J");
 /* paciente com duplo J: dispositivo marcado, cirurgia com duplo J (registro ou procedimento feito), retirada programada ou orientação de alta citando o duplo J */
 const djTem=p=>!!p&&(((p.clinica&&p.clinica.disp)||[]).includes("Duplo J")||temJJ(p.procFeito)||(p.procFeito&&/duplo j/i.test(procNome(p.procFeito.nome,p.procFeito.outro)))||(p.cirurgias||[]).some(c=>temJJ(c)||/duplo j/i.test(procNome(c.nome,c.outro)))||!!(p.ret&&p.ret.dj)||/duplo j|\bjj\b/i.test(p.orientOutra||""));
@@ -723,7 +730,7 @@ function evolucao(p,tipo){
   else L.push(antTxt(p,"alerg","Alergias").replace(/\.?$/,"."));
   { const B=[];
     if(p.status==="operado"&&p.procFeito){ const cs=(p.cirurgias||[]).filter(x=>x&&x.data); const lst=cs.length?cs:[p.procFeito];
-      B.push("Procedimento:"); lst.forEach((x,ix)=>{ const q=ix===lst.length-1?p.procFeito:x, eq=[q.res,q.staff].filter(Boolean), ax=[q.aux1,q.aux2].filter(Boolean); B.push(`PO ${fmtD(x.data)} ${pfNome(x)}${eq.length?" - "+eq.join(" e "):""}${ax.length?` (auxiliar${ax.length>1?"es":""}: ${ax.join(" e ")})`:""}`); }); }
+      B.push("Procedimento:"); lst.forEach((x,ix)=>{ const q=ix===lst.length-1?p.procFeito:x, eq=[q.res,q.staff].filter(Boolean), ax=[q.aux1,q.aux2].filter(Boolean); B.push(`PO ${fmtD(x.data)} ${pfTxt(x)}${eq.length?" - "+eq.join(" e "):""}${ax.length?` (auxiliar${ax.length>1?"es":""}: ${ax.join(" e ")})`:""}`); }); }
     if(p.status==="aguardando"&&p.proc) B.push(`Indicado: ${procNome(p.proc,p.procOutro,p.procVia)}${p.decisao&&!eletivo(p)?" (decisão cirúrgica em "+fmtD(p.decisao)+")":""}`);
     if(p.status!=="conservador"&&p.proc==="Troca de duplo J"&&p.djPrev&&p.djPrev.data&&p.djPrev.lado){ const [a,m,d]=p.djPrev.data.split("-"); B.push(`Última passagem de cateter duplo J (${({D:"direita",E:"esquerda",Bil:"bilateral"})[p.djPrev.lado]}) em: ${d}/${m}/${a}`); }
     if(eletAg(p)) B.push(`Cirurgia eletiva programada para ${eletTxt(p)}`);
@@ -1243,7 +1250,7 @@ const bHid=a=>a.some(p=>bOk(p,S.busca))?"":" hidden";
 function card(p){
   const c=COND[p.cond]||COND.outro, al=alertas(p), pz=prazo(p), fo=fora(p), s=sugerir(p);
   const lvl=fo?"var(--line)":isJ(p)?"var(--pj)":`var(--${p.nivel.toLowerCase()})`;
-  const st=p.cond==="tx_renal"?`Transplante renal${txPO(p)!=null?" PO"+txPO(p):""}${p.tx&&p.tx.acomp?" · "+p.tx.acomp.toLowerCase():""}`:p.status==="operado"&&p.procFeito?`PO${dCal(p.procFeito.data)} ${pfNome(p.procFeito)}`:p.status==="conservador"?"Conservador":eletAg(p)?`Eletiva: ${p.proc?procNome(p.proc,p.procOutro,p.procVia):"procedimento a definir"} · ${eletTxt(p)}`:`Aguarda: ${p.proc?procNome(p.proc,p.procOutro,p.procVia):"procedimento a definir"}`;
+  const st=p.cond==="tx_renal"?`Transplante renal${txPO(p)!=null?" PO"+txPO(p):""}${p.tx&&p.tx.acomp?" · "+p.tx.acomp.toLowerCase():""}`:p.status==="operado"&&p.procFeito?`PO${dCal(p.procFeito.data)} ${pfTxt(p.procFeito)}`:p.status==="conservador"?"Conservador":eletAg(p)?`Eletiva: ${p.proc?procNome(p.proc,p.procOutro,p.procVia):"procedimento a definir"} · ${eletTxt(p)}`:`Aguarda: ${p.proc?procNome(p.proc,p.procOutro,p.procVia):"procedimento a definir"}`;
   let bar="";
   if(pz&&!pz.semDecisao){const cls=pz.frac>=1?"crit":pz.frac>=.75?"warn":"";
     bar=`<div class="prazo"><div class="inline" style="justify-content:space-between"><span class="muted">${cap(pz.label)}</span><span class="mono">${pz.rest>=0?"restam "+fmtDur(pz.rest):"estourado "+fmtDur(-pz.rest)}</span></div><div class="bar ${cls}"><i style="width:${Math.min(100,Math.round(pz.frac*100))}%"></i></div></div>`;}
@@ -1364,7 +1371,7 @@ function tCirurgia(p){
       ${p.procFeito&&temVia(p.procFeito.nome)?`<span class="note">Via do principal</span><div class="chips">${["Aberta","VLP","Endourológico"].map(o=>`<button type="button" class="chip" data-act="pfset" data-k="via" data-v="${o}" aria-pressed="${p.procFeito.via===o}">${o}</button>`).join("")}</div>`:""}
       ${p.procFeito&&[p.procFeito.nome,...(p.procFeito.extras||[])].includes("Outro")?`<input id="f_pfo" data-f="procFeito.outro" placeholder="Descreva o procedimento" maxlength="80" value="${esc(p.procFeito.outro||"")}">`:""}
       ${p.cond==="torcao"?`<span class="note" style="margin-top:8px">Na torção, marque o lado em cada procedimento (orquidopexia e orquiectomia direita/esquerda).</span>`:`<span class="flabel" style="margin-top:8px">Lado da cirurgia</span><div class="chips">${[["D","Direito"],["E","Esquerdo"],["Bil","Bilateral"]].map(([k,t])=>`<button type="button" class="chip" data-act="pfset" data-k="lado" data-v="${k}" aria-pressed="${p.procFeito&&p.procFeito.lado===k}">${t}</button>`).join("")}</div>`}
-      ${p.procFeito&&p.procFeito.nome?`<div class="small" style="margin-top:6px">Na evolução: <b>${esc(pfNome(p.procFeito))}</b></div>`:`<div class="alert warn" style="margin-top:6px">Marque o procedimento realizado.</div>`}</div>
+      ${p.procFeito&&p.procFeito.nome?`<div class="small" style="margin-top:6px">Na evolução: <b>${esc(pfTxt(p.procFeito))}</b></div>`:`<div class="alert warn" style="margin-top:6px">Marque o procedimento realizado.</div>`}</div>
       <div class="row2"><div class="field"><label for="f_pfd">Data</label><input id="f_pfd" type="datetime-local" data-f="procFeito.data" value="${p.procFeito?toLocal(p.procFeito.data):toLocal(new Date().toISOString())}"></div></div>
       ${(()=>{ const pf=p.procFeito||{}, sel=(k,lab,L)=>{ const v=pf[k]||"", ops=[...new Set([...(v&&!L.includes(v)?[v]:[]),...L])]; return `<div class="field"><label for="pf_${k}">${lab}</label><select id="pf_${k}" data-pf="${k}"><option value="">${k==="staff"||k==="res"?"Escolha":"Nenhum"}</option>${ops.map(n=>`<option value="${esc(n)}" ${v===n?"selected":""}>${esc(n)}</option>`).join("")}</select></div>`; };
         return sel("staff","Staff",S.staff||[])+sel("res","Residente que operou",S.res||[])+`<div class="row2">${sel("aux1","Residente que auxiliou (1)",S.res||[])}${sel("aux2","Residente que auxiliou (2)",S.res||[])}</div>`; })()}`:""}
@@ -3192,7 +3199,7 @@ function relAlta(p,af){
     L.push(`Admissão: paciente admitido com quadro de ${condNome(p).replace(/^./,x=>x.toLowerCase())}${det?` (${det})`:""}${fl.length?", apresentando "+fl.join(", "):""}.${A_.hda?" "+fraseCase(A_.hda).replace(/\.?$/,"."):""}`); }
   { const E=[];
     (p.cirurgias&&p.cirurgias.length?p.cirurgias:(p.status==="operado"&&p.procFeito?[p.procFeito]:[])).filter(c=>c&&c.data).forEach((c,ix,arr)=>{ const ult=ix===arr.length-1&&p.procFeito, st=(ult?p.procFeito.staff:c.staff)||c.staff, rs=(ult?p.procFeito.res:c.res)||c.res, ax=[(ult?p.procFeito.aux1:c.aux1)||c.aux1,(ult?p.procFeito.aux2:c.aux2)||c.aux2].filter(Boolean);
-      E.push([c.data,`Submetido a ${pfNome(c).replace(/^./,x=>x.toLowerCase())} em ${fmtD(c.data)}${st||rs?", realizado pelo "+[st,rs?"residente "+rs:""].filter(Boolean).join(" e "):""}${ax.length?`, com auxílio d${ax.length>1?"os residentes "+ax.join(" e "):"o residente "+ax[0]}`:""}.`]); });
+      E.push([c.data,`Submetido a ${pfTxt(c).replace(/^./,x=>x.toLowerCase())} em ${fmtD(c.data)}${st||rs?", realizado pelo "+[st,rs?"residente "+rs:""].filter(Boolean).join(" e "):""}${ax.length?`, com auxílio d${ax.length>1?"os residentes "+ax.join(" e "):"o residente "+ax[0]}`:""}.`]); });
     if(p.status==="conservador") E.push([hj.toISOString(),"Conduzido de forma conservadora."]);
     if(p.status==="aguardando"&&!E.length) E.push([hj.toISOString(),p.proc?`Procedimento indicado (${procNome(p.proc,p.procOutro,p.procVia).replace(/^./,x=>x.toLowerCase())}) não realizado nesta internação.`:"Sem procedimento cirúrgico nesta internação."]);
     if(p.srpaAcum||srpaH(p)) E.push([p.dih,`Permaneceu ${fmtDur((p.srpaAcum||0)+srpaH(p))} na SRPA.`]);
