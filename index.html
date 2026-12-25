@@ -366,7 +366,7 @@ const ALERG_ATB={"Penicilinas":["Ampicilina","Amoxicilina-clavulanato","Piperaci
 const COMPL=["Nenhuma","Sepse / choque séptico","Sangramento com transfusão","Infecção de sítio cirúrgico","Reabordagem não planejada","Internação em UTI","IRA","TEV / TEP","Pneumonia","Delirium","Lesão de órgão adjacente"];
 const CPO_T=["Sangramento / hematúria com coágulos","Infecção urinária / febre","Sepse / choque séptico","Infecção de sítio cirúrgico","Fístula urinária / urinoma","Íleo prolongado","Obstrução ou mau posicionamento de cateter","Lesão de órgão adjacente","IRA","TEV / TEP","Pneumonia","Delirium","Reabordagem não planejada","Internação em UTI","Outra"];
 const CPO_ALTA={"Sepse / choque séptico":"Sepse / choque séptico","Infecção de sítio cirúrgico":"Infecção de sítio cirúrgico","Reabordagem não planejada":"Reabordagem não planejada","Internação em UTI":"Internação em UTI","IRA":"IRA","TEV / TEP":"TEV / TEP","Pneumonia":"Pneumonia","Delirium":"Delirium","Lesão de órgão adjacente":"Lesão de órgão adjacente"};
-function cpoTxt(x){ const d=x.data?x.data.split("-").reverse().slice(0,2).join("/"):""; return `${d?d+": ":""}${x.tipo==="Outra"?(x.desc?fraseCase(x.desc):"Outra complicação"):x.tipo+(x.desc?" ("+String(x.desc).trim().replace(/\.+$/,"")+")":"")}${x.clav?` - Clavien-Dindo ${x.clav}`:""}${x.resolv?" - resolvida":" - em acompanhamento"}`; }
+function cpoTxt(x,semClav){ const d=x.data?x.data.split("-").reverse().slice(0,2).join("/"):""; return `${d?d+": ":""}${x.tipo==="Outra"?(x.desc?fraseCase(x.desc):"Outra complicação"):x.tipo+(x.desc?" ("+String(x.desc).trim().replace(/\.+$/,"")+")":"")}${x.clav&&!semClav?` - Clavien-Dindo ${x.clav}`:""}${x.resolv?" - resolvida":" - em acompanhamento"}`; }
 const CLAVIEN=["Sem complicação","I","II","IIIa","IIIb","IVa","IVb","V"];
 const CLAVIEN_D={"Sem complicação":"Pós-operatório sem desvio do curso normal, ou paciente não operado.",
   "I":"Desvio do curso normal sem tratamento farmacológico, cirúrgico, endoscópico ou radiológico. Permitidos: antieméticos, antipiréticos, analgésicos, diuréticos, eletrólitos e fisioterapia. Inclui infecção de ferida aberta à beira-leito.",
@@ -727,7 +727,7 @@ function evolucao(p,tipo){
     if(eletAg(p)) B.push(`Cirurgia eletiva programada para ${eletTxt(p)}`);
     else if(p.status==="conservador") B.push("Conduta conservadora");
     if(B.length){ L.push(""); B.forEach(x=>L.push(x)); } }
-  { const cp=(p.complPO||[]).filter(x=>x&&x.tipo); if(cp.length){ L.push(""); L.push("Complicações pós-operatórias:"); cp.slice().sort((a,b)=>String(a.data||"").localeCompare(String(b.data||""))).forEach(x=>L.push("- "+cpoTxt(x))); } }
+  { const cp=(p.complPO||[]).filter(x=>x&&x.tipo); if(cp.length){ L.push(""); L.push("Complicações pós-operatórias:"); cp.slice().sort((a,b)=>String(a.data||"").localeCompare(String(b.data||""))).forEach(x=>L.push("- "+cpoTxt(x,true))); } }
   }
   L.push("");
   { const disp=cl.disp||[], via=disp.some(x=>/^SVD/.test(x))?"via SVD":disp.includes("Cistostomia")?"via cistostomia":"espontânea";
@@ -3135,9 +3135,11 @@ function relAlta(p,af){
     L.push(""); L.push("Diagnóstico:"); L.push(`- ${condNome(p)}${det?` (${det})`:""}`);
     const cm=(A_.comorb||[]).filter(x=>!/^Nega /.test(x)); if(cm.length) L.push(`Comorbidades: ${cm.join(", ")}.`); }
   L.push(""); L.push("Resumo da internação:");
-  if(A_.hda) L.push(fraseCase(A_.hda).replace(/\.?$/,"."));
+  { const ct=causaTxt(p), det=[oncoTxt(p),ct].filter(Boolean).join(", "), fl=(p.flags||[]).filter(f=>FLAGS[f]).map(f=>FLAGS[f].replace(/^./,x=>x.toLowerCase()));
+    L.push(`Admissão: paciente admitido com quadro de ${condNome(p).replace(/^./,x=>x.toLowerCase())}${det?` (${det})`:""}${fl.length?", apresentando "+fl.join(", "):""}.${A_.hda?" "+fraseCase(A_.hda).replace(/\.?$/,"."):""}`); }
   { const E=[];
-    (p.cirurgias&&p.cirurgias.length?p.cirurgias:(p.status==="operado"&&p.procFeito?[p.procFeito]:[])).filter(c=>c&&c.data).forEach(c=>E.push([c.data,`Submetido a ${pfNome(c).replace(/^./,x=>x.toLowerCase())} em ${fmtD(c.data)}.`]));
+    (p.cirurgias&&p.cirurgias.length?p.cirurgias:(p.status==="operado"&&p.procFeito?[p.procFeito]:[])).filter(c=>c&&c.data).forEach((c,ix,arr)=>{ const ult=ix===arr.length-1&&p.procFeito, st=(ult?p.procFeito.staff:c.staff)||c.staff, rs=(ult?p.procFeito.res:c.res)||c.res;
+      E.push([c.data,`Submetido a ${pfNome(c).replace(/^./,x=>x.toLowerCase())} em ${fmtD(c.data)}${st?`, sob responsabilidade do staff ${st}`:""}${rs?`${st?",":""} realizado pelo residente ${rs}`:""}.`]); });
     if(p.status==="conservador") E.push([hj.toISOString(),"Conduzido de forma conservadora."]);
     if(p.status==="aguardando"&&!E.length) E.push([hj.toISOString(),p.proc?`Procedimento indicado (${procNome(p.proc,p.procOutro,p.procVia).replace(/^./,x=>x.toLowerCase())}) não realizado nesta internação.`:"Sem procedimento cirúrgico nesta internação."]);
     if(p.srpaAcum||srpaH(p)) E.push([p.dih,`Permaneceu ${fmtDur((p.srpaAcum||0)+srpaH(p))} na SRPA.`]);
