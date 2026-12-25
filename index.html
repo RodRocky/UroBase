@@ -366,7 +366,9 @@ const ALERG_ATB={"Penicilinas":["Ampicilina","Amoxicilina-clavulanato","Piperaci
 const COMPL=["Nenhuma","Sepse / choque séptico","Sangramento com transfusão","Infecção de sítio cirúrgico","Reabordagem não planejada","Internação em UTI","IRA","TEV / TEP","Pneumonia","Delirium","Lesão de órgão adjacente"];
 const CPO_T=["Sangramento / hematúria com coágulos","Infecção urinária / febre","Sepse / choque séptico","Infecção de sítio cirúrgico","Fístula urinária / urinoma","Íleo prolongado","Obstrução ou mau posicionamento de cateter","Lesão de órgão adjacente","IRA","TEV / TEP","Pneumonia","Delirium","Reabordagem não planejada","Internação em UTI","Outra"];
 const CPO_ALTA={"Sepse / choque séptico":"Sepse / choque séptico","Infecção de sítio cirúrgico":"Infecção de sítio cirúrgico","Reabordagem não planejada":"Reabordagem não planejada","Internação em UTI":"Internação em UTI","IRA":"IRA","TEV / TEP":"TEV / TEP","Pneumonia":"Pneumonia","Delirium":"Delirium","Lesão de órgão adjacente":"Lesão de órgão adjacente"};
-function cpoTxt(x,semClav){ const d=x.data?x.data.split("-").reverse().slice(0,2).join("/"):""; return `${d?d+": ":""}${x.tipo==="Outra"?(x.desc?fraseCase(x.desc):"Outra complicação"):x.tipo+(x.desc?" ("+String(x.desc).trim().replace(/\.+$/,"")+")":"")}${x.clav&&!semClav?` - Clavien-Dindo ${x.clav}`:""}${x.resolv?" - resolvida":" - em acompanhamento"}`; }
+function cpoTipos(x){ return (x&&(x.tipos&&x.tipos.length?x.tipos:(x.tipo?[x.tipo]:[])))||[]; }
+function cpoTxt(x,semClav){ const d=x.data?x.data.split("-").reverse().slice(0,2).join("/"):"", T=cpoTipos(x), nm=T.filter(t=>t!=="Outra"), ds=x.desc?String(x.desc).trim().replace(/\.+$/,""):"";
+  const nl=nm.map((t,i)=>i?t.replace(/^./,c=>c.toLowerCase()):t), lst=nl.length>1?nl.slice(0,-1).join(", ")+" e "+nl[nl.length-1]:nl.join(""); const tx=lst?lst+(ds?" ("+ds+")":""):(ds?fraseCase(ds):"Outra complicação"); return `${d?d+": ":""}${tx}${x.clav&&!semClav?` - Clavien-Dindo ${x.clav}`:""}${x.resolv?" - resolvida":" - em acompanhamento"}`; }
 const CLAVIEN=["Sem complicação","I","II","IIIa","IIIb","IVa","IVb","V"];
 const CLAVIEN_D={"Sem complicação":"Pós-operatório sem desvio do curso normal, ou paciente não operado.",
   "I":"Desvio do curso normal sem tratamento farmacológico, cirúrgico, endoscópico ou radiológico. Permitidos: antieméticos, antipiréticos, analgésicos, diuréticos, eletrólitos e fisioterapia. Inclui infecção de ferida aberta à beira-leito.",
@@ -727,7 +729,7 @@ function evolucao(p,tipo){
     if(eletAg(p)) B.push(`Cirurgia eletiva programada para ${eletTxt(p)}`);
     else if(p.status==="conservador") B.push("Conduta conservadora");
     if(B.length){ L.push(""); B.forEach(x=>L.push(x)); } }
-  { const cp=(p.complPO||[]).filter(x=>x&&x.tipo); if(cp.length){ L.push(""); L.push("Complicações pós-operatórias:"); cp.slice().sort((a,b)=>String(a.data||"").localeCompare(String(b.data||""))).forEach(x=>L.push("- "+cpoTxt(x,true))); } }
+  { const cp=(p.complPO||[]).filter(x=>cpoTipos(x).length); if(cp.length){ L.push(""); L.push("Complicações pós-operatórias:"); cp.slice().sort((a,b)=>String(a.data||"").localeCompare(String(b.data||""))).forEach(x=>L.push("- "+cpoTxt(x,true))); } }
   }
   L.push("");
   { const disp=cl.disp||[], via=disp.some(x=>/^SVD/.test(x))?"via SVD":disp.includes("Cistostomia")?"via cistostomia":"espontânea";
@@ -1359,8 +1361,8 @@ function cpoBloco(p){ const L=p.complPO||[], F=S.cpoF&&S.cpoF.pid===p.id?S.cpoF:
     ${L.length?`<ul class="log">${L.map(x=>`<li><div>${esc(cpoTxt(x))}</div><div class="inline" style="margin-top:4px"><button type="button" class="del" data-act="cpoed" data-id="${esc(x.id)}">editar</button><button type="button" class="del" data-act="cporesolv" data-id="${esc(x.id)}">${x.resolv?"reabrir":"marcar resolvida"}</button><button type="button" class="del" data-act="cpodel" data-id="${esc(x.id)}">remover</button></div></li>`).join("")}</ul>`:`<div class="note">Nenhuma registrada. O que for registrado aqui entra na evolução diária e já vem marcado no painel de alta.</div>`}
     ${F?`<div class="calcbox" style="margin-top:8px">
       <div class="field"><label for="cpo_data">Data</label><input id="cpo_data" type="date" max="${isoD(new Date())}" value="${esc(F.data||"")}"></div>
-      <div class="field"><span class="flabel">Complicação</span><div class="chips">${CPO_T.map(o=>`<button type="button" class="chip" data-act="cpotipo" data-v="${esc(o)}" aria-pressed="${F.tipo===o}">${esc(o)}</button>`).join("")}</div></div>
-      <div class="field"><label for="cpo_desc">${F.tipo==="Outra"?"Descreva a complicação":"Detalhes (opcional)"}</label><input id="cpo_desc" maxlength="200" autocomplete="off" value="${esc(F.desc||"")}"></div>
+      <div class="field"><span class="flabel">Complicações (marque todas)</span><div class="chips">${CPO_T.map(o=>`<button type="button" class="chip" data-act="cpotipo" data-v="${esc(o)}" aria-pressed="${(F.tipos||[]).includes(o)}">${esc(o)}</button>`).join("")}</div></div>
+      <div class="field"><label for="cpo_desc">${(F.tipos||[]).includes("Outra")?"Descreva a complicação":"Detalhes (opcional)"}</label><input id="cpo_desc" maxlength="200" autocomplete="off" value="${esc(F.desc||"")}"></div>
       <div class="field"><span class="flabel">Clavien-Dindo (opcional)</span><div class="chips">${CLAVIEN.filter(c=>c!=="Sem complicação").map(o=>`<button type="button" class="chip" data-act="cpoclav" data-v="${o}" aria-pressed="${F.clav===o}">${o}</button>`).join("")}</div></div>
       ${F.err?`<div class="alert crit">${esc(F.err)}</div>`:""}
       <div class="inline"><button type="button" class="btn sm" data-act="cposalvar">${F.id?"Salvar alteração":"Registrar complicação"}</button><button type="button" class="btn sm ghost" data-act="cpocancel">Cancelar</button></div></div>`
@@ -1370,16 +1372,16 @@ document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.clo
   const p=S.patients.find(x=>x.id===S.sel); if(!p||(S.role!=="staff"&&S.role!=="res")) return;
   const ler=()=>{ if(!S.cpoF) return; const d=document.getElementById("cpo_data"), t=document.getElementById("cpo_desc"); if(d) S.cpoF.data=d.value; if(t) S.cpoF.desc=t.value.slice(0,200); };
   const L=(p.complPO=p.complPO||[]), x=L.find(y=>y.id===b.dataset.id);
-  if(a==="cponovo") S.cpoF={pid:p.id,data:isoD(new Date()),tipo:null,desc:"",clav:null};
-  else if(a==="cpotipo"&&S.cpoF){ ler(); S.cpoF.tipo=S.cpoF.tipo===b.dataset.v?null:b.dataset.v; S.cpoF.err=""; }
+  if(a==="cponovo") S.cpoF={pid:p.id,data:isoD(new Date()),tipos:[],desc:"",clav:null};
+  else if(a==="cpotipo"&&S.cpoF){ ler(); const T=S.cpoF.tipos=S.cpoF.tipos||[], v=b.dataset.v, k=T.indexOf(v); if(k>=0) T.splice(k,1); else T.push(v); S.cpoF.err=""; }
   else if(a==="cpoclav"&&S.cpoF){ ler(); S.cpoF.clav=S.cpoF.clav===b.dataset.v?null:b.dataset.v; }
   else if(a==="cpocancel") S.cpoF=null;
-  else if(a==="cpoed"&&x) S.cpoF=Object.assign({pid:p.id},x);
+  else if(a==="cpoed"&&x) S.cpoF=Object.assign({pid:p.id},x,{tipos:cpoTipos(x).slice()});
   else if(a==="cpodel"&&x){ p.complPO=L.filter(y=>y!==x); touch(p); save(); toast("Complicação removida"); }
   else if(a==="cporesolv"&&x){ x.resolv=!x.resolv; touch(p); save(); }
   else if(a==="cposalvar"&&S.cpoF){ ler(); const F=S.cpoF; const hj=isoD(new Date());
-    F.err=!F.tipo?"Escolha a complicação.":F.tipo==="Outra"&&!String(F.desc||"").trim()?"Descreva a complicação.":!F.data?"Informe a data.":F.data>hj?"A data não pode ser futura.":"";
-    if(!F.err){ const o={id:F.id||uid(),data:F.data,tipo:F.tipo,desc:String(F.desc||"").trim(),clav:F.clav||null,resolv:!!F.resolv,por:S.user.nome,em:new Date().toISOString()};
+    F.err=!(F.tipos||[]).length?"Escolha a complicação.":F.tipos.includes("Outra")&&!String(F.desc||"").trim()?"Descreva a complicação.":!F.data?"Informe a data.":F.data>hj?"A data não pode ser futura.":"";
+    if(!F.err){ const o={id:F.id||uid(),data:F.data,tipos:CPO_T.filter(t=>F.tipos.includes(t)),desc:String(F.desc||"").trim(),clav:F.clav||null,resolv:!!F.resolv,por:S.user.nome,em:new Date().toISOString()};
       const i=L.findIndex(y=>y.id===o.id); if(i>=0) L[i]=o; else L.push(o); S.cpoF=null; touch(p); save(); toast("Complicação registrada"); } }
   render(); },true);
 function tQuadro(p){
@@ -3146,7 +3148,7 @@ function relAlta(p,af){
     if(/^UTI/.test(p.setorInicial||"")||/^UTI/.test(setorDe(p))||(af.compl||[]).includes("Internação em UTI")) E.push([p.dih,"Necessitou de cuidados em UTI."]);
     E.sort((a,b)=>String(a[0]).localeCompare(String(b[0]))).forEach(x=>L.push(x[1])); }
   const cp=(af.compl||[]).filter(x=>x!=="Nenhuma"&&x!=="Internação em UTI");
-  const cpo=(p.complPO||[]).filter(x=>x&&x.tipo);
+  const cpo=(p.complPO||[]).filter(x=>cpoTipos(x).length);
   if(cpo.length){ L.push(""); L.push(`Complicações pós-operatórias${af.clavien&&af.clavien!=="Sem complicação"?` (Clavien-Dindo máximo ${af.clavien})`:""}:`); cpo.slice().sort((x,y)=>String(x.data||"").localeCompare(String(y.data||""))).forEach(x=>L.push("- "+cpoTxt(x))); }
   else if(cp.length||af.clavien) L.push(`Complicações: ${cp.length?cp.join(", "):"nenhuma"}${af.clavien&&af.clavien!=="Sem complicação"?` (Clavien-Dindo ${af.clavien})`:""}.`);
   const ex=REL_EX.map(k=>relExame(p,k)).filter(Boolean);
@@ -3577,7 +3579,7 @@ document.addEventListener("click",ev=>{
       S.cf={tipo:e.tipo,status:e.valor==="Pendente"?"Positiva":e.valor,germe:e.germe||null,germeOutro:e.germeOutro||"",resist:(e.resist||[]).slice(),sens:(e.sens||[]).slice(),coleta:toLocal(e.coleta),editId:e.id};
       render(); const fx=document.getElementById("fex"); if(fx) fx.scrollIntoView({block:"start"}); return; }
     case "cfcancel": S.cf=null; break;
-    case "alta": { S.confirmAlta=true; const cp=(p.complPO||[]).filter(x=>x&&x.tipo), cm=[...new Set(cp.map(x=>CPO_ALTA[x.tipo]).filter(Boolean))], cv=cp.map(x=>x.clav).filter(Boolean).sort((a,b)=>CLAVIEN.indexOf(b)-CLAVIEN.indexOf(a))[0]||null;
+    case "alta": { S.confirmAlta=true; const cp=(p.complPO||[]).filter(x=>cpoTipos(x).length), cm=[...new Set(cp.flatMap(x=>cpoTipos(x).map(t=>CPO_ALTA[t])).filter(Boolean))], cv=cp.map(x=>x.clav).filter(Boolean).sort((a,b)=>CLAVIEN.indexOf(b)-CLAVIEN.indexOf(a))[0]||null;
       S.af={desfecho:null,compl:cm,clavien:cv}; break; }
     case "af": S.af[b.dataset.k]=S.af[b.dataset.k]===v?null:v; break;
     case "aftog": { const c=S.af.compl,i=c.indexOf(v); if(i>=0)c.splice(i,1); else { if(v==="Nenhuma") c.length=0; else {const j=c.indexOf("Nenhuma"); if(j>=0)c.splice(j,1);} c.push(v);} break; }
