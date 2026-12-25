@@ -1573,11 +1573,28 @@ function tExames(p){
 
 /* Leitor de PDF de exames (TESTE, só chefe): lê no aparelho, preenche o lote; ninguém grava o PDF */
 const semAcU=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toUpperCase().trim();
+function labNomeConf(pdf,abrev){ const PART=["DE","DA","DO","DAS","DOS","E","D"];
+  const P=semAcU(pdf).replace(/[^A-Z\s]/g," ").split(/\s+/).filter(w=>w&&!PART.includes(w)), A=semAcU(abrev).replace(/[^A-Z.\s]/g," ").split(/[\s.]+/).filter(w=>w&&!PART.includes(w));
+  if(!P.length||!A.length) return "?"; if(P[0]!==A[0]) return "dif";
+  let j=1; for(const w of A.slice(1)){ const ini=w[0]; while(j<P.length&&P[j][0]!==ini) j++; if(j>=P.length) return "dif"; j++; } return "ok"; }
+function labNascIso(n){ const m=String(n||"").match(/^(\d{2})\/(\d{2})\/(\d{4})$/); return m?`${m[3]}-${m[2]}-${m[1]}`:null; }
+function labNascBox(p,L){ const iso=labNascIso(L.nasc); if(!iso) return ""; const conf=labNomeConf(L.paciente,p.nome), br=iso.split("-").reverse().join("/");
+  if(conf!=="ok") return `<div class="small" style="margin-top:6px"><span class="tag warn">Data de nascimento não usada</span> o nome do PDF não confere com o nome e as iniciais do paciente aberto.</div>`;
+  if(p.nasc===iso) return `<div class="small" style="margin-top:6px"><span class="tag ok">Nascimento confere</span> ${br} (${idadeTxt(p)}).</div>`;
+  const tmp=idadeAnos({nasc:iso}), difId=!p.nasc&&p.idade!=null&&p.idade!==""&&Math.abs(tmp-parseInt(p.idade,10))>1;
+  return `<div class="small" style="margin-top:6px">Nome confere. Nascimento no PDF: <b>${br}</b> (${tmp} anos).${p.nasc?` No cadastro: ${esc(p.nasc.split("-").reverse().join("/"))}.`:difId?` <span class="tag warn">No cadastro a idade é ${esc(p.idade)} anos</span>`:""}</div>
+    ${S.labNascConf===p.id?`<div class="inline" style="margin-top:6px"><span class="small"><b>${p.nasc?"Substituir a data de nascimento do cadastro?":"Gravar esta data de nascimento no cadastro?"}</b></span><button type="button" class="btn sm" data-act="labnascok">Gravar</button><button type="button" class="btn sm ghost" data-act="labnascnao">Cancelar</button></div>`
+      :`<div class="inline" style="margin-top:6px"><button type="button" class="btn sm ghost" data-act="labnasc">${p.nasc?"Usar a data do PDF":"Usar esta data de nascimento"}</button></div>`}`; }
+document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.closest("[data-act^=labnasc]"); if(!b) return; const a=b.dataset.act; if(!["labnasc","labnascok","labnascnao"].includes(a)) return; ev.stopImmediatePropagation(); ev.preventDefault();
+  const p=S.patients.find(x=>x.id===S.sel), L=S.labImp; if(!p||!L||L.pid!==p.id||(S.role!=="staff"&&S.role!=="res")) return;
+  if(a==="labnasc") S.labNascConf=p.id; else if(a==="labnascnao") S.labNascConf=null;
+  else { const iso=labNascIso(L.nasc); S.labNascConf=null; if(iso&&labNomeConf(L.paciente,p.nome)==="ok"){ p.nasc=iso; p.idade=null; touch(p); save(); toast("Data de nascimento gravada"); } }
+  render(); },true);
 function labBox(p){ const L=S.labImp&&S.labImp.pid===p.id?S.labImp:null;
   let h=`<div class="block"><h3>Ler PDF do laboratório <span class="tag info">teste</span></h3><div class="note">O PDF é lido aqui no aparelho. Ele não é enviado nem guardado. Os valores preenchem "Lançar exames" abaixo; confira e toque em "Lançar exames".</div><input type="file" id="lab_pdf" accept="application/pdf,.pdf" style="margin-top:8px">`;
   if(L){ const pn=semAcU(L.paciente).split(/\s+/)[0], an=semAcU(p.nome).split(/[\s.]+/)[0], dif=pn&&an&&pn!==an;
     h+=`<div style="margin-top:10px">${dif?`<div class="tag crit" style="display:inline-block;margin-bottom:6px">Nome no PDF diferente do paciente aberto: confira antes de lançar</div>`:""}
-      <div class="small">Paciente no PDF: <b>${esc(L.paciente||"não encontrado")}</b>${L.nasc?` · nasc. ${esc(L.nasc)}`:""}</div>
+      <div class="small">Paciente no PDF: <b>${esc(L.paciente||"não encontrado")}</b>${L.nasc?` · nasc. ${esc(L.nasc)}`:""}</div>${labNascBox(p,L)}
       ${L.ok.length?`<div class="small">Coleta: <b>${L.coleta?fmtDT(fromLocal(L.coleta)):"não encontrada (confira a data)"}</b>${L.antes?` <span class="tag warn">antes desta internação</span>`:""}</div>`:""}
       <div class="small">Preenchidos: ${L.ok.length?L.ok.map(esc).join(", "):"nenhum"}</div>
       ${L.velhos.length?`<div class="small muted">De coleta anterior, não preenchidos: ${L.velhos.map(esc).join(", ")}</div>`:""}
