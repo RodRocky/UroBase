@@ -3152,7 +3152,7 @@ function relAlta(p,af){
   const cs=p.exames.filter(e=>EX[e.tipo]&&(EX[e.tipo]||{n:String(e.tipo),u:""}).txt).sort((a,b)=>new Date(a.coleta)-new Date(b.coleta));
   if(cs.length){ L.push(""); L.push("Culturas:"); cs.forEach(e=>L.push(`- ${(EX[e.tipo]||{n:String(e.tipo),u:""}).n} (${fmtD(e.coleta)}): ${cultTxt(e)}`)); }
   const ab=[...atbPrev(p),...atbs(p)];
-  if(ab.length){ L.push(""); L.push("Antimicrobianos:"); ab.forEach(x=>L.push(`- ${x.nome}${x.inicio||x.fim?` (${x.inicio?fmtD(x.inicio):"?"} a ${x.fim?fmtD(x.fim):"em uso"})`:""}`)); }
+  if(ab.length){ L.push(""); L.push("Antimicrobianos:"); ab.forEach(x=>L.push(`- ${x.nome}${x.fim?` (${x.inicio?fmtD(x.inicio)+" a ":"até "}${fmtD(x.fim)})`:x.inicio?` (desde ${fmtD(x.inicio)}, em uso na alta)`:""}`)); }
   const pr=pareceres(p).filter(x=>x.esp);
   if(pr.length){ L.push(""); L.push("Pareceres:"); pr.forEach(x=>L.push(`- ${x.esp}${x.resp&&x.resp.trim()?": "+x.resp.trim():": sem resposta registrada."}`)); }
   L.push(""); L.push("Condição na alta:");
@@ -3161,9 +3161,9 @@ function relAlta(p,af){
     const d=(cl.disp||[]).filter(x=>x&&!/^Nenhum/.test(x)&&!["AVP","CVC","PICC"].includes(x)); L.push(d.length?`Dispositivos na alta: ${d.join(", ")}.`:"Sem dispositivos urológicos na alta."); }
   if(!af.desfecho||af.desfecho==="Alta hospitalar") L.push("Paciente recebe alta hospitalar com estabilidade clínica e hemodinâmica, com boa evolução no período, recebendo orientações quanto ao agendamento para seguimento ambulatorial.");
   { const O=[], r=p.ret||{}, dataBR=d=>d?d.split("-").reverse().join("/"):"data a definir", lugar=l=>l==="PS"?"no PS":l==="Ambulatório"?"no ambulatório":"local a definir";
-    if(r.dj) O.push(`Retirada de duplo J${r.dj.fio?" ("+r.dj.fio.toLowerCase()+")":""} programada para ${dataBR(r.dj.data)}, ${lugar(r.dj.local)}.`);
+    if(r.dj) O.push(`Retirada de duplo J${r.dj.fio?" ("+r.dj.fio.toLowerCase()+")":""} ${r.dj.data?"programada para "+dataBR(r.dj.data):"a agendar"}, ${lugar(r.dj.local)}.`);
     else if(djTem(p)) O.push("Paciente com cateter duplo J: retirada a programar.");
-    if(r.svd) O.push(`Retirada de sonda vesical de demora programada para ${dataBR(r.svd.data)}, ${lugar(r.svd.local)}.`);
+    if(r.svd) O.push(`Retirada de sonda vesical de demora ${r.svd.data?"programada para "+dataBR(r.svd.data):"a agendar"}, ${lugar(r.svd.local)}.`);
     if(p.ambAlta) O.push(`Retorno ao ambulatório de ${String(p.ambAlta).replace(/\.+$/,"")}.`);
     if(p.orientOutra) O.push(fraseCase(p.orientOutra).replace(/\.?$/,"."));
     if(djTem(p)){ const cj=[...(p.cirurgias||[]),p.procFeito].filter(c=>c&&c.data&&(temJJ(c)||/duplo j|\bjj\b/i.test(pfNome(c)))).map(c=>new Date(c.data)).sort((x,y)=>y-x)[0], lim=cj?new Date(cj.getTime()+90*864e5):null;
