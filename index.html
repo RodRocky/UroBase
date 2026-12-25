@@ -1577,24 +1577,42 @@ function labNomeConf(pdf,abrev){ const PART=["DE","DA","DO","DAS","DOS","E","D"]
   const P=semAcU(pdf).replace(/[^A-Z\s]/g," ").split(/\s+/).filter(w=>w&&!PART.includes(w)), A=semAcU(abrev).replace(/[^A-Z.\s]/g," ").split(/[\s.]+/).filter(w=>w&&!PART.includes(w));
   if(!P.length||!A.length) return "?"; if(P[0]!==A[0]) return "dif";
   let j=1; for(const w of A.slice(1)){ const ini=w[0]; while(j<P.length&&P[j][0]!==ini) j++; if(j>=P.length) return "dif"; j++; } return "ok"; }
+function labNomeSug(pdf){ const PART=["DE","DA","DO","DAS","DOS","E","D"]; const w=String(pdf||"").replace(/[^A-Za-zÀ-ÿ\s]/g," ").split(/\s+/).filter(Boolean); if(!w.length) return "";
+  const cap=x=>x.charAt(0).toUpperCase()+x.slice(1).toLowerCase(); const ini=w.slice(1).filter(x=>!PART.includes(semAcU(x))).map(x=>semAcU(x)[0]+".");
+  return [cap(w[0]),...ini].join(" "); }
+function labSame(p,L){ const a=sameN(L.same), b=sameN(p.pront); if(!a||!b) return "?"; return a===b?"ok":"dif"; }
 function labNascIso(n){ const m=String(n||"").match(/^(\d{2})\/(\d{2})\/(\d{4})$/); return m?`${m[3]}-${m[2]}-${m[1]}`:null; }
-function labNascBox(p,L){ const iso=labNascIso(L.nasc); if(!iso) return ""; const conf=labNomeConf(L.paciente,p.nome), br=iso.split("-").reverse().join("/");
-  if(conf!=="ok") return `<div class="small" style="margin-top:6px"><span class="tag warn">Data de nascimento não usada</span> o nome do PDF não confere com o nome e as iniciais do paciente aberto.</div>`;
+function labConf(p,L){ const sm=labSame(p,L); if(sm!=="?") return sm; return labNomeConf(L.paciente,p.nome)==="ok"?"ok":"dif"; }
+function labSameBox(p,L){ const sm=labSame(p,L);
+  if(sm==="dif") return `<div class="tag crit" style="display:inline-block;margin-top:6px">SAME do PDF (${esc(L.same)}) diferente do paciente aberto (${esc(p.pront||"")}): é outro paciente? Não lance antes de conferir.</div>`;
+  let h=sm==="ok"?`<div class="small" style="margin-top:6px"><span class="tag ok">SAME confere</span> ${esc(L.same)}</div>`:(L.same?"":`<div class="small muted" style="margin-top:6px">SAME não encontrado no PDF: a conferência é só pelo nome.</div>`);
+  const sug=labNomeSug(L.paciente);
+  if(sm==="ok"&&sug&&semAcU(sug).replace(/[\s.]/g,"")!==semAcU(p.nome).replace(/[\s.]/g,"")&&labNomeConf(L.paciente,sug)==="ok")
+    h+=S.labNomeConf===p.id?`<div class="inline" style="margin-top:6px"><span class="small"><b>Trocar o nome no cadastro de "${esc(p.nome)}" para "${esc(sug)}"?</b></span><button type="button" class="btn sm" data-act="labnomeok">Trocar</button><button type="button" class="btn sm ghost" data-act="labnomenao">Cancelar</button></div>`
+      :`<div class="small" style="margin-top:6px">Nome pelo PDF: <b>${esc(sug)}</b> (no cadastro: ${esc(p.nome)}). <button type="button" class="btn sm ghost" data-act="labnome">Corrigir o nome</button></div>`;
+  return h; }
+document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.closest("[data-act^=labnome]"); if(!b) return; const a=b.dataset.act; if(!["labnome","labnomeok","labnomenao"].includes(a)) return; ev.stopImmediatePropagation(); ev.preventDefault();
+  const p=S.patients.find(x=>x.id===S.sel), L=S.labImp; if(!p||!L||L.pid!==p.id||(S.role!=="staff"&&S.role!=="res")) return;
+  if(a==="labnome") S.labNomeConf=p.id; else if(a==="labnomenao") S.labNomeConf=null;
+  else { S.labNomeConf=null; const sug=labNomeSug(L.paciente); if(sug&&labSame(p,L)==="ok"){ p.nome=sug; touch(p); save(); toast("Nome corrigido"); } }
+  render(); },true);
+function labNascBox(p,L){ const iso=labNascIso(L.nasc); if(!iso) return ""; const conf=labConf(p,L), br=iso.split("-").reverse().join("/");
+  if(conf!=="ok") return `<div class="small" style="margin-top:6px"><span class="tag warn">Data de nascimento não usada</span> ${labSame(p,L)==="dif"?"o SAME do PDF é de outro paciente.":"o nome do PDF não confere com o nome e as iniciais do paciente aberto."}</div>`;
   if(p.nasc===iso) return `<div class="small" style="margin-top:6px"><span class="tag ok">Nascimento confere</span> ${br} (${idadeTxt(p)}).</div>`;
   const tmp=idadeAnos({nasc:iso}), difId=!p.nasc&&p.idade!=null&&p.idade!==""&&Math.abs(tmp-parseInt(p.idade,10))>1;
-  return `<div class="small" style="margin-top:6px">Nome confere. Nascimento no PDF: <b>${br}</b> (${tmp} anos).${p.nasc?` No cadastro: ${esc(p.nasc.split("-").reverse().join("/"))}.`:difId?` <span class="tag warn">No cadastro a idade é ${esc(p.idade)} anos</span>`:""}</div>
+  return `<div class="small" style="margin-top:6px">${labSame(p,L)==="ok"?"SAME confere.":"Nome confere."} Nascimento no PDF: <b>${br}</b> (${tmp} anos).${p.nasc?` No cadastro: ${esc(p.nasc.split("-").reverse().join("/"))}.`:difId?` <span class="tag warn">No cadastro a idade é ${esc(p.idade)} anos</span>`:""}</div>
     ${S.labNascConf===p.id?`<div class="inline" style="margin-top:6px"><span class="small"><b>${p.nasc?"Substituir a data de nascimento do cadastro?":"Gravar esta data de nascimento no cadastro?"}</b></span><button type="button" class="btn sm" data-act="labnascok">Gravar</button><button type="button" class="btn sm ghost" data-act="labnascnao">Cancelar</button></div>`
       :`<div class="inline" style="margin-top:6px"><button type="button" class="btn sm ghost" data-act="labnasc">${p.nasc?"Usar a data do PDF":"Usar esta data de nascimento"}</button></div>`}`; }
 document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.closest("[data-act^=labnasc]"); if(!b) return; const a=b.dataset.act; if(!["labnasc","labnascok","labnascnao"].includes(a)) return; ev.stopImmediatePropagation(); ev.preventDefault();
   const p=S.patients.find(x=>x.id===S.sel), L=S.labImp; if(!p||!L||L.pid!==p.id||(S.role!=="staff"&&S.role!=="res")) return;
   if(a==="labnasc") S.labNascConf=p.id; else if(a==="labnascnao") S.labNascConf=null;
-  else { const iso=labNascIso(L.nasc); S.labNascConf=null; if(iso&&labNomeConf(L.paciente,p.nome)==="ok"){ p.nasc=iso; p.idade=null; touch(p); save(); toast("Data de nascimento gravada"); } }
+  else { const iso=labNascIso(L.nasc); S.labNascConf=null; if(iso&&labConf(p,L)==="ok"){ p.nasc=iso; p.idade=null; touch(p); save(); toast("Data de nascimento gravada"); } }
   render(); },true);
 function labBox(p){ const L=S.labImp&&S.labImp.pid===p.id?S.labImp:null;
   let h=`<div class="block"><h3>Ler PDF do laboratório <span class="tag info">teste</span></h3><div class="note">O PDF é lido aqui no aparelho. Ele não é enviado nem guardado. Os valores preenchem "Lançar exames" abaixo; confira e toque em "Lançar exames".</div><input type="file" id="lab_pdf" accept="application/pdf,.pdf" style="margin-top:8px">`;
-  if(L){ const pn=semAcU(L.paciente).split(/\s+/)[0], an=semAcU(p.nome).split(/[\s.]+/)[0], dif=pn&&an&&pn!==an;
+  if(L){ const pn=semAcU(L.paciente).split(/\s+/)[0], an=semAcU(p.nome).split(/[\s.]+/)[0], dif=pn&&an&&pn!==an&&labSame(p,L)!=="ok";
     h+=`<div style="margin-top:10px">${dif?`<div class="tag crit" style="display:inline-block;margin-bottom:6px">Nome no PDF diferente do paciente aberto: confira antes de lançar</div>`:""}
-      <div class="small">Paciente no PDF: <b>${esc(L.paciente||"não encontrado")}</b>${L.nasc?` · nasc. ${esc(L.nasc)}`:""}</div>${labNascBox(p,L)}
+      <div class="small">Paciente no PDF: <b>${esc(L.paciente||"não encontrado")}</b>${L.nasc?` · nasc. ${esc(L.nasc)}`:""}${L.same?` · SAME ${esc(L.same)}`:""}</div>${labSameBox(p,L)}${labNascBox(p,L)}
       ${L.ok.length?`<div class="small">Coleta: <b>${L.coleta?fmtDT(fromLocal(L.coleta)):"não encontrada (confira a data)"}</b>${L.antes?` <span class="tag warn">antes desta internação</span>`:""}</div>`:""}
       <div class="small">Preenchidos: ${L.ok.length?L.ok.map(esc).join(", "):"nenhum"}</div>
       ${L.velhos.length?`<div class="small muted">De coleta anterior, não preenchidos: ${L.velhos.map(esc).join(", ")}</div>`:""}
@@ -1636,7 +1654,7 @@ async function labLer(file,p){
     if(usa.length){ const v={}; usa.forEach(x=>{v[x.k]=String(x.v).replace(".",",");}); S.exB={dt:ult||toLocal(new Date().toISOString()),v,n:{}}; }
     const ci=cl?labCult(cl,p):null;
     const outrasC=(r.culturas||[]).filter(n=>!ci||n!==ci.nome);
-    S.labImp={pid:p.id,paciente:r.paciente,nasc:r.nasc,coleta:usa.length?ult:null,ok:usa.map(x=>EX[x.k].n),velhos:velhos.map(x=>EX[x.k].n),ign:r.ignorados,cult:outrasC,ci,
+    S.labImp={pid:p.id,paciente:r.paciente,nasc:r.nasc,same:r.same||"",coleta:usa.length?ult:null,ok:usa.map(x=>EX[x.k].n),velhos:velhos.map(x=>EX[x.k].n),ign:r.ignorados,cult:outrasC,ci,
       antes:!!(usa.length&&ult&&p.dih&&new Date(fromLocal(ult))<new Date(p.dih))};
     render(); toast(`${usa.length?usa.length+" exame"+(usa.length>1?"s":""):""}${usa.length&&ci?" e ":""}${ci?ci.nome.toLowerCase():""} preenchido${usa.length+(ci?1:0)>1?"s":""}: confira e lance`);
   }catch(e){ console.warn(e); toast("Não consegui ler o PDF: "+(e&&e.message||"erro")); }

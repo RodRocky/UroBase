@@ -20,13 +20,15 @@
   const NOMES={hb:"Hemoglobina",leuc:"Leucócitos",plaq:"Plaquetas",cr:"Creatinina",ur:"Ureia",na:"Sódio",k:"Potássio",lact:"Lactato",pcr:"PCR",tp:"TAP",inr:"INR",ttpa:"TTPa",ph:"pH venoso"};
 
   function parse(lines){
-    const out=[], ign=[], cult=[], cults=[]; let sec=null, pend=[], cpend=[], cur=null, nomeAtb="", paciente="", nasc="", visto={};
+    const out=[], ign=[], cult=[], cults=[]; let sec=null, pend=[], cpend=[], cur=null, nomeAtb="", paciente="", nasc="", same="", visto={};
     const push=(k,v,u,orig)=>{ if(isNaN(v)) return; pend.push({k,v,u:u||"",orig}); };
     for(const raw of lines){
       const line=raw.replace(/\s+/g," ").trim(); if(!line) continue;
       const L=semAc(line);
       let m;
-      if((m=L.match(/^PACIENTE:\s*(.+)$/))){ if(!paciente) paciente=line.replace(/^paciente:\s*/i,"").trim(); continue; }
+      /* SAME (no MV a "Matrícula"/prontuário é o SAME); nunca o nº de atendimento */
+      if(!same&&(m=L.match(/(?:^|[^A-Z])(?:SAME|PRONTUARIO|MATRICULA)\s*(?:N[O.\u00BA\u00B0]*\s*)?[:.-]?\s*(\d{3,12})\b/))) same=m[1];
+      if((m=L.match(/^PACIENTE:\s*(.+)$/))){ if(!paciente) paciente=line.replace(/^paciente:\s*/i,"").replace(/\s+(SAME|PRONTU[AÁ]RIO|MATR[IÍ]CULA|ATENDIMENTO|DATA|SEXO|IDADE|REGISTRO|CNS)\b.*$/i,"").trim(); continue; }
       if((m=line.match(/Data\s+Nascimento:\s*(\d{2}\/\d{2}\/\d{4})/i))){ nasc=nasc||m[1]; }
       if((m=L.match(/^DATA DE COLETA:\s*(\d{2})\/(\d{2})\/(\d{4})\D+(\d{1,2}):(\d{2})/))){
         const dt=`${m[3]}-${m[2]}-${m[1]}T${m[4].padStart(2,"0")}:${m[5]}`;
@@ -76,7 +78,7 @@
     const coletas=[...new Set(itens.map(x=>x.coleta).filter(Boolean))].sort();
     /* cultura mais recente de cada tipo, só as que têm resultado */
     const cpor={}; cults.filter(c=>c.status).forEach(c=>{ const a=cpor[c.tipo]; if(!a||String(c.coleta||"")>String(a.coleta||"")) cpor[c.tipo]=c; });
-    return {paciente,nasc,itens,coletas,ignorados:ign,culturas:cult,cults:Object.values(cpor),nomes:NOMES};
+    return {paciente,nasc,same,itens,coletas,ignorados:ign,culturas:cult,cults:Object.values(cpor),nomes:NOMES};
   }
 
   /* reconstrói linhas a partir das posições do texto (cada página) */
