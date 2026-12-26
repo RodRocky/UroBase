@@ -1616,7 +1616,7 @@ document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.clo
   else { const iso=labNascIso(L.nasc); S.labNascConf=null; if(iso&&labConf(p,L)==="ok"){ p.nasc=iso; p.idade=null; touch(p); save(); toast("Data de nascimento gravada"); } }
   render(); },true);
 function labBox(p){ const L=S.labImp&&S.labImp.pid===p.id?S.labImp:null;
-  let h=`<div class="block"><h3>Ler PDF do laboratório <span class="tag info">teste</span></h3><div class="note">O PDF é lido aqui no aparelho. Ele não é enviado nem guardado. Os valores preenchem "Lançar exames" abaixo; confira e toque em "Lançar exames".</div><input type="file" id="lab_pdf" accept="application/pdf,.pdf" style="margin-top:8px">`;
+  let h=`<div class="block"><h3>Ler PDF do laboratório</h3><div class="note">O PDF é lido aqui no aparelho. Ele não é enviado nem guardado. Os valores preenchem "Lançar exames" abaixo; confira e toque em "Lançar exames".</div><input type="file" id="lab_pdf" accept="application/pdf,.pdf" style="margin-top:8px">`;
   if(L){ const pn=semAcU(L.paciente).split(/\s+/)[0], an=semAcU(p.nome).split(/[\s.]+/)[0], dif=pn&&an&&pn!==an&&labSame(p,L)!=="ok";
     h+=`<div style="margin-top:10px">${dif?`<div class="tag crit" style="display:inline-block;margin-bottom:6px">Nome no PDF diferente do paciente aberto: confira antes de lançar</div>`:""}
       <div class="small">Paciente no PDF: <b>${esc(L.paciente||"não encontrado")}</b>${L.nasc?` · nasc. ${esc(L.nasc)}`:""}${L.same?` · SAME ${esc(L.same)}`:""}</div>${labSameBox(p,L)}${labNascBox(p,L)}
