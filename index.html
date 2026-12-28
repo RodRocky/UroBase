@@ -2697,7 +2697,7 @@ document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.clo
 const LX={conf:null};
 function lxBloco(){ if(!isChefe()) return ""; const on=!!S.lxOn, L=(S.lixeira||[]).filter(x=>x.tipo!=="alta"&&x.j).map(x=>{ let p={}; try{ p=JSON.parse(x.j)||{}; }catch(e){} return {x,p}; }).sort((a,b)=>String(b.x.em||"").localeCompare(String(a.x.em||"")));
   const ativo=id=>S.patients.some(p=>p.id===id);
-  return `<div class="block"><div class="qhd"><h3>🗑 Lixeira (${L.length})</h3>${swBtn("lxsw",on,"Lixeira")}</div>
+  return `<div class="block"><div class="qhd"><h3>🗑 Lixeira (${L.length})${lseTag("lx")}</h3>${swBtn("lxsw",on,"Lixeira")}</div>
     ${on?`<div class="note">Pacientes removidos do quadro sem alta (cadastro duplicado ou exclusão) ficam aqui por 30 dias e podem ser restaurados. Altas não entram aqui: os dados delas são apagados.</div>
     ${L.length?`<ul class="log">${L.map(({x,p})=>{ const cf=LX.conf===x.id; return `<li><div><b>${esc(p.nome||"—")}</b> <span class="mono small muted">SAME ${esc(p.pront||"—")}</span></div>
       <div class="small muted">${x.tipo==="duplicado"?"Cadastro duplicado apagado":"Removido do quadro"} por ${esc(x.por||"—")} em ${dhBR(x.em)}</div>
@@ -2732,7 +2732,7 @@ function seiBloco(){ if(!isChefe()) return ""; const on=!!S.spOn, T=(S.seiproc||
     <div class="small muted">Incluído em ${dhBR(x.criadoEm)}${x.em&&x.em!==x.criadoEm?` · alterado em ${dhBR(x.em)}`:""}</div>
     ${cf?`<div class="inline" style="margin-top:6px"><span class="small"><b>Excluir este processo da lista?</b></span><button class="btn sm danger" data-act="spconfok" data-id="${x.id}">Excluir</button><button class="btn sm ghost" data-act="spconfnao">Cancelar</button></div>`
       :`<div class="inline" style="margin-top:6px;gap:14px"><button class="del" data-act="spurg" data-id="${x.id}">${x.urg?"tirar urgência":"marcar urgente"}</button><button class="del" data-act="sped" data-id="${x.id}">editar</button><button class="del" data-act="spdel" data-id="${x.id}">excluir</button></div>`}</li>`; };
-  return `<div class="block"><div class="qhd"><h3>📁 Processos SEI (${T.length})${nu?` <span class="tag crit">${nu} urgente${nu===1?"":"s"}</span>`:""}</h3>${swBtn("spsw",on,"Processos SEI")}</div>
+  return `<div class="block"><div class="qhd"><h3>📁 Processos SEI (${T.length})${lseTag("sp")}${nu?` <span class="tag crit">${nu} urgente${nu===1?"":"s"}</span>`:""}</h3>${swBtn("spsw",on,"Processos SEI")}</div>
     ${on?`<div class="note">Só o chefe vê. Registre o assunto e o número para consultar depois; os marcados como urgentes ficam no topo.</div>
     ${!f?`<button class="btn ghost" style="width:100%;margin-top:8px" data-act="spnovo">+ Novo processo</button>`:form}
     ${T.length>3?`<input id="sp_busca" type="search" autocomplete="off" placeholder="🔍 Assunto ou número" value="${esc(SP.q)}" style="width:100%;margin-top:8px">`:""}
@@ -2793,7 +2793,7 @@ function afzBloco(){ if(!isChefe()) return ""; const on=!!S.afzOn, hj=isoD(new D
       <div style="flex:1"><div${x.feito?' style="text-decoration:line-through"':""}>${esc(x.texto)}</div><div class="tags" style="margin-top:2px">${x.urg&&!x.feito?`<span class="tag crit">Urgente</span>`:""}${pz}${x.feito?`<span class="small muted">feita em ${dhBR(x.feitoEm)}</span>`:""}</div></div></div>
       ${cf?`<div class="inline" style="margin-top:6px"><span class="small"><b>Excluir esta tarefa?</b></span><button class="btn sm danger" data-act="afzconfok" data-id="${x.id}">Excluir</button><button class="btn sm ghost" data-act="afzconfnao">Cancelar</button></div>`
         :`<div class="inline" style="margin-top:4px;gap:14px">${x.feito?"":`<button class="del" data-act="afzurg" data-id="${x.id}">${x.urg?"tirar urgência":"marcar urgente"}</button><button class="del" data-act="afzed" data-id="${x.id}">editar</button>`}<button class="del" data-act="afzdel" data-id="${x.id}">excluir</button></div>`}</li>`; };
-  return `<div class="block"><div class="qhd"><h3>✅ Afazeres (${ab.length})${SL.length?` <span class="tag info">🛏 ${SL.length}</span>`:""}${nu?` <span class="tag crit">${nu} urgente${nu===1?"":"s"}</span>`:""}${venc?` <span class="tag warn">${venc} vencida${venc===1?"":"s"}</span>`:""}</h3>${swBtn("afzsw",on,"Afazeres")}</div>
+  return `<div class="block"><div class="qhd"><h3>✅ Afazeres (${ab.length})${lseTag("afz")}${SL.length?` <span class="tag info">🛏 ${SL.length}</span>`:""}${nu?` <span class="tag crit">${nu} urgente${nu===1?"":"s"}</span>`:""}${venc?` <span class="tag warn">${venc} vencida${venc===1?"":"s"}</span>`:""}</h3>${swBtn("afzsw",on,"Afazeres")}</div>
     ${on?`${!f||fsis?`<button class="btn ghost" style="width:100%;margin-top:8px" data-act="afznovo">+ Nova tarefa</button>`:form}
     ${ab.length?`<ul class="log" style="margin-top:8px">${ab.map(item).join("")}</ul>`:`<div class="note" style="margin-top:8px">Nenhuma tarefa pendente.</div>`}
     <div class="qhd" style="margin-top:12px"><h3>🛏 Aguardando SISLEITOS (${SL.length})</h3></div>
@@ -4096,7 +4096,14 @@ function idleOut(){
   if(AU.fbu&&travaOk(AU.fbu.email)){ stopData(); AU.view="trava"; AU.err=""; AU.msg=""; return; }
   auOut();
 }
-function stopData(){ ESC.semana=null; ESC.ano=null; ESC.fer=null; ESC.draft=null; ESC.key=""; S.escConf=null; AU.unsub.forEach(f=>{try{f();}catch(e){}}); AU.unsub=[]; SH.mode="local"; SH.ready=false; SH.db=null; SH.synced={}; SH.cfgSynced=null; SH.audSynced=null; SH.q={}; SH.pend={}; S.patients=[]; S.audit=[]; }
+/* ouvinte que tenta de novo se a leitura falhar (só para o chefe; os demais não têm permissão e ficam com a lista vazia) */
+const LSE={};
+function lsnRetry(key,mk,fail){ let n=0; const h=()=>{ try{ h.u&&h.u(); }catch(e){} };
+  const go=()=>{ h.u=mk(()=>{ delete LSE[key]; },e=>{ console.warn(key+":",e&&e.code); fail(); if(!isChefe()) return; LSE[key]=true; if(SH.ready) liveRender();
+    if(n<8&&AU.unsub.includes(h)){ n++; setTimeout(()=>{ if(AU.unsub.includes(h)) go(); },Math.min(5000*2**(n-1),120000)); } }); };
+  AU.unsub.push(h); go(); }
+const lseTag=k=>LSE[k]?` <span class="tag warn">não carregou, tentando de novo</span>`:"";
+function stopData(){ for(const k in LSE) delete LSE[k];  ESC.semana=null; ESC.ano=null; ESC.fer=null; ESC.draft=null; ESC.key=""; S.escConf=null; AU.unsub.forEach(f=>{try{f();}catch(e){}}); AU.unsub=[]; SH.mode="local"; SH.ready=false; SH.db=null; SH.synced={}; SH.cfgSynced=null; SH.audSynced=null; SH.q={}; SH.pend={}; S.patients=[]; S.audit=[]; }
 function applyUsersCfg(){
   const U=Object.entries(AU.users).filter(([e,u])=>u&&u.ativo!==false&&u.nome);
   const by=k=>U.filter(([e,u])=>u.perfil===k&&!isAdminEmail(e)).map(([e,u])=>u.nome).sort((a,b)=>a.localeCompare(b,"pt-BR"));
@@ -4130,14 +4137,14 @@ function startData(perfil){
     AU.unsub.push(db.collection("autoriz").onSnapshot(sn=>{ S.autoriz=_lst(sn); if(SH.ready&&S.view==="mapa"&&!AZ.ed) liveRender(); },e=>console.warn("autoriz:",e&&e.code)));
     AU.unsub.push(db.collection("fila_leco").onSnapshot(sn=>{ const _a=_lst(sn); S.fila=_a.filter(x=>x.st!=="realizada"); S.filaReal=_a.filter(x=>x.st==="realizada"); if(SH.ready&&S.view==="mapa"&&!FL.ed) liveRender(); },e=>console.warn("fila_leco:",e&&e.code)));
     if(perfil==="staff") AU.unsub.push(db.collection("judic").onSnapshot(sn=>{ S.judic=_lst(sn); if(SH.ready&&S.view==="mapa"&&!JD.ed) liveRender(); },e=>console.warn("judic:",e&&e.code)));
-    if(perfil==="staff") AU.unsub.push(db.collection("staff_info").onSnapshot(sn=>{ const M={}; sn.docs.forEach(d=>{ try{ M[d.id.toLowerCase()]=JSON.parse(d.data().j); }catch(e){} }); S.sinfo=M; if(SH.ready&&S.view==="equipe"&&!SI.ed) liveRender(); },()=>{ S.sinfo={}; }));
+    if(perfil==="staff") lsnRetry("si",(ok,er)=>db.collection("staff_info").onSnapshot(sn=>{ ok(); const M={}; sn.docs.forEach(d=>{ try{ M[d.id.toLowerCase()]=JSON.parse(d.data().j); }catch(e){} }); S.sinfo=M; if(SH.ready&&S.view==="equipe"&&!SI.ed) liveRender(); },er),()=>{ S.sinfo={}; });
     if(perfil==="staff") AU.unsub.push(db.doc("escala/semana").onSnapshot(sn=>{ ESC.semana=sn.exists?escParse(sn.data()):null; if(SH.ready&&S.view==="escala") liveRender(); if(SH.ready) escAnoSync(); },e=>console.warn("escala:",e&&e.code)));
     if(perfil==="staff") AU.unsub.push(db.doc("escala/ano").onSnapshot(sn=>{ ESC.ano=sn.exists?escParse(sn.data()):null; if(SH.ready&&S.view==="escala"&&S.escAba==="ano"&&!isChefe()) liveRender(); },e=>console.warn("escala/ano:",e&&e.code)));
     if(perfil==="staff") AU.unsub.push(db.doc("escala/ferias").onSnapshot(sn=>{ ESC.fer=sn.exists?escParse(sn.data()):null; if(SH.ready&&S.view==="escala") liveRender(); if(SH.ready) escAnoSync(); },()=>{ ESC.fer=null; }));
     if(perfil==="staff") AU.unsub.push(db.collection("producao").onSnapshot(sn=>{ S.prod=_lst(sn); if(SH.ready&&S.view==="auditoria") liveRender(); },()=>{ S.prod=[]; }));
-    if(perfil==="staff") AU.unsub.push(db.collection("afazeres").onSnapshot(sn=>{ S.afazeres=_lst(sn); if(SH.ready&&S.view==="auditoria"&&!AFZ.ed) liveRender(); },()=>{ S.afazeres=[]; }));
-    if(perfil==="staff") AU.unsub.push(db.collection("lixeira").onSnapshot(sn=>{ S.lixeira=sn.docs.map(d=>Object.assign({id:d.id},d.data())); if(SH.ready&&S.view==="auditoria") liveRender(); },()=>{ S.lixeira=[]; }));
-    if(perfil==="staff") AU.unsub.push(db.collection("seiproc").onSnapshot(sn=>{ S.seiproc=_lst(sn); if(SH.ready&&S.view==="auditoria"&&!SP.ed) liveRender(); },()=>{ S.seiproc=[]; }));
+    if(perfil==="staff") lsnRetry("afz",(ok,er)=>db.collection("afazeres").onSnapshot(sn=>{ ok(); S.afazeres=_lst(sn); if(SH.ready&&S.view==="auditoria"&&!AFZ.ed) liveRender(); },er),()=>{ S.afazeres=[]; });
+    if(perfil==="staff") lsnRetry("lx",(ok,er)=>db.collection("lixeira").onSnapshot(sn=>{ ok(); S.lixeira=sn.docs.map(d=>Object.assign({id:d.id},d.data())); if(SH.ready&&S.view==="auditoria") liveRender(); },er),()=>{ S.lixeira=[]; });
+    if(perfil==="staff") lsnRetry("sp",(ok,er)=>db.collection("seiproc").onSnapshot(sn=>{ ok(); S.seiproc=_lst(sn); if(SH.ready&&S.view==="auditoria"&&!SP.ed) liveRender(); },er),()=>{ S.seiproc=[]; });
     if(perfil==="staff") AU.unsub.push(db.collection("auditoria_urg").onSnapshot(sn=>{ S.audUrg=_lst(sn); if(SH.ready&&S.view==="auditoria") liveRender(); },()=>{ S.audUrg=[]; }));
     AU.unsub.push(db.collection("pq_estudo").onSnapshot(sn=>{ PQ.est=_lst(sn); if(SH.ready&&S.view==="pesquisa") liveRender(); },()=>{ PQ.est=[]; }));
     AU.unsub.push(db.collection("pq_part").onSnapshot(sn=>{ PQ.part=_lst(sn); if(SH.ready&&S.view==="pesquisa"&&!(PQ.edit&&document.getElementById("fpq"))) liveRender(); },()=>{ PQ.part=[]; }));
