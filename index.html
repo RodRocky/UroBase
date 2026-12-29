@@ -1032,7 +1032,7 @@ function vLR(){ const chefe=isChefe()&&!souRes(), nome=chefe?LR.res:S.user.nome,
   ${top.length?`<div class="block"><h3>Por procedimento</h3>${top.map(([k,n])=>`<div class="inline" style="justify-content:space-between;flex-wrap:nowrap;padding:3px 0"><span>${esc(k)}</span><b class="mono">${n}</b></div>`).join("")}</div>`:""}
   <div class="block">${L.length?L.map(x=>`<div class="lrrow"><span class="mono small">${esc(x.data.split("-").reverse().join("/"))}</span><span><b>${esc(x.proc)}</b> <span class="tag ${x.papel==="auxiliou"?"":"ok"}">${lrPapel(x)}</span><br><span class="small muted">${esc(x.nome||"paciente")} · SAME ${esc(x.same||"-")} · ${esc(x.staff||"staff não informado")}${chefe&&!LR.res?" · "+esc(x.res):""}</span>
       ${x.fonte==="manual"&&souRes()?(LR.del===x.id?`<br><span class="small">Apagar este lançamento?</span> <button class="del" data-act="lrdelok" data-v="${esc(x.id)}">Apagar</button> <button class="del" data-act="lrdelnao">Não</button>`:`<br><button class="del" data-act="lrdel" data-v="${esc(x.id)}">apagar</button>`):""}</span></div>`).join(""):`<div class="note">Nenhuma cirurgia registrada${nome?" para "+esc(nome):""}.</div>`}</div>`; }
-function lrLerForm(){ const g=id=>{ const e=document.getElementById(id); return e?e.value.trim():""; }; return {data:g("lr_data"),proc:g("lr_proc"),nome:g("lr_nome"),same:g("lr_same"),staff:g("lr_staff"),papel:g("lr_papel")==="auxiliou"?"auxiliou":"operou"}; }
+function lrLerForm(){ const g=id=>{ const e=document.getElementById(id); return e?e.value.trim():""; }; return {data:g("lr_data"),proc:g("lr_proc"),nome:nomeFmt(g("lr_nome")),same:g("lr_same"),staff:g("lr_staff"),papel:g("lr_papel")==="auxiliou"?"auxiliou":"operou"}; }
 document.addEventListener("change",ev=>{ const t=ev.target; if(t&&t.id==="lr_res"){ LR.res=t.value; render(); } },true);
 document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.closest("[data-act^=lr]"); if(!b) return; const a=b.dataset.act; ev.stopImmediatePropagation(); ev.preventDefault();
   if(a==="lrver"){ guard(()=>{ S.view="logres"; S.sel=null; S.base=null; LR.add=null; LR.conf=null; LR.del=null; LR.res=""; window.scrollTo(0,0); }); }
@@ -2053,7 +2053,7 @@ document.addEventListener("submit",ev=>{ const f=ev.target; if(!f||f.id!=="ffila
   const g=id=>{const e=document.getElementById(id); return e?e.value.trim():"";};
   const ed=FL.ed&&FL.ed.id&&!FL.ed.novo; if(ed&&!flStaff()) return;
   const x=Object.assign({},ed?FL.ed:{id:uid(),em:new Date().toISOString(),por:S.user.nome,aud:FL.ed&&FL.ed.aud||null,pac:FL.ed&&FL.ed.pac||null},{
-    sisreg:g("fl_sis").replace(/\D/g,""),nome:g("fl_nome"),tel:g("fl_tel"),lado:g("fl_lado"),loc:g("fl_loc"),
+    sisreg:g("fl_sis").replace(/\D/g,""),nome:nomeFmt(g("fl_nome")),tel:g("fl_tel"),lado:g("fl_lado"),loc:g("fl_loc"),
     mm:g("fl_mm")?num(g("fl_mm")):null,dims:g("fl_dims"),uh:g("fl_uh")?Math.round(num(g("fl_uh"))):null,jjData:g("fl_jj")||null});
   if(ed) x.jjRet=g("fl_ret")||null; delete x.novo;
   const faltam=[[!x.sisreg,"número SISREG"],[!x.nome,"nome"],[String(x.tel).replace(/\D/g,"").length<10,"telefone com DDD"],[!x.lado,"lado"],[!x.loc,"localização"],[!(x.mm>0),"maior diâmetro"]].filter(y=>y[0]).map(y=>y[1]);
@@ -3789,7 +3789,7 @@ document.addEventListener("submit",ev=>{
   ev.preventDefault(); const f=ev.target, p=cur();
   if(f.id==="fmapa"&&S.mapaEd&&S.mapaEd.amb){ const g=id=>(document.getElementById(id)||{value:""}).value.trim(), m=S.mapaEd;
     const x=ambLista().find(y=>y.c===g("mp_amb"));
-    Object.assign(m,{same:g("mp_same"),nome:g("mp_nome"),data:g("mp_data"),hora:g("mp_hora"),obs:g("mp_obs").slice(0,500)}); if(!m.obs) delete m.obs;
+    Object.assign(m,{same:g("mp_same"),nome:nomeFmt(g("mp_nome")),data:g("mp_data"),hora:g("mp_hora"),obs:g("mp_obs").slice(0,500)}); if(!m.obs) delete m.obs;
     if(!m.novo){ const r=g("mp_real"); m.real=r==="Sim"?"sim":r==="Não"?"nao":null; m.motivo=m.real==="nao"?g("mp_mot"):""; }
     if(!m.same||!m.nome){toast("Preencha SAME e nome");return;}
     if(!x){toast("Escolha o procedimento (LECO ou biópsia de próstata)");return;} m.proc=x.n; m.sigtap=x.c;
@@ -3800,7 +3800,7 @@ document.addEventListener("submit",ev=>{
     m.confirm=true; render(); window.scrollTo(0,0); return; }
   if(f.id==="fmapa"&&S.mapaEd){ const g=id=>(document.getElementById(id)||{value:""}).value.trim(), m=S.mapaEd;
     { const sp=procSplit(g("mp_proc")); if(sp){ document.getElementById("mp_proc").value=sp.proc; document.getElementById("mp_sigtap").value=sp.sigtap; } }
-    Object.assign(m,{same:g("mp_same"),nome:g("mp_nome"),proc:g("mp_proc"),data:g("mp_data"),hora:g("mp_hora"),dih:g("mp_dih"),jud:g("mp_jud")==="Sim",uti:g("mp_uti")==="Sim",staff:g("mp_staff"),res:g("mp_res")});
+    Object.assign(m,{same:g("mp_same"),nome:nomeFmt(g("mp_nome")),proc:g("mp_proc"),data:g("mp_data"),hora:g("mp_hora"),dih:g("mp_dih"),jud:g("mp_jud")==="Sim",uti:g("mp_uti")==="Sim",staff:g("mp_staff"),res:g("mp_res")});
     if(!m.novo){ const r=g("mp_real"); m.real=r==="Sim"?"sim":r==="Não"?"nao":null; m.motivo=m.real==="nao"?g("mp_mot"):""; }
     const sg=sigtapFmt(g("mp_sigtap"));
     if(!m.same||!m.nome||!m.proc){toast("Preencha SAME, nome e procedimento");return;}
@@ -3813,7 +3813,7 @@ document.addEventListener("submit",ev=>{
     if(!m.real){ const d=(S.mapa||[]).find(y=>y.id!==m.id&&!y.real&&sameN(y.same)===sameN(m.same)); if(d){ toast(`Este SAME já está no mapa: ${d.proc} em ${dataBR_(d.data)}. Edite a cirurgia existente.`); return; } }
     m.confirm=true; render(); return; }
   if(f.id==="fnovo"){
-    const nome=document.getElementById("n_nome").value.trim();
+    const nome=nomeFmt(document.getElementById("n_nome").value);
     if(nome.split(/\s+/).filter(x=>x.replace(/\./g,"").length>2).length>1){toast("Use só o primeiro nome e as iniciais");return;}
     const idn=idadeLer("n"); if(idn.err){toast(idn.err);return;}
     const cond=document.getElementById("n_cond").value, tipo=document.getElementById("n_tipo").value;
@@ -3861,7 +3861,7 @@ document.addEventListener("submit",ev=>{
       if(js){ const pr=jp?fromLocal(jp):null; if(!p.judicial||p.judicial.prazo!==pr) p.judicial={em:(p.judicial&&p.judicial.em)||new Date().toISOString(),por:(p.judicial&&p.judicial.por)||roleName(S.role),prazo:pr}; }
       else if(p.judicial) delete p.judicial; }
     { const idn=idadeLer("i"); if(idn.err){toast(idn.err);return;} p.nasc=idn.nasc; p.idade=idn.idade; }
-    const n=document.getElementById("i_nome").value.trim(); if(n) p.nome=n; const d=document.getElementById("i_dih").value; if(d) p.dih=fromLocal(d);
+    const n=nomeFmt(document.getElementById("i_nome").value); if(n) p.nome=n; const d=document.getElementById("i_dih").value; if(d) p.dih=fromLocal(d);
     touch(p); if(S.qEd&&S.qEd.pid===p.id) S.qEd.k.id=false; save(); render(); toast("Identificação salva");
   }
 });
@@ -4103,6 +4103,14 @@ function lsnRetry(key,mk,fail){ let n=0; const h=()=>{ try{ h.u&&h.u(); }catch(e
     if(n<8&&AU.unsub.includes(h)){ n++; setTimeout(()=>{ if(AU.unsub.includes(h)) go(); },Math.min(5000*2**(n-1),120000)); } }); };
   AU.unsub.push(h); go(); }
 const lseTag=k=>LSE[k]?` <span class="tag warn">não carregou, tentando de novo</span>`:"";
+/* nome do paciente: "Fulano A. J. V." (pedido 29/12); vale ao internar, no Registro e nas listas */
+function nomeFmt(v){ const PART=["de","da","do","das","dos","e"], up=x=>x.toLocaleUpperCase("pt-BR"), lo=x=>x.toLocaleLowerCase("pt-BR");
+  const cap=w=>w.split("-").map(x=>x?up(x.charAt(0))+lo(x.slice(1)):x).join("-");
+  const t=String(v||"").replace(/([A-Za-zÀ-ÿ])\.(?=[A-Za-zÀ-ÿ])/g,"$1. ").trim().split(/\s+/).filter(Boolean);
+  return t.map((w,i)=>{ const c=w.replace(/\./g,""); if(!/[A-Za-zÀ-ÿ]/.test(c)) return w; if(i===0) return cap(c)+(w.endsWith(".")&&c.length===1?".":"");
+    if(c.length===1) return up(c)+"."; if(PART.includes(lo(c))) return lo(c); return cap(c)+(w.endsWith(".")?".":""); }).join(" "); }
+const NOME_IDS=["n_nome","i_nome","mp_nome","fl_nome","jd_nome","az_nome","afz_nome","lr_nome"];
+document.addEventListener("change",ev=>{ const e=ev.target; if(!e||!NOME_IDS.includes(e.id)) return; const f=nomeFmt(e.value); if(f!==e.value){ e.value=f; e.dispatchEvent(new Event("input",{bubbles:true})); } },true);
 function stopData(){ for(const k in LSE) delete LSE[k];  ESC.semana=null; ESC.ano=null; ESC.fer=null; ESC.draft=null; ESC.key=""; S.escConf=null; AU.unsub.forEach(f=>{try{f();}catch(e){}}); AU.unsub=[]; SH.mode="local"; SH.ready=false; SH.db=null; SH.synced={}; SH.cfgSynced=null; SH.audSynced=null; SH.q={}; SH.pend={}; S.patients=[]; S.audit=[]; }
 function applyUsersCfg(){
   const U=Object.entries(AU.users).filter(([e,u])=>u&&u.ativo!==false&&u.nome);
