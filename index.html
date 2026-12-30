@@ -756,7 +756,7 @@ function evolucao(p,tipo){
     if(cl.debUr!=null) L.push(`Débito urinário: ${cl.debUr} mL/24 h${p.peso?` (${fmtMlKgH(cl.debUr,p.peso)} mL/kg/h; peso ${String(p.peso).replace(".",",")} kg)`:""}.`);
     const ef=[cl.exfis&&fraseCase(cl.exfis).replace(/\.+$/,""),cl.giord&&cl.giord.charAt(0).toUpperCase()+cl.giord.slice(1)].filter(Boolean);
     if(ef.length){ L.push(""); L.push(`Exame físico com ${ef.map(x=>/^Giordano/.test(x)?x:x.charAt(0).toLowerCase()+x.slice(1)).join(", ")}, sem outras alterações dignas de nota.`); }
-    const dt=drenosTxt(cl), dv=dispEvoTxt(cl), dg=drgEvoTxt(cl);
+    const dt=drenosTxt(cl), dv=dispEvoTxt(cl), dg=drgEvoTxt(cl,p.peso);
     if(dg.length){ L.push(""); dg.forEach(x=>L.push(x)); }
     if(dv.length||dt.length){ L.push(""); dv.forEach(x=>L.push(x)); if(dt.length) L.push(cap(dt.join("; "))+"."); }
   }
@@ -3200,8 +3200,22 @@ function dispEvoTxt(cl){ const L=dispLista(cl).filter(x=>x.n!=="Dreno"); if(!L.l
   if(db.length) out.push("Débitos: "+db.join("; ")+"."); return out; }
 const DRG_CAT=[["sed","Sedoanalgesia",["Fentanil","Midazolam","Propofol","Dexmedetomidina","Cetamina","Morfina","Remifentanil"]],["dva","Drogas vasoativas",["Noradrenalina","Vasopressina","Adrenalina","Dobutamina","Dopamina","Nitroglicerina","Nitroprussiato","Milrinona"]]];
 const drgNm=x=>x.n==="Outros"?(x.o||"outra medicação"):x.n;
-function drgEvoTxt(cl){ const out=[]; DRG_CAT.forEach(([g,t])=>{ const L=(cl.drogas||[]).filter(x=>x.g===g); if(!L.length) return;
-  out.push(t+": "+L.map(x=>`${drgNm(x).toLowerCase()}${x.dil?` (diluição: ${x.dil})`:""}${x.vaz!=null&&x.vaz!==""?` a ${String(x.vaz).replace(".",",")} mL/h`:""}`).join("; ")+"."); }); return out; }
+/* unidade da dose e unidade da quantidade na diluição (padrão de UTI; Precedex em mcg/kg/h, vasopressina em UI/min) */
+const DRG_UN={Noradrenalina:["mcg/kg/min","mg"],Adrenalina:["mcg/kg/min","mg"],Dobutamina:["mcg/kg/min","mg"],Dopamina:["mcg/kg/min","mg"],Nitroprussiato:["mcg/kg/min","mg"],Milrinona:["mcg/kg/min","mg"],
+  Nitroglicerina:["mcg/min","mg"],Vasopressina:["UI/min","UI"],Dexmedetomidina:["mcg/kg/h","mcg"],Fentanil:["mcg/kg/h","mcg"],Remifentanil:["mcg/kg/min","mg"],
+  Midazolam:["mg/kg/h","mg"],Propofol:["mg/kg/h","mg"],Cetamina:["mg/kg/h","mg"],Morfina:["mg/h","mg"],Outros:["mg/h","mg"]};
+const drgUn=x=>x.un||(DRG_UN[x.n]||DRG_UN.Outros)[0], drgQu=x=>x.qu||(DRG_UN[x.n]||DRG_UN.Outros)[1];
+const fmtD2=v=>{ const a=Math.abs(v); return v.toLocaleString("pt-BR",{maximumFractionDigits:a>=10?1:a>=1?2:a>=0.1?3:4}); };
+/* dose = (quantidade / volume) x vazão, convertida para a unidade da droga; por kg só com peso */
+function drgDose(x,peso){ const qt=+x.qt, vol=+x.vol, vaz=+x.vaz; if(!(qt>0&&vol>0&&vaz>=0&&x.vaz!=null&&x.vaz!=="")) return null;
+  const un=drgUn(x), qu=drgQu(x), base=un.split("/")[0], F={mcg:{mcg:1,mg:1000,g:1e6},mg:{mcg:0.001,mg:1,g:1000},UI:{UI:1}};
+  const f=(F[base]||{})[qu]; if(f==null) return {err:`quantidade em ${qu} não combina com ${un}`};
+  let v=qt*f/vol*vaz; if(/\/min$/.test(un)) v/=60; const pk=/\/kg\//.test(un);
+  if(pk){ if(!(peso>0)) return {err:"informe o peso para calcular por kg",sem:`${fmtD2(v)} ${un.replace("/kg","")}`}; v/=peso; }
+  return {v,un,txt:`${fmtD2(v)} ${un}`}; }
+function drgEvoTxt(cl,peso){ const out=[]; DRG_CAT.forEach(([g,t])=>{ const L=(cl.drogas||[]).filter(x=>x.g===g); if(!L.length) return;
+  out.push(t+": "+L.map(x=>{ const d=drgDose(x,+peso), sol=x.qt&&x.vol?`${fmtD2(+x.qt)} ${drgQu(x)} em ${fmtD2(+x.vol)} mL`:"";
+    return `${drgNm(x).toLowerCase()}${sol||x.dil?` (${[sol,x.dil].filter(Boolean).join(", ")})`:""}${x.vaz!=null&&x.vaz!==""?` a ${String(x.vaz).replace(".",",")} mL/h`:""}${d&&!d.err?` = ${d.txt}`:""}`; }).join("; ")+"."); }); return out; }
 const temDVA=cl=>(cl.drogas||[]).some(x=>x.g==="dva");
 function dispBox(p){ const cl=p.clinica||{}, L=dispLista(cl), ro=p.status==="alta";
   const card=x=>{ const t=x.n==="Outros"?1:DISP_TIPO[x.n]; return `<div class="calcbox" style="display:flex;flex-direction:column;gap:6px">
@@ -3219,8 +3233,12 @@ function drgBox(p){ const cl=p.clinica||{}, L=cl.drogas||[], ro=p.status==="alta
   const card=x=>`<div class="calcbox" style="display:flex;flex-direction:column;gap:6px">
     <div class="inline" style="justify-content:space-between;flex-wrap:nowrap"><b>${esc(x.n==="Outros"?"Outra":x.n)}</b> <span class="small muted">${x.g==="dva"?"droga vasoativa":"sedoanalgesia"}</span>${ro?"":`<button class="del" data-act="drgdel" data-id="${esc(x.id)}">remover</button>`}</div>
     ${x.n==="Outros"?`<input aria-label="Qual medicação" placeholder="Qual medicação" maxlength="60" data-drg="${esc(x.id)}" data-k="o" value="${esc(x.o||"")}">`:""}
-    <div class="inline" style="flex-wrap:nowrap"><input aria-label="Diluição" placeholder="Diluição (ex.: 4 amp + SG 5% 234 mL)" maxlength="80" data-drg="${esc(x.id)}" data-k="dil" value="${esc(x.dil||"")}" style="flex:1;min-width:0">
-      <input aria-label="Vazão em mL/h" type="number" inputmode="decimal" min="0" max="999" step="0.1" placeholder="mL/h" data-drg="${esc(x.id)}" data-k="vaz" value="${x.vaz??""}" style="width:84px"></div></div>`;
+    <div class="inline" style="flex-wrap:nowrap;gap:6px"><input aria-label="Quantidade da droga na solução" type="number" inputmode="decimal" min="0" step="any" placeholder="Qtd." data-drg="${esc(x.id)}" data-k="qt" value="${x.qt??""}" style="width:76px">
+      <select aria-label="Unidade da quantidade" data-drg="${esc(x.id)}" data-k="qu" style="width:72px">${["mg","mcg","g","UI"].map(u=>`<option${drgQu(x)===u?" selected":""}>${u}</option>`).join("")}</select>
+      <span class="small">em</span><input aria-label="Volume total da solução em mL" type="number" inputmode="decimal" min="0" step="any" placeholder="mL total" data-drg="${esc(x.id)}" data-k="vol" value="${x.vol??""}" style="width:84px">
+      <input aria-label="Vazão em mL/h" type="number" inputmode="decimal" min="0" max="999" step="0.1" placeholder="mL/h" data-drg="${esc(x.id)}" data-k="vaz" value="${x.vaz??""}" style="width:72px"></div>
+    <input aria-label="Diluente ou observação" placeholder="Diluente/observação (opcional, ex.: SG 5%)" maxlength="80" data-drg="${esc(x.id)}" data-k="dil" value="${esc(x.dil||"")}">
+    ${(()=>{ const d=drgDose(x,+p.peso); return d?(d.err?`<div class="note" style="color:var(--warn)">${d.sem?"≈ "+esc(d.sem)+" · ":""}${esc(d.err)}</div>`:`<div class="small"><b>Dose: ${esc(d.txt)}</b>${/kg/.test(d.un)?` <span class="muted">(peso ${String(p.peso).replace(".",",")} kg)</span>`:""}</div>`):`<div class="note">Preencha quantidade, volume total e vazão para o app calcular a dose em ${esc(drgUn(x))}.</div>`; })()}</div>`;
   return `<div class="field"><span class="flabel">Sedoanalgesia e drogas vasoativas${L.length?"":" (nenhuma)"}</span>${L.map(card).join("")}
     ${ro?"":`<select id="drg_novo" aria-label="Inserir sedoanalgesia ou droga vasoativa"><option value="">+ Inserir novo</option>${DRG_CAT.map(([g,t,a])=>`<optgroup label="${t}">${a.map(n=>`<option value="${g}|${esc(n)}">${esc(n)}</option>`).join("")}<option value="${g}|Outros">Outra (${t==="Sedoanalgesia"?"sedoanalgesia":"droga vasoativa"})</option></optgroup>`).join("")}</select>`}</div>`; }
 document.addEventListener("change",ev=>{ const t=ev.target; if(!t) return; const p=cur(); if(!p||(S.role!=="staff"&&S.role!=="res")) return;
@@ -3230,7 +3248,7 @@ document.addEventListener("change",ev=>{ const t=ev.target; if(!t) return; const
     if(k==="deb"){ const v=num(t.value); x.deb=t.value===""?null:(v>=0?Math.round(v):null); } else x[k]=String(t.value).trim().slice(0,k==="o"?60:40);
     dispSync(cl); touch(p); save(); render(); ev.stopImmediatePropagation(); return; }
   if(t.dataset&&t.dataset.drg){ const x=((p.clinica||{}).drogas||[]).find(y=>y.id===t.dataset.drg); if(!x) return; const k=t.dataset.k;
-    if(k==="vaz"){ const v=num(t.value); x.vaz=t.value===""?null:(v>=0?Math.round(v*10)/10:null); } else x[k]=String(t.value).trim().slice(0,k==="o"?60:80);
+    if(k==="vaz"||k==="qt"||k==="vol"){ const v=num(t.value); x[k]=t.value===""?null:(v>=0?(k==="vaz"?Math.round(v*10)/10:v):null); } else if(k==="qu") x.qu=["mg","mcg","g","UI"].includes(t.value)?t.value:null; else x[k]=String(t.value).trim().slice(0,k==="o"?60:80);
     touch(p); save(); render(); ev.stopImmediatePropagation(); return; } },true);
 document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.closest("[data-act^=dsp],[data-act=drgdel]"); if(!b) return; const a=b.dataset.act; if(!["dspdel","dspasp","dspfist","drgdel"].includes(a)) return;
   ev.stopImmediatePropagation(); ev.preventDefault(); const p=cur(); if(!p||(S.role!=="staff"&&S.role!=="res")) return;
