@@ -18,8 +18,9 @@
   function lerFicha(F){
     F=normalizar(F); const f=k=>T(F[k]);
     if(!("pac_nome" in F)&&!("origem" in F)) return {ok:false,erro:"Este PDF não é a ficha preenchível de pedido de parecer (sem os campos do formulário). Ficha escaneada ou impressa não é lida."};
-    const p={origem:f("origem"),data:dataISO(f("ped_data")),hora:horaHM(f("ped_hora")),medico:f("med_nome"),crm:f("med_crm"),tel:f("med_tel"),
-      nome:f("pac_nome"),nasc:dataISO(f("pac_nasc")),sexo:f("pac_sexo"),prontOrig:f("pac_pront"),cns:f("pac_cns"),
+    const p={origem:f("origem"),data:dataISO(f("ped_data")),hora:horaHM(f("ped_hora")),medico:f("med_nome")||f("sol_assinatura"),crm:f("med_crm"),tel:f("med_tel"),
+      /* ficha nova (30/12): sem seção do médico; pac_nome = iniciais; pac_pront = SAME/SES */
+      ini:!("med_nome" in F),nome:f("pac_nome"),nasc:dataISO(f("pac_nasc")),sexo:f("pac_sexo"),prontOrig:f("pac_pront"),cns:f("pac_cns"),
       setor:f("obs_setor"),leito:f("obs_leito"),obsDesde:dataHoraISO(f("obs_desde")),duvida:f("duvida"),queixa:f("queixa"),meds:f("meds"),atb:f("atb"),sonda:f("sondagem"),comorb:f("comorb"),
       anticoag:opt(F.q12_anticoag)==="sim"?(f("anticoag_qual")||"Sim (não especificado)"):opt(F.q12_anticoag)==="nao"?"Não":"",
       cond13:Object.keys(Q13).filter(k=>on(F[k])).map(k=>Q13[k]),cond13det:f("q13_detalhes"),
@@ -30,7 +31,7 @@
         pcr:f("lab_pcr"),lact:f("lab_lactato"),inr:(f("lab_coag").match(/INR\s*([\d.,]+)/i)||[])[1]||"",coag:f("lab_coag"),bhcg:f("lab_bhcg"),eas:f("lab_eas"),urocult:({sim:"Sim",nao:"Não"})[opt(F.q17_urocultura)]||""},
       img:{tipo:f("img_tipo"),data:dataISO(f("img_data")),laudo:""},hd:f("hipotese"),
       triagem:{q1:Object.keys(Q1).filter(k=>on(F[k])).map(k=>Q1[k]),q1r:opt(F.q1_resposta),q2r:opt(F.q2_resposta),q3r:opt(F.q3_resposta)}};
-    const faltam=[]; [["origem","Unidade de origem"],["med_nome","Médico solicitante"],["med_crm","CRM"],["med_tel","Telefone da unidade"],["pac_nome","Nome do paciente"],["pac_nasc","Data de nascimento"],["pac_cns","Cartão SUS"],
+    const nova=!("med_nome" in F), faltam=[]; [["origem","Unidade de origem"],...(nova?[["sol_assinatura","Assinatura e carimbo (ou nome e CRM)"],["pac_nome","Iniciais do paciente"]]:[["med_nome","Médico solicitante"],["med_crm","CRM"],["med_tel","Telefone da unidade"],["pac_nome","Nome do paciente"]]),["pac_nasc","Data de nascimento"],["pac_cns","Cartão SUS"],
       ["duvida","Dúvida (pergunta 8)"],["queixa","Queixa e início"],["sv_pa","Pressão arterial"],["sv_fc","Frequência cardíaca"],["sv_temp","Temperatura"],["lab_cr","Creatinina"],["lab_hb","Hemoglobina"],["hipotese","Hipótese diagnóstica"]].forEach(([k,n])=>{ if(!f(k)) faltam.push(n); });
     if(!opt(F.q12_anticoag)) faltam.push("Anticoagulante (pergunta 12)");
     if(f("img_tipo")&&!f("img_data")) faltam.push("Data da imagem");
