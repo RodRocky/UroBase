@@ -1368,7 +1368,7 @@ function tCirurgia(p){
     ${p.proc==="Troca de duplo J"?(()=>{const d=p.djPrev||{};return `<div class="field" style="margin-top:8px"><span class="flabel">Última passagem do duplo J</span><div class="chips">${[["D","Direita"],["E","Esquerda"],["Bil","Bilateral"]].map(([k,t])=>`<button type="button" class="chip" data-act="set" data-f="djPrev.lado" data-v="${k}" aria-pressed="${d.lado===k}">${t}</button>`).join("")}</div>
       <label for="f_djprev" class="note">Data da passagem</label><input id="f_djprev" type="date" data-f="djPrev.data" max="${isoD(new Date())}" value="${esc(d.data||"")}">${d.data&&d.lado?"":`<span class="note">Vai para a evolução quando data e lado estiverem preenchidos.</span>`}</div>`;})():""}</div>`}
     ${p.status==="aguardando"?`<div class="field"><label for="f_dec">Hora da decisão cirúrgica (conta o prazo)</label><div class="inline" style="flex-wrap:nowrap"><input id="f_dec" type="datetime-local" data-f="decisao" value="${p.decisao?toLocal(p.decisao):""}"><button class="btn sm ghost" data-act="decagora">Agora</button></div></div>`:""}
-    ${p.status==="operado"?`<div class="field"><span class="flabel">Procedimentos realizados</span><span class="note">Marque todos. O primeiro marcado é o principal; duplo J como auxiliar aparece como "JJ".</span>
+    ${p.status==="operado"?`<div class="field"><span class="flabel">Procedimentos realizados${(p.cirurgias||[]).length>1?` na ${p.cirurgias.length}ª cirurgia`:""}</span><span class="note">Marque todos. O primeiro marcado é o principal; duplo J como auxiliar aparece como "JJ".</span>
       <div class="chips">${[...new Set([...(p.procFeito?[p.procFeito.nome,...(p.procFeito.extras||[])].filter(Boolean):[]),...procOpts.filter(o=>o!=="Outro"),"Duplo J","Troca de duplo J","Outro"])].map(o=>{const pf=p.procFeito||{}, on=pf.nome===o||(pf.extras||[]).includes(o); return `<button type="button" class="chip" data-act="pfproc" data-v="${esc(o)}" aria-pressed="${on}">${esc(o)}${pf.nome===o&&(pf.extras||[]).length?" (principal)":""}</button>`;}).join("")}</div>
       ${p.procFeito&&temVia(p.procFeito.nome)?`<span class="note">Via do principal</span><div class="chips">${["Aberta","VLP","Endourológico"].map(o=>`<button type="button" class="chip" data-act="pfset" data-k="via" data-v="${o}" aria-pressed="${p.procFeito.via===o}">${o}</button>`).join("")}</div>`:""}
       ${p.procFeito&&[p.procFeito.nome,...(p.procFeito.extras||[])].includes("Outro")?`<input id="f_pfo" data-f="procFeito.outro" placeholder="Descreva o procedimento" maxlength="80" value="${esc(p.procFeito.outro||"")}">`:""}
@@ -1378,9 +1378,34 @@ function tCirurgia(p){
       ${(()=>{ const pf=p.procFeito||{}, sel=(k,lab,L)=>{ const v=pf[k]||"", ops=[...new Set([...(v&&!L.includes(v)?[v]:[]),...L])]; return `<div class="field"><label for="pf_${k}">${lab}</label><select id="pf_${k}" data-pf="${k}"><option value="">${k==="staff"||k==="res"?"Escolha":"Nenhum"}</option>${ops.map(n=>`<option value="${esc(n)}" ${v===n?"selected":""}>${esc(n)}</option>`).join("")}</select></div>`; };
         return sel("staff","Staff",S.staff||[])+sel("res","Residente que operou",S.res||[])+`<div class="row2">${sel("aux1","Residente que auxiliou (1)",S.res||[])}${sel("aux2","Residente que auxiliou (2)",S.res||[])}</div>`; })()}`:""}
   </div>
+  ${cirMulti(p)}
   ${cpoBloco(p)}
 `;
 }
+function cirMulti(p){ if(p.status!=="operado"||!p.procFeito) return ""; const C=(p.cirurgias||[]), ant=C.slice(0,-1), cf=S.cirConf&&S.cirConf.pid===p.id?S.cirConf.t:null, pode=S.role==="staff"||S.role==="res";
+  const eq=c=>{ const e=[c.res,c.staff].filter(Boolean), a=[c.aux1,c.aux2].filter(Boolean); return (e.length?" · "+e.join(" e "):"")+(a.length?" · auxílio: "+a.join(", "):""); };
+  return `<div class="block"><h3>Outras cirurgias nesta internação</h3>
+    ${ant.length?`<ul class="log">${ant.map((c,i)=>`<li><b>${i+1}ª cirurgia</b> <span class="mono small">${fmtDT(c.data)}</span><div class="small">${esc(pfTxt(c)||"procedimento não marcado")}${esc(eq(c))}</div></li>`).join("")}</ul>`:`<div class="note">Se o paciente voltar ao centro cirúrgico, registre aqui a nova cirurgia. A atual fica guardada e todas entram na evolução, no relatório de alta e na produção.</div>`}
+    ${!pode?"":cf==="nova"?`<div class="alert info" style="margin-top:8px">Registrar uma nova cirurgia? A cirurgia atual (${esc(pfTxt(p.procFeito)||"sem procedimento marcado")}) fica guardada como ${C.length}ª cirurgia.</div><div class="inline"><button type="button" class="btn sm" data-act="cirnovaok">Registrar nova cirurgia</button><button type="button" class="btn sm ghost" data-act="circonfnao">Cancelar</button></div>`
+      :cf==="del"?`<div class="alert crit" style="margin-top:8px">Remover a ${C.length}ª cirurgia (${esc(pfTxt(p.procFeito)||"sem procedimento marcado")})? A ${C.length-1}ª volta a ser a cirurgia atual.</div><div class="inline"><button type="button" class="btn sm danger" data-act="cirdelok">Remover</button><button type="button" class="btn sm ghost" data-act="circonfnao">Cancelar</button></div>`
+      :`<div class="inline" style="margin-top:8px;gap:14px"><button type="button" class="btn sm ghost" data-act="cirnova">+ Registrar outra cirurgia</button>${C.length>1?`<button type="button" class="del" data-act="cirdel">remover a cirurgia atual (${C.length}ª)</button>`:""}</div>`}</div>`; }
+document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.closest("[data-act^=cir]"); if(!b) return; const a=b.dataset.act;
+  if(!["cirnova","cirnovaok","cirdel","cirdelok","circonfnao"].includes(a)) return; ev.stopImmediatePropagation(); ev.preventDefault();
+  const p=S.patients.find(x=>x.id===S.sel); if(!p||p.status!=="operado"||!p.procFeito||(S.role!=="staff"&&S.role!=="res")) return;
+  const C=(p.cirurgias=p.cirurgias||[]);
+  if(a==="cirnova") S.cirConf={pid:p.id,t:"nova"};
+  else if(a==="cirdel"&&C.length>1) S.cirConf={pid:p.id,t:"del"};
+  else if(a==="circonfnao") S.cirConf=null;
+  else if(a==="cirnovaok"){ S.cirConf=null; if(!C.length) C.push(JSON.parse(JSON.stringify(p.procFeito)));
+    else Object.assign(C[C.length-1],{staff:p.procFeito.staff||null,res:p.procFeito.res||null,aux1:p.procFeito.aux1||null,aux2:p.procFeito.aux2||null});
+    const lado=["D","E","Bil"].includes(p.lado)?p.lado:null, d=new Date().toISOString();
+    p.procFeito={nome:null,outro:"",via:null,extras:[],lado,data:d};
+    C.push({nome:null,outro:"",via:null,extras:[],lado,data:d,decisao:eletivo(p)?null:(p.decisao||null),nivel:eletivo(p)?"ELET":p.nivel});
+    touch(p); save(); toast(`${C.length}ª cirurgia aberta: marque os procedimentos e a equipe`); window.scrollTo(0,0); }
+  else if(a==="cirdelok"&&C.length>1){ S.cirConf=null; C.pop(); const u=C[C.length-1];
+    p.procFeito={nome:u.nome||null,outro:u.outro||"",via:u.via||null,extras:(u.extras||[]).slice(),lado:u.lado||null,data:u.data,staff:u.staff||null,res:u.res||null,aux1:u.aux1||null,aux2:u.aux2||null};
+    touch(p); save(); toast("Cirurgia removida"); }
+  render(); },true);
 function cpoBloco(p){ const L=p.complPO||[], F=S.cpoF&&S.cpoF.pid===p.id?S.cpoF:null; if(p.status!=="operado"&&!(p.cirurgias||[]).length&&!L.length) return "";
   return `<div class="block"><h3>Complicações pós-operatórias${L.length?` (${L.length})`:""}</h3>
     ${L.length?`<ul class="log">${L.map(x=>`<li><div>${esc(cpoTxt(x))}</div><div class="inline" style="margin-top:4px"><button type="button" class="del" data-act="cpoed" data-id="${esc(x.id)}">editar</button><button type="button" class="del" data-act="cporesolv" data-id="${esc(x.id)}">${x.resolv?"reabrir":"marcar resolvida"}</button><button type="button" class="del" data-act="cpodel" data-id="${esc(x.id)}">remover</button></div></li>`).join("")}</ul>`:`<div class="note">Nenhuma registrada. O que for registrado aqui entra na evolução diária e já vem marcado no painel de alta.</div>`}
