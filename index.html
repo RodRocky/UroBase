@@ -314,7 +314,9 @@ const EX = {
   hb:{n:"Hb", u:"g/dL"}, leuc:{n:"Leucócitos", u:"/mm³", int:true}, plaq:{n:"Plaquetas", u:"/mm³", int:true},
   cr:{n:"Creatinina", u:"mg/dL"}, ur:{n:"Ureia", u:"mg/dL", int:true}, na:{n:"Na⁺", u:"mEq/L", int:true}, k:{n:"K⁺", u:"mEq/L"},
   lact:{n:"Lactato", u:"mmol/L"}, pcr:{n:"PCR", u:"mg/L"}, tp:{n:"TAP", u:"s"}, inr:{n:"INR", u:""}, ttpa:{n:"TTPa", u:"s"},
-  ph:{n:"pH venoso", u:""}, urocult:{n:"Urocultura", txt:true}, hemocult:{n:"Hemocultura", txt:true}
+  ph:{n:"pH venoso", u:""}, urocult:{n:"Urocultura", txt:true}, hemocult:{n:"Hemocultura", txt:true},
+  cultabs:{n:"Cultura de abscesso", txt:true, loc:"opt", ph:"Local (opcional), ex.: perirrenal, escrotal"}, cultsec:{n:"Cultura de secreção", txt:true, loc:"opt", ph:"Qual secreção (opcional), ex.: ferida operatória, uretral"},
+  cultliq:{n:"Cultura de líquido", txt:true, loc:"req", ph:"Qual líquido, ex.: pleural, ascítico, peritoneal"}, cultout:{n:"Outra cultura", txt:true, loc:"req", ph:"Qual material, ex.: ponta de cateter"}
 };
 const VIA_PROCS=["Nefrectomia","Nefrectomia do doador","Cistectomia","Prostatectomia","Exploração renal / nefrorrafia","Rafia vesical","Outro"];
 const temVia=n=>VIA_PROCS.includes(n);
@@ -356,6 +358,7 @@ const TSA_B=["Ampicilina","Amoxicilina-clavulanato","Cefalotina","Cefuroxima","C
 const TSA_F=["Fluconazol","Voriconazol","Anfotericina B","Micafungina","Caspofungina","Anidulafungina"];
 const isFungo=g=>GERMES_F.includes(g)||g==="Outro fungo";
 function germeNome(e){return e.germe==="Outra bactéria"||e.germe==="Outro fungo"?(e.germeOutro||e.germe):e.germe;}
+const cultNome=e=>{ const x=EX[e.tipo]||{n:String(e.tipo)}; return x.n+(e.local?` (${e.local})`:""); };
 function cultTxt(e){
   if(e.valor!=="Positiva") return e.valor;
   let t=germeNome(e)||"germe a identificar";
@@ -389,7 +392,7 @@ const DESFECHO=["Alta hospitalar","Transferência","Óbito","Evasão"];
 const ant=p=>{const a=p.ant||(p.ant={});ANTCAT.forEach(([k])=>{if(!Array.isArray(a[k]))a[k]=[];});if(a.hda==null)a.hda="";return a;};
 function antTxt(p,k,label){if(!antSim(p,k)) return ant(p)[k].includes(NEGK[k])?NEGK[k]+".":`${label}: não informadas.`; const a=ant(p)[k].filter(x=>!/^Nega /.test(x)); if(!a.length) return `${label}: sim, sem especificar.`;
   const b=crBasal(p);return `${label}: ${a.map(x=>x==="DRC"?(b?`DRC (creatinina basal ${fmtNum(b,"cr")} mg/dL${p.ant.crBasalData?", "+p.ant.crBasalData:""})`:"DRC (creatinina basal não informada)"):x).join(", ")}.`;}
-const EXORDER = ["hb","leuc","plaq","cr","ur","na","k","ph","lact","pcr","tp","inr","ttpa","urocult","hemocult"];
+const EXORDER = ["hb","leuc","plaq","cr","ur","na","k","ph","lact","pcr","tp","inr","ttpa","urocult","hemocult","cultabs","cultsec","cultliq","cultout"];
 
 const ALT = {
   k:{t:(v)=>v>=5.5, ctrl:12, d:"≥ 5,5"},
@@ -653,10 +656,10 @@ function alertas(p){
   if(p.cond==="outro"&&!p.condOutro) a.push({n:"info",t:"Outra condição: descreva qual é em Condição e gatilhos."});
   if(p.cond==="tx_renal"){ const po=txPO(p); if(po==null) a.push({n:"info",t:"Transplante renal: registre a data do transplante."}); else if(po>=5&&!(p.tx&&p.tx.acomp==="Alta da urologia")) a.push({n:"warn",t:`PO${po} do transplante: avaliar fim do acompanhamento da Urologia.`}); }
   if(p.cond!=="torcao"&&p.cond!=="tx_renal"){ const u=last(p,"urocult"); if(!u) a.push({n:"warn",t:"Urocultura sem registro: solicitar na internação (exceto torção, em que o EAS basta)."}); else if(/pendente/i.test(u.valor)&&hrs(u.coleta)<=72) a.push({n:"info",t:`Urocultura de ${fmtD(u.coleta)} pendente: checar resultado.`}); }
-  ["urocult","hemocult"].forEach(k=>{const e=last(p,k); if(e&&/pendente/i.test(e.valor)&&hrs(e.coleta)>72) a.push({n:"warn",t:`${EX[k].n} de ${fmtD(e.coleta)} ainda pendente após ${fmtDur(hrs(e.coleta))}: cobrar resultado.`});});
+  CULT_EX().forEach(k=>{const e=last(p,k); if(e&&/pendente/i.test(e.valor)&&hrs(e.coleta)>72) a.push({n:"warn",t:`${cultNome(e)} de ${fmtD(e.coleta)} ainda pendente após ${fmtDur(hrs(e.coleta))}: cobrar resultado.`});});
   const emUso=atbs(p).map(x=>x.nome), A_=ant(p);
   Object.entries(ALERG_ATB).forEach(([al,lst])=>{ if(A_.alerg.includes(al)){const c=emUso.filter(n=>lst.includes(n)); if(c.length) a.push({n:"crit",t:`Alergia a ${al.toLowerCase()} registrada e ${c.join(", ")} em uso.`});}});
-  ["urocult","hemocult"].forEach(k=>{const e=last(p,k); if(!e||e.valor!=="Positiva") return; const onde=`${EX[k].n.toLowerCase()} de ${fmtD(e.coleta)}`, sens=e.sens||[];
+  CULT_EX().forEach(k=>{const e=last(p,k); if(!e||e.valor!=="Positiva") return; const onde=`${cultNome(e).toLowerCase()} de ${fmtD(e.coleta)}`, sens=e.sens||[];
     if(isFungo(e.germe)){ const af=emUso.filter(n=>TSA_F.includes(n));
       if(!af.length) a.push({n:"warn",t:`${germeNome(e)} na ${onde}: nenhum antifúngico registrado.`});
       else if(sens.length){const ns=af.filter(n=>!sens.includes(n)); if(ns.length) a.push({n:"warn",t:`${ns.join(", ")} não consta${ns.length>1?"m como sensíveis":" como sensível"} na ${onde} (${germeNome(e)}).`});} }
@@ -776,7 +779,7 @@ function evolucao(p,tipo){
   { const co=(p.compl||[]).slice().sort((a,b)=>String(a.data).localeCompare(String(b.data)));
     if(co.length){ L.push("Outros exames:"); co.forEach(x=>L.push(`- ${complNome(x)} (${dataBR_(x.data).slice(0,5)}): ${(x.res?fraseCase(x.res):"resultado não informado").replace(/\.+$/,"")}.`)); } }
   if(!isTx){ const cs=p.exames.filter(e=>EX[e.tipo]&&(EX[e.tipo]||{n:String(e.tipo),u:""}).txt).sort((a,b)=>new Date(a.coleta)-new Date(b.coleta));
-    if(cs.length){ L.push("Culturas:"); cs.forEach(e=>{let t=`- ${(EX[e.tipo]||{n:String(e.tipo),u:""}).n} (${fmtD(e.coleta)}): ${cultTxt(e)}`; if(e.valor==="Pendente"&&hrs(e.coleta)>72) t+=` [pendente há ${fmtDur(hrs(e.coleta))}]`; L.push(t);}); }
+    if(cs.length){ L.push("Culturas:"); cs.forEach(e=>{let t=`- ${cultNome(e)} (${fmtD(e.coleta)}): ${cultTxt(e)}`; if(e.valor==="Pendente"&&hrs(e.coleta)>72) t+=` [pendente há ${fmtDur(hrs(e.coleta))}]`; L.push(t);}); }
     else L.push("Culturas: nenhuma registrada."); }
   if(!isTx){ const ab=atbs(p), fimTx=x=>x.fim?(sod(x.fim)<=sod(Date.now())?"término ":"previsão de término ")+fmtD(x.fim):"término não definido";
     L.push(ab.length?`Antimicrobiano${ab.length>1?"s":""}: ${ab.map(x=>{ if(!x.inicio) return `${x.nome} (início não informado${x.fim?"; "+fimTx(x):""})`; const tot=x.fim?Math.round((sod(x.fim)-sod(x.inicio))/864e5)+1:null; return `${x.nome} (D${dCal(x.inicio)+1}${tot?"/D"+tot:""} - D1 em ${fmtD(x.inicio)})`; }).join(" + ")}.`:"Sem antimicrobiano em uso."); }
@@ -1602,8 +1605,8 @@ function tExames(p){
   const isTxt=EX[S.exTipo].txt;
   if(isTxt&&(!S.cf||S.cf.tipo!==S.exTipo)) S.cf={tipo:S.exTipo,status:"Pendente",germe:null,germeOutro:"",resist:[],sens:[],coleta:toLocal(new Date().toISOString()),editId:null};
   const rows=EXORDER.filter(k=>exs(p,k).length).map(k=>{const l=exs(p,k),e=l[0],thr=pf.ex.includes(k)?pf.val:72,old=hrs(e.coleta)>thr,alt=!EX[k].txt&&isAlt(p,e);
-    return `<tr><td><div class="exname">${EX[k].n}</div>${l.length>1?`<div class="hist mono">${l.slice(1,4).map(x=>`${EX[k].txt?esc(cultTxt(x)):fmtNum(x.valor,k)} · ${fmtDT(x.coleta)}`).join("<br>")}</div>`:""}</td>
-      <td class="${EX[k].txt?"":"mono"}">${EX[k].txt?esc(cultTxt(e))+(e.valor==="Pendente"||(e.valor==="Positiva"&&!(e.sens&&e.sens.length))?`<div><button class="del" data-act="cfedit" data-id="${e.id}">registrar resultado</button></div>`:""):fmtNum(e.valor,k)} <span class="muted small">${e.normal?"":(EX[k].u||"")}</span><div class="tags" style="margin-top:3px">${alt?`<span class="tag crit">alterado</span>`:""}${old?`<span class="tag warn">antigo</span>`:""}</div></td>
+    return `<tr><td><div class="exname">${EX[k].n}</div>${l.length>1?`<div class="hist mono">${l.slice(1,4).map(x=>`${EX[k].txt?esc((x.local?x.local+": ":"")+cultTxt(x)):fmtNum(x.valor,k)} · ${fmtDT(x.coleta)}`).join("<br>")}</div>`:""}</td>
+      <td class="${EX[k].txt?"":"mono"}">${EX[k].txt?esc((e.local?e.local+": ":"")+cultTxt(e))+(e.valor==="Pendente"||(e.valor==="Positiva"&&!(e.sens&&e.sens.length))?`<div><button class="del" data-act="cfedit" data-id="${e.id}">registrar resultado</button></div>`:""):fmtNum(e.valor,k)} <span class="muted small">${e.normal?"":(EX[k].u||"")}</span><div class="tags" style="margin-top:3px">${alt?`<span class="tag crit">alterado</span>`:""}${old?`<span class="tag warn">antigo</span>`:""}</div></td>
       <td class="mono small">${fmtDT(e.coleta)}<div class="muted">há ${fmtDur(hrs(e.coleta))}</div><button class="del" data-act="delex" data-id="${e.id}">apagar</button></td></tr>`;}).join("");
   const sw=`<div class="seg" role="group" aria-label="Visão" style="margin-top:12px"><button data-act="exview" data-v="ult" aria-pressed="${S.exView!=="hist"}">Lançar e últimos</button><button data-act="exview" data-v="hist" aria-pressed="${S.exView==="hist"}">Histórico da internação</button></div>`;
   if(S.exView==="hist") return sw+historico(p);
@@ -1752,7 +1755,7 @@ function historico(p){
   return `<div class="block"><h3>Linha do tempo</h3><ul class="log">${ev.map(x=>`<li><span class="mono">${fmtDT(x.em)}</span> · ${esc(x.t)}</li>`).join("")}</ul></div>
   <div class="block"><h3>Exames da internação</h3>${rows?`<div class="hscroll" style="overflow-x:auto"><table class="mx"><thead><tr><th>Exame</th>${head}</tr></thead><tbody>${rows}</tbody></table></div>
     <div class="note">Mais recentes à direita. Em vermelho, valor alterado. Coluna em destaque: dia de cirurgia.</div>`:`<div class="note">Nenhum exame numérico lançado.</div>`}</div>
-  ${cult.length?`<div class="block"><h3>Culturas</h3><ul class="log">${cult.map(e=>`<li><span class="mono">${fmtDT(e.coleta)}</span> · ${(EX[e.tipo]||{n:String(e.tipo),u:""}).n}: ${esc(cultTxt(e))}</li>`).join("")}</ul></div>`:""}`;
+  ${cult.length?`<div class="block"><h3>Culturas</h3><ul class="log">${cult.map(e=>`<li><span class="mono">${fmtDT(e.coleta)}</span> · ${esc(cultNome(e))}: ${esc(cultTxt(e))}</li>`).join("")}</ul></div>`:""}`;
 }
 
 /* ---- Mapa cirúrgico eletivo (guardado sem prazo desde 23/12/2026; o campo expira continua gravado, mas o apagamento automático foi desligado) ---- */
@@ -3142,15 +3145,17 @@ function registroAuditoria(p){
       return (r||tem)?{data:r&&r.data||null,local:r&&r.local||null,fio:r&&r.fio||null,retirado:null,implante:(flJJPac(p)||{}).data||null,calc:(()=>{const c=flCalcPac(p);return c.loc||c.mm?{lado:c.lado,loc:c.loc,mm:c.mm,dims:c.dims}:null;})()}:null;})(),
     torcao:(()=>{const tt=torcaoT(p);return tt?{h:tt.h,faixa:tt.faixa,operado:tt.op}:null;})(),
     estouros:(p.estouros||[]).map(e=>({nivel:e.nivel,motivo:e.motivo})),
-    culturas:p.exames.filter(e=>(EX[e.tipo]||{n:String(e.tipo),u:""}).txt&&e.valor==="Positiva").map(e=>`${(EX[e.tipo]||{n:String(e.tipo),u:""}).n}: ${germeNome(e)}${e.resist&&e.resist.length?" ("+e.resist.join(", ")+")":""}`),
+    culturas:p.exames.filter(e=>(EX[e.tipo]||{n:String(e.tipo),u:""}).txt&&e.valor==="Positiva").map(e=>`${cultNome(e)}: ${germeNome(e)}${e.resist&&e.resist.length?" ("+e.resist.join(", ")+")":""}`),
     desfecho:S.af.desfecho,complicacoes:S.af.compl.length?S.af.compl:["Não informado"],clavien:S.af.clavien};
 }
+document.addEventListener("input",ev=>{ if(ev.target&&ev.target.id==="cf_local"&&S.cf) S.cf.local=ev.target.value.slice(0,60); });
 function cultForm(){
   const c=S.cf, fungo=c.germe&&isFungo(c.germe), tsa=fungo?TSA_F:TSA_B;
   const ch=(k,opts,multi)=>`<div class="chips">${opts.map(o=>{const on=multi?c[k].includes(o):c[k]===o;return `<button type="button" class="chip" data-act="${multi?"cftog":"cf"}" data-k="${k}" data-v="${esc(o)}" aria-pressed="${on}">${esc(o)}</button>`;}).join("")}</div>`;
   return `<div class="field"><label for="x_tipo">Exame</label><select id="x_tipo" ${c.editId?"disabled":""}>${CULT_EX().map(k=>`<option value="${k}" ${S.exTipo===k?"selected":""}>${EX[k].n}</option>`).join("")}</select></div>
+    ${EX[c.tipo]&&EX[c.tipo].loc?`<div class="field"><label for="cf_local">${EX[c.tipo].loc==="req"?"Especifique":"Especificar (opcional)"}</label><input id="cf_local" maxlength="60" autocomplete="off" placeholder="${esc(EX[c.tipo].ph||"")}" value="${esc(c.local||"")}"></div>`:""}
     <div class="field"><label for="x_dt">Coleta (data e hora)</label><input id="x_dt" type="datetime-local" required value="${c.coleta}"></div>
-    ${c.editId?`<div class="note">Registrando o resultado da ${(EX[c.tipo]||{n:String(c.tipo),u:""}).n.toLowerCase()} coletada em ${fmtDT(fromLocal(c.coleta))}.</div>`:""}
+    ${c.editId?`<div class="note">Registrando o resultado da ${esc(cultNome(c).toLowerCase())} coletada em ${fmtDT(fromLocal(c.coleta))}.</div>`:""}
     <div class="field"><span class="flabel">Resultado</span>${ch("status",["Pendente","Negativa","Positiva"])}</div>
     ${c.status==="Positiva"?`
     <div class="field"><span class="flabel">Bactérias</span>${ch("germe",[...GERMES_B,"Outra bactéria"])}</div>
@@ -3345,7 +3350,7 @@ function relAlta(p,af){
   const ex=REL_EX.map(k=>relExame(p,k)).filter(Boolean);
   if(ex.length){ L.push(""); L.push("Exames laboratoriais:"); ex.forEach(x=>L.push("- "+x)); }
   const cs=p.exames.filter(e=>EX[e.tipo]&&(EX[e.tipo]||{n:String(e.tipo),u:""}).txt).sort((a,b)=>new Date(a.coleta)-new Date(b.coleta));
-  if(cs.length){ L.push(""); L.push("Culturas:"); cs.forEach(e=>L.push(`- ${(EX[e.tipo]||{n:String(e.tipo),u:""}).n} (${fmtD(e.coleta)}): ${cultTxt(e)}`)); }
+  if(cs.length){ L.push(""); L.push("Culturas:"); cs.forEach(e=>L.push(`- ${cultNome(e)} (${fmtD(e.coleta)}): ${cultTxt(e)}`)); }
   const ab=[...atbPrev(p),...atbs(p)];
   if(ab.length){ L.push(""); L.push("Antimicrobianos:"); ab.forEach(x=>L.push(`- ${x.nome}${x.fim?` (${x.inicio?fmtD(x.inicio)+" a ":"até "}${fmtD(x.fim)})`:x.inicio?` (desde ${fmtD(x.inicio)}, em uso na alta)`:""}`)); }
   const pr=pareceres(p).filter(x=>x.esp);
@@ -3777,7 +3782,7 @@ document.addEventListener("click",ev=>{
     case "cf": { const k=b.dataset.k; if(k==="germe"&&S.cf.germe!==v){S.cf.sens=[];S.cf.resist=[];} S.cf[k]=v; break; }
     case "cftog": { const k=b.dataset.k, arr=S.cf[k], i=arr.indexOf(v); i>=0?arr.splice(i,1):arr.push(v); break; }
     case "cfedit": { const e=p.exames.find(x=>x.id===b.dataset.id); if(!e) break; S.exTipo=e.tipo;
-      S.cf={tipo:e.tipo,status:e.valor==="Pendente"?"Positiva":e.valor,germe:e.germe||null,germeOutro:e.germeOutro||"",resist:(e.resist||[]).slice(),sens:(e.sens||[]).slice(),coleta:toLocal(e.coleta),editId:e.id};
+      S.cf={tipo:e.tipo,local:e.local||"",status:e.valor==="Pendente"?"Positiva":e.valor,germe:e.germe||null,germeOutro:e.germeOutro||"",resist:(e.resist||[]).slice(),sens:(e.sens||[]).slice(),coleta:toLocal(e.coleta),editId:e.id};
       render(); const fx=document.getElementById("fex"); if(fx) fx.scrollIntoView({block:"start"}); return; }
     case "cfcancel": S.cf=null; break;
     case "alta": { S.confirmAlta=true; const cp=(p.complPO||[]).filter(x=>cpoTipos(x).length), cm=[...new Set(cp.flatMap(x=>cpoTipos(x).map(t=>CPO_ALTA[t])).filter(Boolean))], cv=cp.map(x=>x.clav).filter(Boolean).sort((a,b)=>CLAVIEN.indexOf(b)-CLAVIEN.indexOf(a))[0]||null;
@@ -3984,12 +3989,14 @@ document.addEventListener("submit",ev=>{
     p.exames.push(...add); S.exB=null; S.labImp=null; touch(p); save(); render(); toast(`${add.length} exame${add.length>1?"s":""} lançado${add.length>1?"s":""}`); return; }
   if(f.id==="fex"&&p){
     if(EX[S.exTipo].txt&&S.cf){const c=S.cf; const dt=document.getElementById("x_dt").value; if(!dt){toast("Informe a hora da coleta");return;}
+      { const li=document.getElementById("cf_local"); if(li) c.local=li.value.trim().slice(0,60); }
+      if(EX[c.tipo]&&EX[c.tipo].loc==="req"&&!c.local){toast("Especifique o material da cultura");return;}
       if(c.status==="Positiva"&&!c.germe){toast("Selecione o germe");return;}
       if(new Date(fromLocal(dt))>new Date(Date.now()+5*60e3)){toast("A coleta está no futuro");return;}
       const pos=c.status==="Positiva";
-      const data={tipo:c.tipo,valor:c.status,coleta:fromLocal(dt),germe:pos?c.germe:null,germeOutro:pos?c.germeOutro.trim():"",resist:pos?c.resist.slice():[],sens:pos?c.sens.slice():[]};
+      const data={tipo:c.tipo,...(EX[c.tipo]&&EX[c.tipo].loc?{local:c.local||""}:{}),valor:c.status,coleta:fromLocal(dt),germe:pos?c.germe:null,germeOutro:pos?c.germeOutro.trim():"",resist:pos?c.resist.slice():[],sens:pos?c.sens.slice():[]};
       if(c.editId){const e=p.exames.find(x=>x.id===c.editId); Object.assign(e,data);} else p.exames.push({id:uid(),...data});
-      const msg=c.editId?"Resultado registrado":`${(EX[c.tipo]||{n:String(c.tipo),u:""}).n} lançada`; S.cf=null; touch(p); save(); render(); toast(msg); return;}
+      const msg=c.editId?"Resultado registrado":`${cultNome(c)} lançada`; S.cf=null; touch(p); save(); render(); toast(msg); return;}
     const tipo=document.getElementById("x_tipo").value; let val=document.getElementById("x_val").value.trim(); const dt=document.getElementById("x_dt").value;
     if(!val||!dt){toast("Preencha valor e hora da coleta");return;}
     {let x=num(val); if(isNaN(x)){toast("Valor numérico inválido");return;}
