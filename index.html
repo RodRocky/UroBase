@@ -1382,11 +1382,40 @@ function tCirurgia(p){
   ${cpoBloco(p)}
 `;
 }
+function cirEdForm(p,i){ const f=S.cirEd.c, c=COND[p.cond]||COND.outro, ops=[...new Set([f.nome,...(f.extras||[])].filter(Boolean).concat(c.procs.filter(o=>o!=="Outro"),["Duplo J","Troca de duplo J","Outro"]))];
+  const sel=(k,lab,L)=>{ const v=f[k]||"", o=[...new Set([...(v&&!L.includes(v)?[v]:[]),...L])]; return `<div class="field"><label for="ce_${k}">${lab}</label><select id="ce_${k}" data-ce="${k}"><option value="">${k==="staff"||k==="res"?"Escolha":"Nenhum"}</option>${o.map(n=>`<option value="${esc(n)}" ${v===n?"selected":""}>${esc(n)}</option>`).join("")}</select></div>`; };
+  return `<div class="calcbox"><b>Editar ${i+1}ª cirurgia</b>
+    <div class="field"><span class="flabel">Procedimentos realizados</span><span class="note">O primeiro marcado é o principal.</span><div class="chips">${ops.map(o=>`<button type="button" class="chip" data-act="cirproc" data-v="${esc(o)}" aria-pressed="${f.nome===o||(f.extras||[]).includes(o)}">${esc(o)}${f.nome===o&&(f.extras||[]).length?" (principal)":""}</button>`).join("")}</div>
+    ${f.nome&&temVia(f.nome)?`<span class="note">Via do principal</span><div class="chips">${["Aberta","VLP","Endourológico"].map(o=>`<button type="button" class="chip" data-act="cirset" data-k="via" data-v="${o}" aria-pressed="${f.via===o}">${o}</button>`).join("")}</div>`:""}
+    ${[f.nome,...(f.extras||[])].includes("Outro")?`<input id="ce_outro" data-ce="outro" placeholder="Descreva o procedimento" maxlength="80" value="${esc(f.outro||"")}">`:""}
+    ${p.cond==="torcao"?"":`<span class="flabel" style="margin-top:8px">Lado da cirurgia</span><div class="chips">${[["D","Direito"],["E","Esquerdo"],["Bil","Bilateral"]].map(([k,t])=>`<button type="button" class="chip" data-act="cirset" data-k="lado" data-v="${k}" aria-pressed="${f.lado===k}">${t}</button>`).join("")}</div>`}
+    ${f.nome?`<div class="small" style="margin-top:6px">Na evolução: <b>${esc(pfTxt(f))}</b></div>`:`<div class="alert warn" style="margin-top:6px">Marque o procedimento realizado.</div>`}</div>
+    <div class="field"><label for="ce_data">Data</label><input id="ce_data" type="datetime-local" data-ce="data" value="${f.data?toLocal(f.data):""}"></div>
+    ${sel("staff","Staff",S.staff||[])}${sel("res","Residente que operou",S.res||[])}<div class="row2">${sel("aux1","Residente que auxiliou (1)",S.res||[])}${sel("aux2","Residente que auxiliou (2)",S.res||[])}</div>
+    ${S.cirEd.err?`<div class="alert crit">${esc(S.cirEd.err)}</div>`:""}
+    <div class="inline"><button type="button" class="btn sm" data-act="cirsalvar">Salvar alterações</button><button type="button" class="btn sm ghost" data-act="cirednao">Cancelar</button></div></div>`; }
+document.addEventListener("change",ev=>{ const t=ev.target; if(!t||!t.dataset||!t.dataset.ce||!S.cirEd) return; const k=t.dataset.ce, f=S.cirEd.c;
+  if(k==="data"){ if(t.value) f.data=fromLocal(t.value); } else if(k==="outro") f.outro=t.value.trim().slice(0,80); else f[k]=t.value||null;
+  if(["staff","res","aux1","aux2","data"].includes(k)) render(); },true);
+document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.closest("[data-act^=cir]"); if(!b) return; const a=b.dataset.act;
+  if(!["cired","cirproc","cirset","cirsalvar","cirednao"].includes(a)) return; ev.stopImmediatePropagation(); ev.preventDefault();
+  const p=S.patients.find(x=>x.id===S.sel); if(!p||(S.role!=="staff"&&S.role!=="res")) return; const C=p.cirurgias||[], v=b.dataset.v;
+  if(a==="cired"){ const i=+b.dataset.i; if(!(i>=0&&i<C.length-1)) return; S.cirConf=null; S.cirEd={pid:p.id,i,c:JSON.parse(JSON.stringify(C[i]))}; }
+  else if(!S.cirEd||S.cirEd.pid!==p.id) return;
+  else if(a==="cirednao") S.cirEd=null;
+  else if(a==="cirproc"){ const f=S.cirEd.c; f.extras=f.extras||[];
+    if(f.nome===v){ f.nome=f.extras.shift()||null; f.via=null; } else if(f.extras.includes(v)) f.extras=f.extras.filter(x=>x!==v); else if(!f.nome) f.nome=v; else f.extras.push(v); }
+  else if(a==="cirset"){ const f=S.cirEd.c, k=b.dataset.k; f[k]=f[k]===v?null:v; }
+  else if(a==="cirsalvar"){ const E=S.cirEd, f=E.c, rs=["res","aux1","aux2"].map(k=>f[k]).filter(Boolean);
+    E.err=!f.nome?"Marque o procedimento realizado.":!f.data?"Informe a data.":new Set(rs).size<rs.length?"O mesmo residente está em duas funções nesta cirurgia.":"";
+    if(!E.err&&C[E.i]){ Object.assign(C[E.i],{nome:f.nome,extras:(f.extras||[]).slice(),via:f.via||null,outro:f.outro||"",lado:f.lado||null,data:f.data,staff:f.staff||null,res:f.res||null,aux1:f.aux1||null,aux2:f.aux2||null});
+      S.cirEd=null; touch(p); save(); toast("Cirurgia atualizada"); } }
+  render(); },true);
 function cirMulti(p){ if(p.status!=="operado"||!p.procFeito) return ""; const C=(p.cirurgias||[]), ant=C.slice(0,-1), cf=S.cirConf&&S.cirConf.pid===p.id?S.cirConf.t:null, pode=S.role==="staff"||S.role==="res";
   const eq=c=>{ const e=[c.res,c.staff].filter(Boolean), a=[c.aux1,c.aux2].filter(Boolean); return (e.length?" · "+e.join(" e "):"")+(a.length?" · auxílio: "+a.join(", "):""); };
   return `<div class="block"><h3>Outras cirurgias nesta internação</h3>
-    ${ant.length?`<ul class="log">${ant.map((c,i)=>`<li><b>${i+1}ª cirurgia</b> <span class="mono small">${fmtDT(c.data)}</span><div class="small">${esc(pfTxt(c)||"procedimento não marcado")}${esc(eq(c))}</div></li>`).join("")}</ul>`:`<div class="note">Se o paciente voltar ao centro cirúrgico, registre aqui a nova cirurgia. A atual fica guardada e todas entram na evolução, no relatório de alta e na produção.</div>`}
-    ${!pode?"":cf==="nova"?`<div class="alert info" style="margin-top:8px">Registrar uma nova cirurgia? A cirurgia atual (${esc(pfTxt(p.procFeito)||"sem procedimento marcado")}) fica guardada como ${C.length}ª cirurgia.</div><div class="inline"><button type="button" class="btn sm" data-act="cirnovaok">Registrar nova cirurgia</button><button type="button" class="btn sm ghost" data-act="circonfnao">Cancelar</button></div>`
+    ${ant.length?`<ul class="log">${ant.map((c,i)=>S.cirEd&&S.cirEd.pid===p.id&&S.cirEd.i===i?`<li>${cirEdForm(p,i)}</li>`:`<li><b>${i+1}ª cirurgia</b> <span class="mono small">${fmtDT(c.data)}</span><div class="small">${esc(pfTxt(c)||"procedimento não marcado")}${esc(eq(c))}</div>${pode&&!S.cirEd?`<button type="button" class="del" data-act="cired" data-i="${i}" style="margin-top:4px">editar</button>`:""}</li>`).join("")}</ul>`:`<div class="note">Se o paciente voltar ao centro cirúrgico, registre aqui a nova cirurgia. A atual fica guardada e todas entram na evolução, no relatório de alta e na produção.</div>`}
+    ${!pode||S.cirEd?"":cf==="nova"?`<div class="alert info" style="margin-top:8px">Registrar uma nova cirurgia? A cirurgia atual (${esc(pfTxt(p.procFeito)||"sem procedimento marcado")}) fica guardada como ${C.length}ª cirurgia.</div><div class="inline"><button type="button" class="btn sm" data-act="cirnovaok">Registrar nova cirurgia</button><button type="button" class="btn sm ghost" data-act="circonfnao">Cancelar</button></div>`
       :cf==="del"?`<div class="alert crit" style="margin-top:8px">Remover a ${C.length}ª cirurgia (${esc(pfTxt(p.procFeito)||"sem procedimento marcado")})? A ${C.length-1}ª volta a ser a cirurgia atual.</div><div class="inline"><button type="button" class="btn sm danger" data-act="cirdelok">Remover</button><button type="button" class="btn sm ghost" data-act="circonfnao">Cancelar</button></div>`
       :`<div class="inline" style="margin-top:8px;gap:14px"><button type="button" class="btn sm ghost" data-act="cirnova">+ Registrar outra cirurgia</button>${C.length>1?`<button type="button" class="del" data-act="cirdel">remover a cirurgia atual (${C.length}ª)</button>`:""}</div>`}</div>`; }
 document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.closest("[data-act^=cir]"); if(!b) return; const a=b.dataset.act;
@@ -3664,7 +3693,7 @@ document.addEventListener("click",ev=>{
     case "flclear": S.fl={loc:[],sit:[],meus:false}; flSave(); break;
     case "flmeus": { const F=flGet(); F.meus=!F.meus; flSave(); break; }
     case "ord": S.ord=v==="leito"?"leito":"grav"; try{localStorage.setItem("urobase-ordem",S.ord);}catch(e){} break;
-    case "open": S.sel=b.dataset.id; S.view="detail"; S.tab="resumo"; S.pendLv=null; S.confirmAlta=false; S.confirmDup=null; S.exB=null; S.askReg=null; newBase(); window.scrollTo(0,0); break;
+    case "open": S.sel=b.dataset.id; S.view="detail"; S.tab="resumo"; S.pendLv=null; S.confirmAlta=false; S.cirEd=null; S.cirConf=null; S.confirmDup=null; S.exB=null; S.askReg=null; newBase(); window.scrollTo(0,0); break;
     case "back": guard(()=>{S.view="list"; S.sel=null; S.base=null; window.scrollTo(0,0);}); break;
     case "tab": if(v===S.tab) break; guard(()=>{S.tab=v; newBase(); window.scrollTo(0,0);}); break;
     case "novo": guard(()=>{S.view="novo"; window.scrollTo(0,0);}); break;
