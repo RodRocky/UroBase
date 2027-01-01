@@ -1308,6 +1308,7 @@ function vNovo(){
     ${locForm("n",null)}
     <div class="field"><label for="n_pront">Prontuário / SAME</label><input id="n_pront" required inputmode="numeric"></div>
     ${nmCampos("n",null)}
+    <div class="field"><label for="n_cns">CNS (cartão SUS, opcional)</label><input id="n_cns" inputmode="numeric" maxlength="18" autocomplete="off" placeholder="15 dígitos"></div>
     ${idadeCampos("n")}
     <div class="field"><label for="n_tipo">Tipo de internação</label><select id="n_tipo"><option value="urgencia">Urgência</option><option value="eletivo">Eletiva (cirurgia programada)</option></select></div>
     <div class="field"><label for="n_cond">Condição</label><select id="n_cond">${Object.entries(COND).map(([k,c])=>`<option value="${k}">${esc(c.nome)}</option>`).join("")}</select></div>
@@ -2467,17 +2468,23 @@ function prodBloco(){
     <div class="inline"><button class="btn sm" data-act="csvprod">Baixar produção (Excel)</button><span class="note">Do mês selecionado no resumo.</span></div></div>`;
 }
 
+const pacIniciais=nome=>String(nome||"").replace(/\./g," ").split(/\s+/).filter(w=>w&&!/^(d[aeo]s?|e)$/i.test(w)).map(w=>w[0].toUpperCase()+".").join(" ");
+const cnsFmt=c=>{ c=String(c||""); return c.length===15?c.replace(/(\d{3})(\d{4})(\d{4})(\d{4})/,"$1 $2 $3 $4"):c; };
+function djAudBloco(){ if(!isChefe()) return ""; const on=!!S.djOn, d=djPend();
+  return `<div class="block"><div class="qhd"><h3>Duplo J (${d.n}${d.venc?`, ${d.venc} vencido${d.venc>1?"s":""}`:""})</h3>${swBtn("djsw",on,"Duplo J")}</div>
+    ${on?`<div class="note">Internados com duplo J e pacientes que tiveram alta com duplo J. Marque como retirado só depois de conferir no MV.</div></div>${djInt()}${djBloco()}<div>`:""}</div>`; }
+document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.closest("[data-act=djsw]"); if(!b) return; ev.stopImmediatePropagation(); ev.preventDefault(); if(!isChefe()) return; S.djOn=!S.djOn; render(); },true);
 function djPend(){ const hj=new Date();hj.setHours(0,0,0,0); const L=(S.audit||[]).filter(r=>r.dj&&!r.dj.retirado); return {n:L.length+S.patients.filter(djTem).length, venc:L.filter(r=>!r.dj.data||new Date(r.dj.data+"T00:00")<hj).length}; }
 function djBloco(){ const A=S.audit||[];
 const hj=new Date();hj.setHours(0,0,0,0);const lst=A.filter(r=>r.dj&&!r.dj.retirado).sort((a,b)=>(a.dj.data||"0").localeCompare(b.dj.data||"0"));
     const feitos=A.filter(r=>r.dj&&r.dj.retirado).length;
     const st=r=>{if(!r.dj.data) return ["crit","sem data programada"];const d=new Date(r.dj.data+"T00:00");const dias=Math.round((d-hj)/864e5);return dias<0?["crit",`vencido há ${-dias} d`]:dias<=7?["warn",dias===0?"hoje":`em ${dias} d`]:["ok",`em ${dias} d`];};
-    return `<div class="block"><h3>Duplo J a retirar</h3>${lst.length?`<ul class="log">${lst.map(r=>{const [c,t]=st(r);return `<li><div class="inline" style="justify-content:space-between"><b class="mono">SAME ${esc(r.same)}</b><span class="tag ${c}">${t}</span></div>
+    return `<div class="block"><h3>Duplo J a retirar</h3>${lst.length?`<ul class="log">${lst.map(r=>{const [c,t]=st(r);return `<li><div class="inline" style="justify-content:space-between"><span>${r.dj.ini?`<b>${esc(r.dj.ini)}</b> · `:""}<b class="mono">SAME ${esc(r.same)}</b>${r.dj.cns?` <span class="mono small">· CNS ${esc(cnsFmt(r.dj.cns))}</span>`:""}</span><span class="tag ${c}">${t}</span></div>
       <div class="small">${r.dj.data?r.dj.data.split("-").reverse().join("/"):"—"} · ${esc(r.dj.local||"local a definir")}${r.dj.fio?" · "+esc(r.dj.fio.toLowerCase()):""} · alta em ${fmtD(r.alta)}</div>
       <div class="inline" style="gap:14px"><button class="del" data-act="djok" data-id="${r.id}">marcar como retirado</button>${(S.fila||[]).some(x=>x.aud===r.id)?`<span class="small muted">na Prioridades LECO</span>`:`<button class="del" data-act="flenvia" data-id="${r.id}">enviar para Prioridades LECO</button>`}</div></li>`;}).join("")}</ul>`:`<div class="note">Nenhum duplo J pendente.</div>`}
       <div class="note">${feitos} retirado${feitos===1?"":"s"} registrado${feitos===1?"":"s"}. Confirme a retirada no MV antes de marcar.</div></div>`;}
 function djInt(){ const L=S.patients.filter(djTem).sort(cmpLoc);
-  return `<div class="block"><h3>Internados com duplo J (${L.length})</h3>${L.length?`<ul class="log">${L.map(p=>{const r=(p.ret||{}).dj;return `<li><button class="del" style="text-align:left" data-act="open" data-id="${p.id}"><b>${esc(locTxt(p))}</b> · ${esc(p.nome)} <span class="mono small muted">${esc(p.pront)}</span></button>
+  return `<div class="block"><h3>Internados com duplo J (${L.length})</h3>${L.length?`<ul class="log">${L.map(p=>{const r=(p.ret||{}).dj;return `<li><button class="del" style="text-align:left" data-act="open" data-id="${p.id}"><b>${esc(locTxt(p))}</b> · ${esc(p.nome)} <span class="mono small muted">${esc(p.pront)}${p.cns?" · CNS "+esc(cnsFmt(p.cns)):""}</span></button>
     <div class="small">${esc(condNome(p))}${p.procFeito&&p.procFeito.nome?" · "+esc(pfNome(p.procFeito)):""}</div>
     <div>${r&&r.data?`<span class="tag ok">Retirada programada ${r.data.split("-").reverse().join("/")}${r.local?" · "+esc(r.local):""}</span>`:`<span class="tag warn">Sem data de retirada programada</span>`}</div></li>`;}).join("")}</ul>`:`<div class="note">Nenhum internado com duplo J marcado.</div>`}
     <div class="note">Entra aqui quem tem duplo J marcado em Dispositivos, em qualquer cirurgia registrada, na retirada programada da alta ou citado em "Outra orientação". Na alta, o paciente passa para a lista abaixo, mesmo sem data de retirada.</div></div>`;}
@@ -2904,9 +2911,10 @@ function vAudit(){
   <div class="block"><button type="button" class="btn ghost" style="width:100%" data-act="lrver">🩺 Cirurgias dos residentes</button></div>
   ${afzBloco()}
   ${seiBloco()}
+  ${djAudBloco()}
   ${lxBloco()}
   ${bkBloco()}
-  <div class="block"><div class="note">Na alta, o app apaga nome, leito, exames e evoluções. Fica só o SAME e os dados de processo abaixo. O SAME identifica o paciente para quem tem acesso ao hospital: pela LGPD isso é dado pseudonimizado, não anônimo, e entra na consulta ao DPO.</div></div>
+  <div class="block"><div class="note">Na alta, o app apaga nome, leito, exames e evoluções. Fica só o SAME e os dados de processo abaixo (quem sai com duplo J guarda também as iniciais e o CNS, para achar o paciente na retirada). O SAME identifica o paciente para quem tem acesso ao hospital: pela LGPD isso é dado pseudonimizado, não anônimo, e entra na consulta ao DPO.</div></div>
   ${vAudResumo()}
   ${audMapaBloco()}
   ${audAmbBloco()}
@@ -3153,7 +3161,7 @@ function registroAuditoria(p){
     judPrazoOk:p.judicial&&p.judicial.prazo&&(p.cirurgias||[]).length?new Date(p.cirurgias[0].data)<=new Date(p.judicial.prazo):null,
     tipo:eletivo(p)?"Eletiva":"Urgência", suspensoes:(p.suspensoes||[]).map(x=>({data:x.data,turno:x.turno,motivo:x.motivo})),
     dj:(()=>{const r=(p.ret||{}).dj, tem=djTem(p);
-      return (r||tem)?{data:r&&r.data||null,local:r&&r.local||null,fio:r&&r.fio||null,retirado:null,implante:(flJJPac(p)||{}).data||null,calc:(()=>{const c=flCalcPac(p);return c.loc||c.mm?{lado:c.lado,loc:c.loc,mm:c.mm,dims:c.dims}:null;})()}:null;})(),
+      return (r||tem)?{data:r&&r.data||null,local:r&&r.local||null,fio:r&&r.fio||null,ini:pacIniciais(p.nome)||null,cns:p.cns||null,retirado:null,implante:(flJJPac(p)||{}).data||null,calc:(()=>{const c=flCalcPac(p);return c.loc||c.mm?{lado:c.lado,loc:c.loc,mm:c.mm,dims:c.dims}:null;})()}:null;})(),
     torcao:(()=>{const tt=torcaoT(p);return tt?{h:tt.h,faixa:tt.faixa,operado:tt.op}:null;})(),
     estouros:(p.estouros||[]).map(e=>({nivel:e.nivel,motivo:e.motivo})),
     culturas:p.exames.filter(e=>(EX[e.tipo]||{n:String(e.tipo),u:""}).txt&&e.valor==="Positiva").map(e=>`${cultNome(e)}: ${germeNome(e)}${e.resist&&e.resist.length?" ("+e.resist.join(", ")+")":""}`),
@@ -3398,6 +3406,7 @@ function tReg(p){
     ${locForm("i",p)}
     <div class="field"><label for="i_pront">Prontuário / SAME</label><input id="i_pront" value="${esc(p.pront)}"></div>
     ${nmCampos("i",p)}
+    <div class="field"><label for="i_cns">CNS (cartão SUS, opcional)</label><input id="i_cns" inputmode="numeric" maxlength="18" autocomplete="off" placeholder="15 dígitos" value="${esc(p.cns||"")}"></div>
     ${idadeCampos("i",p)}
     <div class="field"><label for="i_dih">Internação</label><input id="i_dih" type="datetime-local" value="${toLocal(p.dih)}"></div>
     <div class="row2"><div class="field"><label for="i_jud">Judicializado</label><select id="i_jud"><option value="nao">Não</option><option value="sim" ${p.judicial?"selected":""}>Sim (decisão judicial)</option></select></div>
@@ -3974,10 +3983,11 @@ document.addEventListener("submit",ev=>{
   if(f.id==="fnovo"){
     const nl=nmLer("n"); if(nl.err){ toast(nl.err); const el=document.getElementById("n_nome"); if(el) el.focus(); return; } const nome=nl.nome;
     const idn=idadeLer("n"); if(idn.err){toast(idn.err);return;}
+    const ncns=cnsN((document.getElementById("n_cns")||{}).value); if(ncns&&ncns.length!==15){ toast("O CNS tem 15 dígitos."); return; }
     const cond=document.getElementById("n_cond").value, tipo=document.getElementById("n_tipo").value;
     const lc=readLoc("n"); if(lc.err){toast(lc.err);return;}
     { const dup=sameAtivo(document.getElementById("n_pront").value); if(dup){ toast(`Este paciente já está no quadro (SAME ${dup.pront}: ${locTxt(dup)} · ${dup.nome}).`); const el=document.getElementById("n_pront"); if(el) el.focus(); return; } }
-    const np={id:uid(),setor:lc.setor,setorInicial:lc.setor,setorDesde:new Date().toISOString(),leito:lc.leito,parecer:lc.parecer,nome,pront:document.getElementById("n_pront").value.trim(),nasc:idn.nasc,idade:idn.idade,
+    const np={id:uid(),setor:lc.setor,setorInicial:lc.setor,setorDesde:new Date().toISOString(),leito:lc.leito,parecer:lc.parecer,nome,pront:document.getElementById("n_pront").value.trim(),cns:ncns||null,nasc:idn.nasc,idade:idn.idade,
       dih:fromLocal(document.getElementById("n_dih").value||toLocal(new Date().toISOString())),cond,lado:"—",flags:[],status:"aguardando",proc:null,decisao:null,
       nivel:COND[cond].base,tipo,elet:tipo==="eletivo"?{data:"",turno:null}:undefined,clinica:{},plano:[],obs:"",exames:[],estouros:[],hist:[{em:new Date().toISOString(),por:roleName(S.role),de:null,para:COND[cond].base,motivo:"Nível padrão da condição"}],revisado:null};
     pxAplicar(np);
@@ -4015,6 +4025,8 @@ document.addEventListener("submit",ev=>{
     p.exames.push({id:uid(),tipo,valor:val,coleta:fromLocal(dt)}); touch(p); save(); render(); toast(`${(EX[tipo]||{n:String(tipo)}).n} lançado`); return;
   }
   if(f.id==="fid"&&p){
+    const icns=cnsN((document.getElementById("i_cns")||{}).value); if(icns&&icns.length!==15){ toast("O CNS tem 15 dígitos."); return; }
+    if(document.getElementById("i_cns")){ if(icns) p.cns=icns; else delete p.cns; }
     { const dup=sameAtivo(document.getElementById("i_pront").value,p.id); if(dup){ toast(`Este SAME já é de outro paciente no quadro (${locTxt(dup)} · ${dup.nome}).`); return; } }
     {const lc=readLoc("i"); if(lc.err){toast(lc.err);return;} if(lc.setor!==setorDe(p)){ if(isSRPA(p)) p.srpaAcum=(p.srpaAcum||0)+srpaH(p); p.setorDesde=new Date().toISOString(); } p.setor=lc.setor; p.leito=lc.leito; p.parecer=lc.parecer;} p.pront=document.getElementById("i_pront").value.trim()||p.pront;
     {const js=document.getElementById("i_jud").value==="sim", jp=document.getElementById("i_jprazo").value;
