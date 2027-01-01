@@ -2468,12 +2468,14 @@ function prodBloco(){
     <div class="inline"><button class="btn sm" data-act="csvprod">Baixar produção (Excel)</button><span class="note">Do mês selecionado no resumo.</span></div></div>`;
 }
 
-const pacIniciais=nome=>String(nome||"").replace(/\./g," ").split(/\s+/).filter(w=>w&&!/^(d[aeo]s?|e)$/i.test(w)).map(w=>w[0].toUpperCase()+".").join(" ");
+const pacIniciais=nome=>String(nome||"").replace(/([A-Za-zÀ-ÿ])\.(?=\S)/g,"$1. ").split(/\s+/).filter(w=>w&&(/\./.test(w)||!/^(d[aeo]s?|e)$/i.test(w))).map(w=>w[0].toUpperCase()+".").join(" ");
 const cnsFmt=c=>{ c=String(c||""); return c.length===15?c.replace(/(\d{3})(\d{4})(\d{4})(\d{4})/,"$1 $2 $3 $4"):c; };
 function djAudBloco(){ if(!isChefe()) return ""; const on=!!S.djOn, d=djPend();
   return `<div class="block"><div class="qhd"><h3>Duplo J (${d.n}${d.venc?`, ${d.venc} vencido${d.venc>1?"s":""}`:""})</h3>${swBtn("djsw",on,"Duplo J")}</div>
     ${on?`<div class="note">Internados com duplo J e pacientes que tiveram alta com duplo J. Marque como retirado só depois de conferir no MV.</div></div>${djInt()}${djBloco()}<div>`:""}</div>`; }
 document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.closest("[data-act=djsw]"); if(!b) return; ev.stopImmediatePropagation(); ev.preventDefault(); if(!isChefe()) return; S.djOn=!S.djOn; render(); },true);
+function afCnsLer(p){ const e=document.getElementById("af_cns"); if(!e) return false; const c=cnsN(e.value); S.af.cns=e.value; if(c&&c.length!==15){ toast("O CNS tem 15 dígitos."); return true; } if(c){ if(p.cns!==c){ p.cns=c; touch(p); } S.af.avisoCns=false; } return false; }
+document.addEventListener("input",ev=>{ if(ev.target&&ev.target.id==="af_cns"&&S.af) S.af.cns=ev.target.value; });
 function djPend(){ const hj=new Date();hj.setHours(0,0,0,0); const L=(S.audit||[]).filter(r=>r.dj&&!r.dj.retirado); return {n:L.length+S.patients.filter(djTem).length, venc:L.filter(r=>!r.dj.data||new Date(r.dj.data+"T00:00")<hj).length}; }
 function djBloco(){ const A=S.audit||[];
 const hj=new Date();hj.setHours(0,0,0,0);const lst=A.filter(r=>r.dj&&!r.dj.retirado).sort((a,b)=>(a.dj.data||"0").localeCompare(b.dj.data||"0"));
@@ -3345,7 +3347,7 @@ function relAlta(p,af){
   af=af||{}; const L=[], cl=p.clinica||{}, A_=ant(p), hj=new Date(), dias=Math.max(1,Math.round((sod(hj)-sod(p.dih))/864e5));
   const dm=x=>{const t=new Date(x);return `${pad(t.getDate())}/${pad(t.getMonth()+1)}/${t.getFullYear()}`;};
   L.push("RELATÓRIO MÉDICO DE ALTA HOSPITALAR – UNIDADE DE UROLOGIA – HBDF"); L.push("");
-  L.push(`SAME: ${p.pront||"-"}`); L.push(`Nome: ${p.nome||"-"}${idadeTxt(p)?` (${idadeTxt(p)})`:""}`); L.push(`CID-10: ${af.cid?af.cid.toUpperCase():"-"}`);
+  L.push(`SAME: ${p.pront||"-"}`); L.push(`CNS: ${p.cns?cnsFmt(p.cns):"-"}`); L.push(`Nome: ${p.nome||"-"}${idadeTxt(p)?` (${idadeTxt(p)})`:""}`); L.push(`CID-10: ${af.cid?af.cid.toUpperCase():"-"}`);
   L.push(`Data de admissão: ${dm(p.dih)}`); L.push(`Data de alta: ${dm(hj)} (${dias} dia${dias>1?"s":""} de internação)`);
   L.push(`Via de internação: ${eletivo(p)?"eletiva":(p.setorInicial==="ps"||(!p.setorInicial&&isPS(p))?"pronto-socorro":"urgência")}`);
   { const ct=causaTxt(p), ladoCalc=temCalc(p)&&calcs(p).some(k=>k.alvo&&k.lado), lt=p.lado&&p.lado!=="—"&&!ladoCalc?({D:"direito",E:"esquerdo",Bil:"bilateral"}[p.lado]||p.lado):"", det=[oncoTxt(p),lt,ct].filter(Boolean).join(", ");
@@ -3425,10 +3427,11 @@ function tRegResto(p,hist){ return `
         <div class="note">Dindo, Demartines e Clavien, Ann Surg 2004. Se o paciente sair com sequela (ex.: perda de função renal), anote o sufixo "d" no prontuário.</div></div>
       <div class="field" style="margin-top:10px"><span class="flabel">Relatório médico de alta</span>
         <div class="field"><span class="flabel">Entregue na alta (entra no relatório)</span><div class="chips"><button type="button" class="chip" data-act="afrec" data-v="rec" aria-pressed="${(S.af.rec||[]).includes("rec")}">Receituário com sintomáticos</button><button type="button" class="chip" data-act="afrec" data-v="at" aria-pressed="${(S.af.rec||[]).includes("at")}">Atestado médico</button></div></div>
-        <div class="row2"><div class="field"><label for="af_cid">CID-10 (opcional)</label><input id="af_cid" maxlength="40" autocomplete="off" placeholder="Ex.: N20.1" value="${esc(S.af.cid||"")}"></div><div></div></div>
+        <div class="row2"><div class="field"><label for="af_cid">CID-10 (opcional)</label><input id="af_cid" maxlength="40" autocomplete="off" placeholder="Ex.: N20.1" value="${esc(S.af.cid||"")}"></div><div class="field"><label for="af_cns">CNS (cartão SUS)</label><input id="af_cns" inputmode="numeric" maxlength="18" autocomplete="off" placeholder="15 dígitos" value="${esc(S.af.cns!=null?S.af.cns:(p.cns||""))}"></div></div>
         <button type="button" class="btn sm" data-act="relgerar">${S.af.rel?"Atualizar relatório":"Gerar relatório de alta"}</button>
         ${S.af.rel?`<pre class="resumo" style="max-height:50vh;overflow:auto;margin:10px 0;white-space:pre-wrap">${esc(S.af.rel)}</pre><button type="button" class="btn sm" data-act="relcopiar">Copiar relatório</button>${S.af.relOk?` <span class="tag ok">Copiado</span>`:""}`:""}
         <div class="note">Só o corpo do documento: o MV já coloca o cabeçalho com os dados do paciente. Confira antes de colar. Gere antes de dar alta: depois os dados são apagados.</div></div>
+      ${S.af.avisoCns?`<div class="alert warn">O CNS do paciente não foi informado. Preencha o campo CNS acima (ele entra no relatório de alta e na lista de duplo J). Toque de novo em "Dar alta e apagar" para seguir sem ele.</div>`:""}
       ${S.af.avisoRel?`<div class="alert warn">Você ainda não copiou o relatório de alta. Depois da alta ele não pode mais ser gerado. Toque de novo em "Dar alta e apagar" para seguir sem ele.</div>`:""}
       <div class="alert crit">Apagar definitivamente os dados de ${esc(locEvo(p))} (${esc(p.nome)})? Fica só o registro de auditoria com o SAME. Confira se a última evolução já está no MV.</div>
       <div class="inline"><button class="btn sm danger" data-act="altaok" ${S.af.desfecho?"":"disabled"}>Dar alta e apagar</button><button class="btn sm ghost" data-act="altacancel">Cancelar</button>${S.af.desfecho?"":`<span class="note">Escolha o desfecho.</span>`}</div>`:(S.confirmDup?dupHtml(p):`<div class="inline"><button class="btn sm ghost" data-act="alta">Dar alta e apagar dados</button>${(S.role==="staff"||S.role==="res")?`<button class="btn sm ghost" data-act="dup">Apagar cadastro duplicado</button>`:""}</div>`)}</div>`;
@@ -3872,9 +3875,9 @@ document.addEventListener("click",ev=>{
     case "dupcancel": S.confirmDup=null; break;
     case "dupok": { if((S.role!=="staff"&&S.role!=="res")||!S.confirmDup||!S.confirmDup.fica) return; const o=S.patients.find(x=>x.id===S.confirmDup.fica); if(!o||o.id===p.id) return;
       (SH.saiPac=SH.saiPac||{})[p.id]={tipo:"duplicado"}; S.patients=S.patients.filter(x=>x.id!==p.id); S.view="list"; S.sel=null; S.confirmDup=null; save(); toast("Cadastro duplicado apagado. Fica o de SAME "+(o.pront||"—")+"; nada foi para a auditoria"); break; }
-    case "relgerar": { if(!S.af) return; const c=document.getElementById("af_cid"); S.af.cid=c?c.value.trim().slice(0,40):""; S.af.rel=relAlta(p,S.af); S.af.relOk=false; break; }
+    case "relgerar": { if(!S.af) return; if(afCnsLer(p)) break; const c=document.getElementById("af_cid"); S.af.cid=c?c.value.trim().slice(0,40):""; S.af.rel=relAlta(p,S.af); S.af.relOk=false; break; }
     case "relcopiar": { if(!S.af||!S.af.rel) return; const t=S.af.rel; try{ navigator.clipboard.writeText(t).then(()=>{ S.af.relOk=true; S.af.avisoRel=false; toast("Relatório copiado. Cole no MV."); render(); },()=>toast("O navegador bloqueou a cópia")); }catch(e){ toast("O navegador bloqueou a cópia"); } return; }
-    case "altaok": if(!S.af||!S.af.desfecho) return; if(!S.af.relOk&&!S.af.avisoRel){ S.af.avisoRel=true; break; } try{ pqSync(p,S.af); }catch(e){} try{ lrAlta(p); }catch(e){} { const ra=registroAuditoria(p); S.audit.push(ra); (SH.saiPac=SH.saiPac||{})[p.id]={tipo:"alta"}; (SH.audNew=SH.audNew||{})[ra.id]=1; try{ if(SH.mode==="live"&&SH.db) (p.cirurgias||[]).forEach((c,i)=>{ SH.db.doc("producao/a_"+ra.id+"_"+i).set({j:JSON.stringify({fonte:"Alta",data:c.data,proc:procNome(c.nome,c.outro,c.via),sigtap:"",staff:c.staff||"",res:c.res||"",aux:[c.aux1,c.aux2].filter(Boolean).join(", "),tipo:c.nivel==="ELET"?"Eletiva":"Urgência",jud:!!p.judicial,nivel:c.nivel})}).catch(e=>console.warn("producao",e)); }); }catch(e){} } S.patients=S.patients.filter(x=>x.id!==p.id); S.view="list"; S.sel=null; S.confirmAlta=false; save(); toast("Alta registrada. Dados apagados; auditoria guardada"); break;
+    case "altaok": if(!S.af||!S.af.desfecho) return; if(afCnsLer(p)) break; if(!p.cns&&!S.af.avisoCns){ S.af.avisoCns=true; break; } if(!S.af.relOk&&!S.af.avisoRel){ S.af.avisoRel=true; break; } try{ pqSync(p,S.af); }catch(e){} try{ lrAlta(p); }catch(e){} { const ra=registroAuditoria(p); S.audit.push(ra); (SH.saiPac=SH.saiPac||{})[p.id]={tipo:"alta"}; (SH.audNew=SH.audNew||{})[ra.id]=1; try{ if(SH.mode==="live"&&SH.db) (p.cirurgias||[]).forEach((c,i)=>{ SH.db.doc("producao/a_"+ra.id+"_"+i).set({j:JSON.stringify({fonte:"Alta",data:c.data,proc:procNome(c.nome,c.outro,c.via),sigtap:"",staff:c.staff||"",res:c.res||"",aux:[c.aux1,c.aux2].filter(Boolean).join(", "),tipo:c.nivel==="ELET"?"Eletiva":"Urgência",jud:!!p.judicial,nivel:c.nivel})}).catch(e=>console.warn("producao",e)); }); }catch(e){} } S.patients=S.patients.filter(x=>x.id!==p.id); S.view="list"; S.sel=null; S.confirmAlta=false; save(); toast("Alta registrada. Dados apagados; auditoria guardada"); break;
     default: return;
   }
   render();
