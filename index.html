@@ -1819,8 +1819,8 @@ function mapaForm(f){
   if(f.amb){ const AL=ambLista(), real=f.novo?"":`<div class="row2"><div class="field"><label for="mp_real">Procedimento realizado?</label>${sel("mp_real",["Aguardando","Sim","Não"],f.real==="sim"?"Sim":f.real==="nao"?"Não":"Aguardando")}</div>
       <div class="field" id="mp_wm" ${f.real==="nao"?"":"hidden"}><label for="mp_mot">Motivo</label>${sel("mp_mot",MOT_MAPA,f.motivo,"Selecione")}</div></div>`;
     return `<form class="block" id="fmapa"><h3>${f.novo?"Agendar LECO ou biópsia":"Editar agendamento"}</h3>
-    <div class="row2"><div class="field"><label for="mp_same">SAME</label><input id="mp_same" required inputmode="numeric" autocomplete="off" value="${esc(f.same)}"></div>
-      <div class="field"><label for="mp_nome">Primeiro nome + iniciais</label><input id="mp_nome" required autocomplete="off" placeholder="Ex.: Maria J. S." value="${esc(f.nome)}"></div></div>
+    <div class="row2"><div class="field"><label for="mp_same">SAME</label><input id="mp_same" required inputmode="numeric" autocomplete="off" value="${esc(f.same)}"></div></div>
+      ${nmCamposN("mp",f.nome,true)}
     <div class="field"><label for="mp_amb">Procedimento</label>${AL.length?`<select id="mp_amb" required><option value="">Selecione</option>${AL.map(x=>`<option value="${esc(x.c)}" ${x.c===f.sigtap?"selected":""}>${esc(x.c+" "+x.n)}</option>`).join("")}</select>`:`<div class="note">Carregando a tabela SIGTAP…</div>`}
       <span class="note">Só LECO (03.09.03.013-7) e biópsia de próstata (02.01.01.041-0).</span></div>
     <div class="row2"><div class="field"><label for="mp_data">Data</label><input id="mp_data" type="date" required value="${esc(f.data)}"></div>
@@ -1829,8 +1829,8 @@ function mapaForm(f){
     ${real}
     <div class="inline" style="justify-content:space-between;margin-top:6px"><div class="inline"><button class="btn sm" type="submit">Salvar</button><button type="button" class="btn sm ghost" data-act="mapacancel">Cancelar</button></div>${f.novo?"":`<button type="button" class="del" data-act="mapadel">Excluir da agenda</button>`}</div></form>`; }
   return `<form class="block" id="fmapa"><h3>${f.novo?"Agendar cirurgia":"Editar cirurgia"}</h3>
-    <div class="row2"><div class="field"><label for="mp_same">SAME</label><input id="mp_same" required inputmode="numeric" autocomplete="off" value="${esc(f.same)}"></div>
-      <div class="field"><label for="mp_nome">Primeiro nome + iniciais</label><input id="mp_nome" required autocomplete="off" placeholder="Ex.: Maria J. S." value="${esc(f.nome)}"></div></div>
+    <div class="row2"><div class="field"><label for="mp_same">SAME</label><input id="mp_same" required inputmode="numeric" autocomplete="off" value="${esc(f.same)}"></div></div>
+      ${nmCamposN("mp",f.nome,true)}
     <div class="field"><label for="mp_proc">Procedimento</label><input id="mp_proc" required list="mp_procs" autocomplete="off" placeholder="Digite parte do nome ou do código" value="${esc(f.proc)}"><datalist id="mp_procs">${(()=>{const T=SIGT?SIGT.procedimentos.map(x=>[x.c,nomeProc(x.n)]):[], tem=new Set(T.map(x=>x[0])); Object.entries(K).forEach(([n,c])=>{ if(!tem.has(c)) T.push([c,n]); }); return T.map(([c,n])=>`<option value="${esc(c+" "+n)}"></option>`).join("");})()}</datalist>
       <span class="note">${SIGT?`Lista oficial do SIGTAP (DATASUS), competência ${esc(SIGT.competencia)}: ${SIGT.procedimentos.length} procedimentos urológicos. Ao escolher, o código é preenchido sozinho.`:"Carregando a tabela SIGTAP…"}</span></div>
     <div class="field"><label for="mp_sigtap">Código SIGTAP</label><input id="mp_sigtap" required inputmode="numeric" autocomplete="off" placeholder="00.00.00.000-0" value="${esc(f.sigtap)}"></div>
@@ -2057,8 +2057,8 @@ function flForm(){ const f=FL.ed, ed=!!f.id&&!f.novo, v=k=>esc(f[k]==null?"":Str
   return `<form class="block" id="ffila"><h3>${ed?"Editar paciente da fila":"Incluir paciente em Prioridades LECO"}</h3>
     ${f.aud?`<div class="note">Vindo da seção Duplo J: o app preencheu o que guardou na alta (data do implante e cálculo). Nome e telefone são apagados na alta: complete SISREG, nome, telefone e densidade.</div>`:""}
     ${f.pac?`<div class="note">Vindo do paciente internado: nome, cálculo e data do implante preenchidos. Complete SISREG, telefone e densidade.${f.locOrig?` A localização "${esc(f.locOrig)}" não existe na lista da fila: escolha a mais próxima.`:""}</div>`:""}
-    <div class="row2"><div class="field"><label for="fl_sis">Número SISREG</label><input id="fl_sis" inputmode="numeric" autocomplete="off" maxlength="20" value="${v("sisreg")}"></div>
-    <div class="field"><label for="fl_nome">Primeiro nome e iniciais</label><input id="fl_nome" autocomplete="off" maxlength="40" placeholder="Ex.: Maria L. S." value="${v("nome")}"></div></div>
+    <div class="row2"><div class="field"><label for="fl_sis">Número SISREG</label><input id="fl_sis" inputmode="numeric" autocomplete="off" maxlength="20" value="${v("sisreg")}"></div></div>
+    ${nmCamposN("fl",FL.ed&&FL.ed.nome||"")}
     <div class="field"><label for="fl_tel">Telefone com WhatsApp</label><input id="fl_tel" type="tel" inputmode="tel" autocomplete="off" maxlength="20" placeholder="(61) 9 9999-9999" value="${v("tel")}"></div>
     <div class="row2"><div class="field"><label for="fl_lado">Lado</label><select id="fl_lado">${ops([["D","Direito"],["E","Esquerdo"],["Bil","Bilateral"]],f.lado,"Escolha")}</select></div>
     <div class="field"><label for="fl_loc">Localização do cálculo</label><select id="fl_loc">${ops(FL_LOC.map(x=>[x,x]),f.loc,"Escolha")}</select></div></div>
@@ -2116,9 +2116,10 @@ document.addEventListener("submit",ev=>{ const f=ev.target; if(!f||f.id!=="ffila
   const g=id=>{const e=document.getElementById(id); return e?e.value.trim():"";};
   const ed=FL.ed&&FL.ed.id&&!FL.ed.novo; if(ed&&!flStaff()) return;
   const x=Object.assign({},ed?FL.ed:{id:uid(),em:new Date().toISOString(),por:S.user.nome,aud:FL.ed&&FL.ed.aud||null,pac:FL.ed&&FL.ed.pac||null},{
-    sisreg:g("fl_sis").replace(/\D/g,""),nome:nomeFmt(g("fl_nome")),tel:g("fl_tel"),lado:g("fl_lado"),loc:g("fl_loc"),
+    sisreg:g("fl_sis").replace(/\D/g,""),nome:nmVal("fl"),tel:g("fl_tel"),lado:g("fl_lado"),loc:g("fl_loc"),
     mm:g("fl_mm")?num(g("fl_mm")):null,dims:g("fl_dims"),uh:g("fl_uh")?Math.round(num(g("fl_uh"))):null,jjData:g("fl_jj")||null});
   if(ed) x.jjRet=g("fl_ret")||null; delete x.novo;
+  { const e=x.nome&&nmErr(x.nome); if(e){ toast(e); return; } }
   const faltam=[[!x.sisreg,"número SISREG"],[!x.nome,"nome"],[String(x.tel).replace(/\D/g,"").length<10,"telefone com DDD"],[!x.lado,"lado"],[!x.loc,"localização"],[!(x.mm>0),"maior diâmetro"]].filter(y=>y[0]).map(y=>y[1]);
   if(x.uh!=null&&(isNaN(x.uh)||x.uh<0||x.uh>3000)) faltam.push("densidade válida (0 a 3000 UH)");
   if(faltam.length){ FL.err="Falta: "+faltam.join(", ")+"."; render(); return; }
@@ -2200,7 +2201,7 @@ function jdForm(f){ const v=k=>esc(f[k]||""), ck=(k,t)=>`<button type="button" c
   return `<div class="block"><h3>${f.novo?"Incluir paciente judicializado":"Editar paciente judicializado"}</h3>${f.deAz?`<div class="alert info">Vindo dos Autorizados: complete os dados da decisão judicial. Ao salvar, o paciente sai dos Autorizados e fica lá em "Saídas" como "Movido para judicializados" (não conta como cirurgia nem como saída sem cirurgia).</div>`:""}
     <div class="row2"><div class="field"><label for="jd_same">SAME</label><input id="jd_same" inputmode="numeric" maxlength="20" value="${v("same")}"></div>
     <div class="field"><label for="jd_cns">CNS (cartão SUS)</label><input id="jd_cns" inputmode="numeric" maxlength="18" autocomplete="off" value="${v("cns")}"></div></div>
-    <div class="field"><label for="jd_nome">Primeiro nome + iniciais</label><input id="jd_nome" maxlength="40" autocomplete="off" placeholder="Ex.: Maria J. S." value="${v("nome")}"></div>
+    ${nmCamposN("jd",f.nome||"")}
     <div class="row2"><div class="field"><label for="jd_proc_n">Nº do processo judicial</label><input id="jd_proc_n" maxlength="40" autocomplete="off" placeholder="0000000-00.0000.0.00.0000" value="${v("processo")}"></div>
     <div class="field"><label for="jd_sei">Nº SEI</label><input id="jd_sei" maxlength="40" autocomplete="off" placeholder="00000-00000000/0000-00" value="${v("sei")}"></div></div>
     <div class="row2"><div class="field"><label for="jd_origem">Origem (hospital)</label><input id="jd_origem" maxlength="80" autocomplete="off" list="jd_origs" value="${v("origem")}"><datalist id="jd_origs">${[...new Set((S.judic||[]).map(x=>x.origem).filter(Boolean))].map(o=>`<option value="${esc(o)}">`).join("")}</datalist></div>
@@ -2215,7 +2216,7 @@ function jdForm(f){ const v=k=>esc(f[k]||""), ck=(k,t)=>`<button type="button" c
     <div class="inline" style="margin-top:8px"><button class="btn" data-act="jdsalvar">Revisar e salvar</button><button class="btn ghost" data-act="jdcancel">Cancelar</button></div></div>`; }
 function jdLer(){ const f=JD.ed; if(!f||f.confirm) return; const g=id=>{const e=document.getElementById(id); return e?e.value.trim():null;};
   const M={same:"jd_same",cns:"jd_cns",nome:"jd_nome",processo:"jd_proc_n",sei:"jd_sei",origem:"jd_origem",medico:"jd_med",dataSol:"jd_dsol",prazo:"jd_prazo",diag:"jd_diag",obs:"jd_obs"};
-  Object.entries(M).forEach(([k,id])=>{ const v=g(id); if(v!=null) f[k]=v; });
+  Object.entries(M).forEach(([k,id])=>{ const v=g(id); if(v!=null) f[k]=v; }); if(document.getElementById("jd_nome")) f.nome=nmVal("jd");
   const pr=g("jd_proc"); if(pr!=null){ const sp=procSplit(pr)||(()=>{const m=pr.match(/^(\d{2}\.\d{2}\.\d{2}\.\d{3}-\d)\s+(.+)$/); return m?{sigtap:m[1],proc:m[2]}:null;})(); if(sp){ f.sigtap=sp.sigtap; f.proc=sp.proc; } else { f.sigtap=""; f.proc=pr; } } }
 function vJud(){ if(!jdPode()) return `<div class="block"><div class="note">Lista visível só para staffs e assistentes administrativos.</div></div>`;
   loadSigtap(); const Z=jdLista(), ag=lstFiltra(Z.ag,JD), op=lstFiltra(Z.op,JD), ed=jdEdita();
@@ -2244,7 +2245,7 @@ document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.clo
   else if(a==="jdvoltaform"&&JD.ed){ JD.ed.confirm=false; }
   else if(a==="jdsalvar"&&JD.ed){ jdLer(); const f=JD.ed, k=sameN(f.same), at=y=>y.id!==f.id&&y.st!=="operado"&&y.st!=="saida"; f.cns=cnsN(f.cns);
     const err=!k&&!f.cns?"Informe o SAME ou o CNS.":f.cns&&f.cns.length!==15?"O CNS tem 15 dígitos.":!f.nome?"Informe o nome (primeiro nome + iniciais).":!f.processo?"Informe o número do processo judicial.":!f.origem?"Informe a origem (hospital).":!f.medico?"Informe o médico solicitante.":!f.dataSol?"Informe a data da solicitação.":!f.proc?"Informe o procedimento.":!f.diag?"Informe o diagnóstico.":
-      k&&(S.judic||[]).some(y=>at(y)&&sameN(y.same)===k)?"Este SAME já está na lista de espera.":f.cns&&(S.judic||[]).some(y=>at(y)&&y.cns===f.cns)?"Este CNS já está na lista de espera.":(S.judic||[]).some(y=>at(y)&&String(y.processo||"").replace(/\D/g,"")&&String(y.processo).replace(/\D/g,"")===String(f.processo).replace(/\D/g,""))?"Este nº de processo já está na lista de espera.":f.nome.split(/\s+/).filter(w=>w.replace(/\./g,"").length>2).length>1?"Use só o primeiro nome e as iniciais dos sobrenomes.":"";
+      k&&(S.judic||[]).some(y=>at(y)&&sameN(y.same)===k)?"Este SAME já está na lista de espera.":f.cns&&(S.judic||[]).some(y=>at(y)&&y.cns===f.cns)?"Este CNS já está na lista de espera.":(S.judic||[]).some(y=>at(y)&&String(y.processo||"").replace(/\D/g,"")&&String(y.processo).replace(/\D/g,"")===String(f.processo).replace(/\D/g,""))?"Este nº de processo já está na lista de espera.":nmErr(f.nome)?nmErr(f.nome):"";
     f.err=err; if(!err) f.confirm=true; }
   else if(a==="jdok"&&JD.ed&&JD.ed.confirm){ const f=JD.ed, o={}; ["id","same","cns","nome","processo","sei","origem","medico","dataSol","prazo","proc","sigtap","diag","uti","risco","exames","obs","st","opData","opComo","opPor","saida","deAz","chave","comp","dataAut"].forEach(k=>{ if(f[k]!==undefined&&f[k]!==null) o[k]=f[k]; });
     o.uti=!!o.uti; o.risco=!!o.risco; o.exames=!!o.exames; o.st=o.st||"aguardando"; o.por=S.user.nome; o.em=new Date().toISOString(); if(f.novo){ o.criadoPor=S.user.nome; o.criadoEm=o.em; if(isSec()) o.cri=meuEm(); } else if(f.cri) o.cri=f.cri;
@@ -2319,8 +2320,8 @@ function azForm(f){ const v=k=>esc(f[k]||""), pend=AZ_PEND.filter(([k])=>f.pend&
   for(let i=-12;i<=1;i++){ const d=new Date(+hoje.slice(0,4),+hoje.slice(5,7)-1+i,1); MS.push(d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")); }
   if(f.comp&&!MS.includes(f.comp)) MS.unshift(f.comp);
   return `<div class="block"><h3>${f.novo?"Incluir paciente autorizado":"Editar paciente autorizado"}</h3>
-    <div class="row2"><div class="field"><label for="az_same">SAME (se já tiver)</label><input id="az_same" inputmode="numeric" maxlength="20" value="${v("same")}"></div>
-    <div class="field"><label for="az_nome">Primeiro nome + iniciais</label><input id="az_nome" maxlength="40" autocomplete="off" placeholder="Ex.: Maria J. S." value="${v("nome")}"></div></div>
+    <div class="row2"><div class="field"><label for="az_same">SAME (se já tiver)</label><input id="az_same" inputmode="numeric" maxlength="20" value="${v("same")}"></div></div>
+    ${nmCamposN("az",f.nome||"")}
     <div class="field"><label for="az_proc">Procedimento autorizado</label><input id="az_proc" list="az_procs" maxlength="120" autocomplete="off" placeholder="Digite parte do nome ou do código SIGTAP" value="${esc(f.sigtap?f.sigtap+" "+f.proc:f.proc||"")}"><datalist id="az_procs">${T.map(o=>`<option value="${esc(o)}">`).join("")}</datalist></div>
     <div class="row2"><div class="field"><label for="az_comp">Mês da autorização</label><select id="az_comp">${MS.slice().reverse().map(m=>`<option value="${m}" ${m===f.comp?"selected":""}>${azMesN(m)}</option>`).join("")}</select></div>
     <div class="field"><label for="az_data">Data da autorização (opcional)</label><input id="az_data" type="date" value="${v("dataAut")}"></div></div>
@@ -2332,7 +2333,7 @@ function azForm(f){ const v=k=>esc(f[k]||""), pend=AZ_PEND.filter(([k])=>f.pend&
     ${f.err?`<div class="alert crit">${esc(f.err)}</div>`:""}
     <div class="inline" style="margin-top:8px"><button class="btn" data-act="azsalvar">Revisar e salvar</button><button class="btn ghost" data-act="azcancel">Cancelar</button></div></div>`; }
 function azLer(){ const f=AZ.ed; if(!f||f.confirm) return; const g=id=>{const e=document.getElementById(id); return e?e.value.trim():null;};
-  Object.entries({same:"az_same",cns:"az_cns",nome:"az_nome",comp:"az_comp",dataAut:"az_data",chave:"az_chave",obs:"az_obs"}).forEach(([k,id])=>{ const v=g(id); if(v!=null) f[k]=v; });
+  Object.entries({same:"az_same",cns:"az_cns",nome:"az_nome",comp:"az_comp",dataAut:"az_data",chave:"az_chave",obs:"az_obs"}).forEach(([k,id])=>{ const v=g(id); if(v!=null) f[k]=v; }); if(document.getElementById("az_nome")) f.nome=nmVal("az");
   const pr=g("az_proc"); if(pr!=null){ const sp=procSplit(pr); if(sp){ f.sigtap=sp.sigtap; f.proc=sp.proc; } else { f.sigtap=""; f.proc=pr; } } }
 function vAut(){ if(!azPode()) return `<div class="block"><div class="note">Lista visível só para staffs, residentes e assistentes administrativos.</div></div>`;
   loadSigtap(); const Z=azLista(), ex=x=>azJud(x).flatMap(j=>[j.processo,j.sei]), todos=[...Z.apt,...Z.nao,...Z.op,...Z.sai], sai=lstFiltra(Z.sai,AZ,ex), apt=lstFiltra(Z.apt,AZ,ex), nao=lstFiltra(Z.nao,AZ,ex), op=lstFiltra(Z.op,AZ,ex), {M,ms}=azMeses(Z.op), opm=op.filter(x=>String(x.opData||"").slice(0,7)===ms), L=AZ.aba==="apt"?apt:nao;
@@ -2367,7 +2368,7 @@ document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.clo
   else if(a==="azsalvar"&&AZ.ed){ azLer(); const f=AZ.ed, k=sameN(f.same), at=y=>y.id!==f.id&&y.st!=="operado"&&y.st!=="saida"; f.cns=cnsN(f.cns);
     const ch=String(f.chave||"").replace(/\D/g,"");
     f.err=!k&&!ch&&!f.cns?"Informe a chave SISREG, o SAME ou o CNS.":f.cns&&f.cns.length!==15?"O CNS tem 15 dígitos.":!f.nome?"Informe o nome (primeiro nome + iniciais).":!f.proc?"Informe o procedimento autorizado.":!f.comp?"Informe o mês da autorização.":
-      ch&&(S.autoriz||[]).some(y=>y.id!==f.id&&String(y.chave||"").replace(/\D/g,"")===ch)?"Esta chave SISREG já está na lista.":k&&(S.autoriz||[]).some(y=>at(y)&&sameN(y.same)===k&&y.proc===f.proc)?"Este SAME já está na lista com o mesmo procedimento.":f.cns&&(S.autoriz||[]).some(y=>at(y)&&y.cns===f.cns&&y.proc===f.proc)?"Este CNS já está na lista com o mesmo procedimento.":f.nome.split(/\s+/).filter(w=>w.replace(/\./g,"").length>2).length>1?"Use só o primeiro nome e as iniciais dos sobrenomes.":"";
+      ch&&(S.autoriz||[]).some(y=>y.id!==f.id&&String(y.chave||"").replace(/\D/g,"")===ch)?"Esta chave SISREG já está na lista.":k&&(S.autoriz||[]).some(y=>at(y)&&sameN(y.same)===k&&y.proc===f.proc)?"Este SAME já está na lista com o mesmo procedimento.":f.cns&&(S.autoriz||[]).some(y=>at(y)&&y.cns===f.cns&&y.proc===f.proc)?"Este CNS já está na lista com o mesmo procedimento.":nmErr(f.nome)?nmErr(f.nome):"";
     if(!f.err) f.confirm=true; }
   else if(a==="azok"&&AZ.ed&&AZ.ed.confirm){ const f=AZ.ed, o={}, now=new Date().toISOString();
     ["id","same","cns","nome","proc","sigtap","comp","dataAut","chave","obs","st","saida","opData","opComo","opPor","aptoEm","aptoPor","criadoPor","criadoEm","chk"].forEach(k=>{ if(f[k]!==undefined&&f[k]!==null&&f[k]!=="") o[k]=f[k]; });
@@ -3947,23 +3948,23 @@ document.addEventListener("submit",ev=>{
   ev.preventDefault(); const f=ev.target, p=cur();
   if(f.id==="fmapa"&&S.mapaEd&&S.mapaEd.amb){ const g=id=>(document.getElementById(id)||{value:""}).value.trim(), m=S.mapaEd;
     const x=ambLista().find(y=>y.c===g("mp_amb"));
-    Object.assign(m,{same:g("mp_same"),nome:nomeFmt(g("mp_nome")),data:g("mp_data"),hora:g("mp_hora"),obs:g("mp_obs").slice(0,500)}); if(!m.obs) delete m.obs;
+    Object.assign(m,{same:g("mp_same"),nome:nmVal("mp"),data:g("mp_data"),hora:g("mp_hora"),obs:g("mp_obs").slice(0,500)}); if(!m.obs) delete m.obs;
     if(!m.novo){ const r=g("mp_real"); m.real=r==="Sim"?"sim":r==="Não"?"nao":null; m.motivo=m.real==="nao"?g("mp_mot"):""; }
     if(!m.same||!m.nome){toast("Preencha SAME e nome");return;}
     if(!x){toast("Escolha o procedimento (LECO ou biópsia de próstata)");return;} m.proc=x.n; m.sigtap=x.c;
-    if(m.nome.split(/\s+/).filter(z=>z.replace(/\./g,"").length>2).length>1){toast("Use só o primeiro nome e as iniciais");return;}
+    { const e=nmErr(m.nome); if(e){toast(e);return;} }
     if(!m.data||!m.hora){toast("Informe data e horário");return;}
     if(m.real==="nao"&&!m.motivo){toast("Informe o motivo");return;}
     { const d=(S.amb||[]).find(y=>y.id!==m.id&&!y.real&&sameN(y.same)===sameN(m.same)&&y.sigtap===m.sigtap); if(d){ toast(`Este SAME já tem ${d.proc} agendada em ${dataBR_(d.data)}. Edite o agendamento existente.`); return; } }
     m.confirm=true; render(); window.scrollTo(0,0); return; }
   if(f.id==="fmapa"&&S.mapaEd){ const g=id=>(document.getElementById(id)||{value:""}).value.trim(), m=S.mapaEd;
     { const sp=procSplit(g("mp_proc")); if(sp){ document.getElementById("mp_proc").value=sp.proc; document.getElementById("mp_sigtap").value=sp.sigtap; } }
-    Object.assign(m,{same:g("mp_same"),nome:nomeFmt(g("mp_nome")),proc:g("mp_proc"),data:g("mp_data"),hora:g("mp_hora"),dih:g("mp_dih"),jud:g("mp_jud")==="Sim",uti:g("mp_uti")==="Sim",surg:!!(document.getElementById("mp_surg")||{}).checked,staff:g("mp_staff"),res:g("mp_res")});
+    Object.assign(m,{same:g("mp_same"),nome:nmVal("mp"),proc:g("mp_proc"),data:g("mp_data"),hora:g("mp_hora"),dih:g("mp_dih"),jud:g("mp_jud")==="Sim",uti:g("mp_uti")==="Sim",surg:!!(document.getElementById("mp_surg")||{}).checked,staff:g("mp_staff"),res:g("mp_res")});
     if(!m.novo){ const r=g("mp_real"); m.real=r==="Sim"?"sim":r==="Não"?"nao":null; m.motivo=m.real==="nao"?g("mp_mot"):""; }
     const sg=sigtapFmt(g("mp_sigtap"));
     if(!m.same||!m.nome||!m.proc){toast("Preencha SAME, nome e procedimento");return;}
     if(!sg){toast("O código SIGTAP precisa ter 10 dígitos");return;} m.sigtap=sg;
-    if(m.nome.split(/\s+/).filter(x=>x.replace(/\./g,"").length>2).length>1){toast("Use só o primeiro nome e as iniciais");return;}
+    { const e=nmErr(m.nome); if(e){toast(e);return;} }
     if(!m.data||!m.hora||!m.dih){toast("Informe data, horário e dia da internação");return;}
     if(m.dih>m.data){toast("A internação não pode ser depois da cirurgia");return;}
     if(!m.staff){toast("Selecione o staff escalado");return;}
@@ -4278,20 +4279,23 @@ function nmLer(pre){ const n=(document.getElementById(pre+"_nome")||{}).value||"
   if(nmConta(n)>2) return {err:"No campo Nome, use no máximo 2 nomes (ex.: João Pedro). Os sobrenomes vão como iniciais."};
   if(!ini) return {err:"Informe as iniciais do sobrenome (ex.: A F S)."};
   return {nome:pn+" "+ini}; }
-const nmCampos=(pre,p)=>{ const s=p?nmSplit(p.nome):{n:"",i:""}; return `<div class="row2"><div class="field"><label for="${pre}_nome">Nome</label><input id="${pre}_nome" ${p?"":"required"} maxlength="40" autocomplete="off" placeholder="Ex.: João Pedro" value="${esc(s.n)}"></div>
-  <div class="field"><label for="${pre}_ini">Iniciais do sobrenome</label><input id="${pre}_ini" ${p?"":"required"} maxlength="20" autocomplete="off" autocapitalize="characters" placeholder="Ex.: A F S" value="${esc(s.i?nmIni(s.i):"")}"></div></div>
-  <span class="note" id="${pre}_hint">Até 2 nomes; nos sobrenomes, só as iniciais. Fica assim: <b id="${pre}_prev">${esc(p?p.nome:"João Pedro A. F. S.")}</b></span>`; };
-document.addEventListener("input",ev=>{ const e=ev.target; if(!e||!/^[ni]_(nome|ini)$/.test(e.id)) return; const pre=e.id[0];
+const nmVal=pre=>(nmPri((document.getElementById(pre+"_nome")||{}).value||"")+" "+nmIni((document.getElementById(pre+"_ini")||{}).value||"")).trim();
+function nmErr(nome){ const s=nmSplit(nome); if(!s.n) return "Informe o nome do paciente."; if(nmConta(s.n)>2) return "No campo Nome, use no máximo 2 nomes (ex.: João Pedro). Os sobrenomes vão como iniciais."; if(!s.i) return "Informe as iniciais do sobrenome (ex.: A F S)."; return ""; }
+const nmCamposN=(pre,nome,req)=>nmCampos(pre,nome?{nome}:null,req);
+const nmCampos=(pre,p,req)=>{ const s=p?nmSplit(p.nome):{n:"",i:""}; return `<div class="row2"><div class="field"><label for="${pre}_nome">Nome</label><input id="${pre}_nome" ${req||(!p&&pre==="n")?"required":""} maxlength="40" autocomplete="off" placeholder="Ex.: João Pedro" value="${esc(s.n)}"></div>
+  <div class="field"><label for="${pre}_ini">Iniciais do sobrenome</label><input id="${pre}_ini" ${req||(!p&&pre==="n")?"required":""} maxlength="20" autocomplete="off" autocapitalize="characters" placeholder="Ex.: A F S" value="${esc(s.i?nmIni(s.i):"")}"></div></div>
+  <span class="note" id="${pre}_hint">Até 2 nomes; nos sobrenomes, só as iniciais. Fica assim: <b id="${pre}_prev">${esc(p&&p.nome?p.nome:"João Pedro A. F. S.")}</b></span>`; };
+document.addEventListener("input",ev=>{ const e=ev.target; if(!e||!/^(n|i|mp|fl|jd|az)_(nome|ini)$/.test(e.id)) return; const pre=e.id.split("_")[0];
   if(e.id.endsWith("_ini")){ const v=e.value.replace(/[^A-Za-zÀ-ÿ. ]/g,""); if(v!==e.value) e.value=v; } else { const v=e.value.replace(/[^A-Za-zÀ-ÿ' -]/g,""); if(v!==e.value) e.value=v; }
   const n=(document.getElementById(pre+"_nome")||{}).value||"", i=(document.getElementById(pre+"_ini")||{}).value||"", pv=document.getElementById(pre+"_prev"), h=document.getElementById(pre+"_hint");
   if(pv) pv.textContent=(nmPri(n)+" "+nmIni(i)).trim()||"João Pedro A. F. S."; if(h) h.style.color=nmConta(n)>2?"var(--crit)":""; },true);
-document.addEventListener("change",ev=>{ const e=ev.target; if(!e||!/^[ni]_(nome|ini)$/.test(e.id)) return; const f=e.id.endsWith("_ini")?nmIni(e.value):nmPri(e.value); if(f!==e.value) e.value=f; },true);
+document.addEventListener("change",ev=>{ const e=ev.target; if(!e||!/^(n|i|mp|fl|jd|az)_(nome|ini)$/.test(e.id)) return; const f=e.id.endsWith("_ini")?nmIni(e.value):nmPri(e.value); if(f!==e.value) e.value=f; },true);
 function nomeFmt(v){ const PART=["de","da","do","das","dos","e"], up=x=>x.toLocaleUpperCase("pt-BR"), lo=x=>x.toLocaleLowerCase("pt-BR");
   const cap=w=>w.split("-").map(x=>x?up(x.charAt(0))+lo(x.slice(1)):x).join("-");
   const t=String(v||"").replace(/([A-Za-zÀ-ÿ])\.(?=[A-Za-zÀ-ÿ])/g,"$1. ").trim().split(/\s+/).filter(Boolean);
   return t.map((w,i)=>{ const c=w.replace(/\./g,""); if(!/[A-Za-zÀ-ÿ]/.test(c)) return w; if(i===0) return cap(c)+(w.endsWith(".")&&c.length===1?".":"");
     if(c.length===1) return up(c)+"."; if(PART.includes(lo(c))) return lo(c); return cap(c)+(w.endsWith(".")?".":""); }).join(" "); }
-const NOME_IDS=["mp_nome","fl_nome","jd_nome","az_nome","afz_nome","lr_nome"];
+const NOME_IDS=["afz_nome","lr_nome"];
 document.addEventListener("change",ev=>{ const e=ev.target; if(!e||!NOME_IDS.includes(e.id)) return; const f=nomeFmt(e.value); if(f!==e.value){ e.value=f; e.dispatchEvent(new Event("input",{bubbles:true})); } },true);
 function stopData(){ for(const k in LSE) delete LSE[k];  ESC.semana=null; ESC.ano=null; ESC.fer=null; ESC.draft=null; ESC.key=""; S.escConf=null; AU.unsub.forEach(f=>{try{f();}catch(e){}}); AU.unsub=[]; SH.mode="local"; SH.ready=false; SH.db=null; SH.synced={}; SH.cfgSynced=null; SH.audSynced=null; SH.q={}; SH.pend={}; S.patients=[]; S.audit=[]; }
 function applyUsersCfg(){
